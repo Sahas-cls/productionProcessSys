@@ -14,10 +14,45 @@ class B2JigOperationStorage {
     this.authorized = false;
   }
 
-  async authorize() {
-    if (!this.authorized) {
+  async authorize(force = false) {
+    if (!this.authorized || force) {
+      console.log("🔐 Authorizing with Backblaze B2 (jig operations)...");
       await this.b2.authorize();
       this.authorized = true;
+      console.log("✅ B2 authorization successful.");
+    }
+  }
+
+  isAuthError(error) {
+    const status = error?.response?.status;
+    const code = error?.response?.data?.code;
+
+    return (
+      status === 401 ||
+      code === "expired_auth_token" ||
+      code === "bad_auth_token"
+    );
+  }
+
+  async getUploadUrl() {
+    try {
+      await this.authorize();
+
+      return await this.b2.getUploadUrl({
+        bucketId: this.bucketId,
+      });
+    } catch (error) {
+      if (this.isAuthError(error)) {
+        console.warn("⚠️ B2 authorization expired. Re-authorizing...");
+
+        await this.authorize(true);
+
+        return await this.b2.getUploadUrl({
+          bucketId: this.bucketId,
+        });
+      }
+
+      throw error;
     }
   }
 
@@ -48,11 +83,7 @@ class B2JigOperationStorage {
         mediaType,
       });
 
-      await this.authorize();
-
-      const uploadUrlResponse = await this.b2.getUploadUrl({
-        bucketId: this.bucketId,
-      });
+      const uploadUrlResponse = await this.getUploadUrl();
 
       // Determine folder structure: JigOperations/Images/ or JigOperations/Videos/
       const folderName = mediaType === "image" ? "Images" : "Videos";
@@ -60,13 +91,33 @@ class B2JigOperationStorage {
 
       console.log(`📁 Uploading to: ${fullFilePath}`);
 
-      const uploadResponse = await this.b2.uploadFile({
-        uploadUrl: uploadUrlResponse.data.uploadUrl,
-        uploadAuthToken: uploadUrlResponse.data.authorizationToken,
-        fileName: fullFilePath,
-        data: fileBuffer,
-        mime: this.getMimeType(fileName, mediaType),
-      });
+      let uploadResponse;
+
+      try {
+        uploadResponse = await this.b2.uploadFile({
+          uploadUrl: uploadUrlResponse.data.uploadUrl,
+          uploadAuthToken: uploadUrlResponse.data.authorizationToken,
+          fileName: fullFilePath,
+          data: fileBuffer,
+          mime: this.getMimeType(fileName, mediaType),
+        });
+      } catch (error) {
+        if (this.isAuthError(error)) {
+          console.warn("⚠️ Upload token expired. Retrying upload...");
+
+          const newUploadUrl = await this.getUploadUrl();
+
+          uploadResponse = await this.b2.uploadFile({
+            uploadUrl: newUploadUrl.data.uploadUrl,
+            uploadAuthToken: newUploadUrl.data.authorizationToken,
+            fileName: fullFilePath,
+            data: fileBuffer,
+            mime: this.getMimeType(fileName, mediaType),
+          });
+        } else {
+          throw error;
+        }
+      }
 
       console.log(
         `✅ Jig operation ${mediaType} uploaded to B2: ${fullFilePath}`,
@@ -103,7 +154,19 @@ class B2JigOperationStorage {
       console.log(`✅ Jig operation file deleted from B2: ${filePath}`);
       return true;
     } catch (error) {
-      console.error("❌ B2 Delete Error:", error);
+      if (this.isAuthError(error)) {
+        console.warn("⚠️ B2 authorization expired. Retrying delete...");
+
+        await this.authorize(true);
+
+        await this.b2.deleteFileVersion({
+          fileId: fileId,
+          fileName: filePath,
+        });
+
+        console.log(`✅ Jig operation file deleted from B2: ${filePath}`);
+        return true;
+      }
 
       // If file not found, consider it already deleted
       if (error.response && error.response.status === 404) {
@@ -111,6 +174,7 @@ class B2JigOperationStorage {
         return true;
       }
 
+      console.error("❌ B2 Delete Error:", error);
       throw error;
     }
   }
