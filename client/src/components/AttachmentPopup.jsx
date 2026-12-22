@@ -14,6 +14,14 @@ import useFolders from "../hooks/useFolders";
 import axios from "axios";
 import Swal from "sweetalert2";
 
+const formatMB = (bytes) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
+const formatTimeLeft = (seconds) => {
+  const total = Math.ceil(seconds);
+  if (total < 60) return `${total}s left`;
+  return `${Math.floor(total / 60)}m ${total % 60}s left`;
+};
+
 const AttachmentPopupMedia = ({
   isOpen,
   onClose,
@@ -28,6 +36,12 @@ const AttachmentPopupMedia = ({
   const uploadEndpoint = isAttachment
     ? `${apiUrl}/api/attachment/attachment-media/upload`
     : `${apiUrl}/api/jig-operations/upload-jig-operation-media`;
+
+  // Upload progress: null when idle, otherwise { percent, loaded, total, timeLeft }
+  const [uploadProgress, setUploadProgress] = useState(null);
+  const isUploading = uploadProgress !== null;
+  // All bytes are sent, but the server is still saving the file to cloud storage
+  const isProcessing = isUploading && uploadProgress.percent >= 100;
 
   // Folder search states
   const [folderKeyword, setFolderKeyword] = useState("");
@@ -150,6 +164,13 @@ const AttachmentPopupMedia = ({
   ) => {
     console.log("🚀 Submitting with values:", values);
 
+    setUploadProgress({
+      percent: 0,
+      loaded: 0,
+      total: values.attachment.size,
+      timeLeft: null,
+    });
+
     try {
       const formData = new FormData();
       formData.append("attachment", values.attachment);
@@ -165,12 +186,19 @@ const AttachmentPopupMedia = ({
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
         onUploadProgress: (progressEvent) => {
-          const percentCompleted = Math.round(
-            (progressEvent.loaded * 100) / progressEvent.total,
-          );
-          console.log(`Upload progress: ${percentCompleted}%`);
+          const { loaded, estimated } = progressEvent;
+          const total = progressEvent.total || values.attachment.size;
+          setUploadProgress({
+            // Round down so 100% only shows once everything has been sent
+            percent: Math.min(100, Math.floor((loaded * 100) / total)),
+            loaded: Math.min(loaded, total),
+            total,
+            timeLeft: estimated ?? null,
+          });
         },
       });
+
+      setUploadProgress(null);
 
       if (response.status === 200 || response.status === 201) {
         await Swal.fire({
@@ -192,6 +220,7 @@ const AttachmentPopupMedia = ({
       }
     } catch (error) {
       console.error("Upload failed:", error);
+      setUploadProgress(null);
       await Swal.fire({
         title: "Error",
         text: `Upload failed: ${error.response?.data?.message || error.message}`,
@@ -235,7 +264,8 @@ const AttachmentPopupMedia = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-2 hover:bg-gray-100 transition-colors"
+            disabled={isUploading}
+            className="rounded-md p-2 hover:bg-gray-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <FaTimes />
           </button>
@@ -443,7 +473,51 @@ const AttachmentPopupMedia = ({
                 </div>
 
                 {/* Footer */}
-                <div className="flex justify-end gap-3 border-t px-6 py-4 sticky bottom-0 bg-white">
+                <div className="border-t px-6 py-4 sticky bottom-0 bg-white">
+                  {/* Upload progress */}
+                  {isUploading && (
+                    <div className="mb-4">
+                      <div className="mb-1 flex justify-between text-sm font-medium text-gray-700">
+                        <span>
+                          {isProcessing
+                            ? "Saving to cloud storage, please wait..."
+                            : `Uploading ${isVideo ? "video" : "image"}...`}
+                        </span>
+                        {!isProcessing && <span>{uploadProgress.percent}%</span>}
+                      </div>
+                      <div
+                        role="progressbar"
+                        aria-label="Upload progress"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={
+                          isProcessing ? undefined : uploadProgress.percent
+                        }
+                        className="h-2.5 w-full overflow-hidden rounded-full bg-gray-200"
+                      >
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            isProcessing
+                              ? "bg-green-500 animate-pulse"
+                              : "bg-blue-600"
+                          }`}
+                          style={{ width: `${uploadProgress.percent}%` }}
+                        />
+                      </div>
+                      {!isProcessing && (
+                        <div className="mt-1 flex justify-between text-xs text-gray-500">
+                          <span>
+                            {formatMB(uploadProgress.loaded)} of{" "}
+                            {formatMB(uploadProgress.total)}
+                          </span>
+                          {uploadProgress.timeLeft !== null && (
+                            <span>{formatTimeLeft(uploadProgress.timeLeft)}</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex justify-end gap-3">
                   <button
                     type="button"
                     onClick={onClose}
@@ -460,7 +534,7 @@ const AttachmentPopupMedia = ({
                     {isSubmitting ? (
                       <>
                         <FaSpinner className="animate-spin" size={14} />
-                        Uploading...
+                        {isProcessing ? "Saving..." : "Uploading..."}
                       </>
                     ) : (
                       <>
@@ -469,6 +543,7 @@ const AttachmentPopupMedia = ({
                       </>
                     )}
                   </button>
+                  </div>
                 </div>
               </Form>
             );
