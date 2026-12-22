@@ -77,7 +77,7 @@ const OldNotifications = ({ notifications = [] }) => {
         <div className="bg-gray-100 rounded-full p-6 mb-4">
           <FiClock className="text-gray-400" size={48} />
         </div>
-        <h3 className="text-xl font-semibold text-gray-700 mb-2">
+        <h3 className="section-title mb-2">
           No Old Notifications
         </h3>
         <p className="text-gray-500 text-center max-w-md">
@@ -93,7 +93,7 @@ const OldNotifications = ({ notifications = [] }) => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h3 className="text-xl font-semibold text-gray-900">
+          <h3 className="section-title">
             Old Notifications
           </h3>
           <p className="text-sm text-gray-500">
@@ -105,7 +105,7 @@ const OldNotifications = ({ notifications = [] }) => {
         {/* Filter Toggle */}
         <button
           onClick={() => setShowFilters(!showFilters)}
-          className="flex items-center gap-2 px-4 py-2 border rounded-lg hover:bg-gray-50 transition-colors self-start"
+          className="btn btn-secondary self-start"
         >
           <FiFilter size={16} />
           <span className="text-sm font-medium">Filter & Sort</span>
@@ -355,7 +355,7 @@ const OldNotifications = ({ notifications = [] }) => {
               >
                 {type}
               </p>
-              <p className="text-lg font-bold text-gray-900">{counts[type]}</p>
+              <p className="text-lg font-semibold text-gray-900">{counts[type]}</p>
             </div>
           ))}
         </div>

@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaUserPlus } from "react-icons/fa";
 import { useFormik } from "formik";
 import * as yup from "yup";
 import { motion, AnimatePresence } from "framer-motion";
@@ -174,9 +173,9 @@ const Register = () => {
   } = useDepartments(formik.values.userFactory || 0);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+    <div className="relative min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <motion.div
-        className="w-full max-w-2xl bg-white rounded-xl shadow-lg overflow-hidden"
+        className="card relative w-full max-w-2xl overflow-hidden"
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.5 }}
@@ -191,9 +190,8 @@ const Register = () => {
             className="flex flex-col items-center mb-4"
             variants={itemVariants}
           >
-            <FaUserPlus className="text-6xl text-teal-500 mb-2" />
-            <h1 className="text-3xl font-bold text-gray-800 uppercase tracking-wide">
-              User Registration
+            <h1 className="text-2xl font-semibold tracking-tight text-gray-900">
+              Create your account
             </h1>
           </motion.div>
 
@@ -201,7 +199,7 @@ const Register = () => {
             {/* Username Field */}
             <motion.div className="flex flex-col mb-6" variants={itemVariants}>
               <label htmlFor="userName" className="text-gray-700 mb-1">
-                Username:
+                Username
               </label>
               <motion.div
                 animate={
@@ -216,11 +214,11 @@ const Register = () => {
                   value={formik.values.userName}
                   onChange={formik.handleChange}
                   onBlur={formik.handleBlur}
-                  className={`border-b-2 px-2 py-2 w-full focus:outline-none transition-colors ${
+                  className={`form-input ${
                     formik.errors.userName &&
                     (formik.touched.userName || submitAttempted)
                       ? "border-red-600"
-                      : "border-gray-300 focus:border-teal-500"
+                      : "border-gray-300 focus:border-blue-500"
                   }`}
                   placeholder="Enter your username"
                 />
@@ -250,7 +248,7 @@ const Register = () => {
                 variants={itemVariants}
               >
                 <label htmlFor="userEmail" className="text-gray-700 mb-1">
-                  Email:
+                  Email
                 </label>
                 <motion.div
                   animate={
@@ -265,11 +263,11 @@ const Register = () => {
                     value={formik.values.userEmail}
                     onChange={formik.handleChange}
                     onBlur={formik.handleBlur}
-                    className={`border-b-2 px-2 py-2 w-full focus:outline-none transition-colors ${
+                    className={`form-input ${
                       formik.errors.userEmail &&
                       (formik.touched.userEmail || submitAttempted)
                         ? "border-red-600"
-                        : "border-gray-300 focus:border-teal-500"
+                        : "border-gray-300 focus:border-blue-500"
                     }`}
                     placeholder="Enter your email"
                   />
@@ -296,7 +294,7 @@ const Register = () => {
                 variants={itemVariants}
               >
                 <label htmlFor="userCategory" className="text-gray-700 mb-1">
-                  User Category:
+                  User Category
                 </label>
                 <motion.div
                   animate={
@@ -310,11 +308,11 @@ const Register = () => {
                     value={formik.values.userCategory}
                     onChange={formik.handleChange}
                     onBlur={formik.handleBlur}
-                    className={`border-b-2 px-2 py-2 w-full focus:outline-none transition-colors ${
+                    className={`form-input ${
                       formik.errors.userCategory &&
                       (formik.touched.userCategory || submitAttempted)
                         ? "border-red-600"
-                        : "border-gray-300 focus:border-teal-500"
+                        : "border-gray-300 focus:border-blue-500"
                     }`}
                   /> */}
                   <select
@@ -323,11 +321,11 @@ const Register = () => {
                     value={formik.values.userCategory}
                     onChange={formik.handleChange}
                     onBlur={formik.handleBlur}
-                    className={`border-b-2 px-2 py-2 w-full focus:outline-none transition-colors ${
+                    className={`form-input ${
                       formik.errors.userCategory &&
                       (formik.touched.userCategory || submitAttempted)
                         ? "border-red-600"
-                        : "border-gray-300 focus:border-teal-500"
+                        : "border-gray-300 focus:border-blue-500"
                     }`}
                   >
                     <option value="">Select user category</option>
@@ -376,7 +374,7 @@ const Register = () => {
                   htmlFor="userFactory"
                   className="text-gray-700 mb-1 block"
                 >
-                  Factory:
+                  Factory
                 </label>
                 <motion.div
                   animate={
@@ -390,11 +388,11 @@ const Register = () => {
                     value={formik.values.userFactory}
                     onChange={formik.handleChange}
                     onBlur={formik.handleBlur}
-                    className={`w-full border-b-2 px-2 py-2 focus:outline-none transition-colors ${
+                    className={`form-input ${
                       formik.errors.userFactory &&
                       (formik.touched.userFactory || submitAttempted)
                         ? "border-red-600"
-                        : "border-gray-300 focus:border-teal-500"
+                        : "border-gray-300 focus:border-blue-500"
                     }`}
                   >
                     <option value="">Select Factory</option>
@@ -432,7 +430,7 @@ const Register = () => {
                   htmlFor="userDepartment"
                   className="text-gray-700 mb-1 block"
                 >
-                  Department:
+                  Department
                 </label>
                 <motion.div
                   animate={
@@ -449,11 +447,11 @@ const Register = () => {
                     onChange={formik.handleChange}
                     onBlur={formik.handleBlur}
                     disabled={!formik.values.userFactory || deptLoading}
-                    className={`w-full border-b-2 px-2 py-2 focus:outline-none transition-colors ${
+                    className={`form-input ${
                       formik.errors.userDepartment &&
                       (formik.touched.userDepartment || submitAttempted)
                         ? "border-red-600"
-                        : "border-gray-300 focus:border-teal-500"
+                        : "border-gray-300 focus:border-blue-500"
                     } ${
                       !formik.values.userFactory || deptLoading
                         ? "opacity-50 cursor-not-allowed"
@@ -498,7 +496,7 @@ const Register = () => {
                   htmlFor="userPassword"
                   className="text-gray-700 mb-1 block"
                 >
-                  Password:
+                  Password
                 </label>
                 <motion.div
                   animate={
@@ -513,11 +511,11 @@ const Register = () => {
                     value={formik.values.userPassword}
                     onChange={formik.handleChange}
                     onBlur={formik.handleBlur}
-                    className={`border-b-2 px-2 py-2 w-full focus:outline-none transition-colors ${
+                    className={`form-input ${
                       formik.errors.userPassword &&
                       (formik.touched.userPassword || submitAttempted)
                         ? "border-red-600"
-                        : "border-gray-300 focus:border-teal-500"
+                        : "border-gray-300 focus:border-blue-500"
                     }`}
                     placeholder="Create password"
                   />
@@ -545,7 +543,7 @@ const Register = () => {
                   htmlFor="confirmPassword"
                   className="text-gray-700 mb-1 block"
                 >
-                  Confirm Password:
+                  Confirm Password
                 </label>
                 <motion.div
                   animate={
@@ -562,11 +560,11 @@ const Register = () => {
                     value={formik.values.confirmPassword}
                     onChange={formik.handleChange}
                     onBlur={formik.handleBlur}
-                    className={`border-b-2 px-2 py-2 focus:outline-none w-full transition-colors ${
+                    className={`form-input ${
                       formik.errors.confirmPassword &&
                       (formik.touched.confirmPassword || submitAttempted)
                         ? "border-red-600"
-                        : "border-gray-300 focus:border-teal-500"
+                        : "border-gray-300 focus:border-blue-500"
                     }`}
                     placeholder="Confirm password"
                   />
@@ -609,8 +607,8 @@ const Register = () => {
 
               <motion.button
                 type="submit"
-                className="w-full py-3 bg-teal-500 text-white rounded-lg font-semibold shadow-md hover:shadow-lg transition-all"
-                whileHover={{ scale: 1.02, backgroundColor: "#0d9488" }}
+                className="btn btn-primary w-full"
+                whileHover={{ scale: 1.02, backgroundColor: "#1d4ed8" }}
                 whileTap={{ scale: 0.98 }}
                 transition={{ duration: 0.2 }}
               >
@@ -621,7 +619,7 @@ const Register = () => {
                 Already have an account?{" "}
                 <motion.a
                   href="/"
-                  className="text-teal-600 font-medium hover:text-teal-700 transition-colors"
+                  className="text-blue-600 font-medium hover:text-blue-700 transition-colors"
                   whileHover={{ scale: 1.02 }}
                 >
                   Login here

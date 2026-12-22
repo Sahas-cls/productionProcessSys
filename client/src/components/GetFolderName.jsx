@@ -91,18 +91,14 @@ const GetFolderName = ({ isOpen, onClose, onCreate, refresh }) => {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center 
-                 bg-black/20 backdrop-blur-sm p-4"
+                 bg-black/20 p-4 overlay"
       role="dialog"
       aria-modal="true"
       aria-labelledby="folder-modal-title"
     >
       <div
         ref={modalRef}
-        className="relative w-full max-w-md sm:max-w-lg md:max-w-xl 
-                   bg-white rounded-md shadow-2xl 
-                   transform transition-all duration-300
-                   animate-in fade-in zoom-in-95
-                   p-6 sm:p-8 md:p-10"
+        className="modal-panel relative w-full max-w-md sm:max-w-lg md:max-w-xl transform transition-all duration-300 animate-in fade-in zoom-in-95 p-6 sm:p-8 md:p-10"
       >
         {/* Close Button */}
         <button
@@ -125,9 +121,7 @@ const GetFolderName = ({ isOpen, onClose, onCreate, refresh }) => {
         {/* Header */}
         <h2
           id="folder-modal-title"
-          className="text-center text-xl sm:text-xl md:text-2xl 
-                     font-semibold text-gray-800 
-                     mb-6 sm:mb-8"
+          className="section-title text-center mb-6 sm:mb-8"
         >
           Enter Folder Name
         </h2>
@@ -141,14 +135,7 @@ const GetFolderName = ({ isOpen, onClose, onCreate, refresh }) => {
               value={folderName}
               onChange={(e) => setFolderName(e.target.value)}
               //   onKeyDown={handleKeyDown}
-              className="w-full p-2 sm:p-2 
-                         border-2 border-gray-300 
-                         rounded-lg 
-                         focus:border-blue-500 
-                         focus:ring-2 focus:ring-blue-200 
-                         outline-none transition-all duration-200
-                         text-base sm:text-lg
-                         placeholder:text-gray-400"
+              className="form-input placeholder:text-gray-400"
               placeholder="Ex: Project Assets, Team Photos, etc."
               maxLength={50}
               aria-label="Folder name"
@@ -182,15 +169,7 @@ const GetFolderName = ({ isOpen, onClose, onCreate, refresh }) => {
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
             <button
               type="submit"
-              className="flex-1 py-2 sm:py-2
-                         bg-green-500 hover:bg-green-600 
-                         disabled:bg-green-300 disabled:cursor-not-allowed
-                         text-white font-semibold 
-                         rounded-md
-                         transition-all duration-200 
-                         hover:shadow-lg 
-                         focus:outline-none focus:ring-2 focus:ring-green-400
-                         text-base sm:text-lg"
+              className="btn btn-primary flex-1"
             >
               Create Folder
             </button>

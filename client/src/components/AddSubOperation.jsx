@@ -93,7 +93,7 @@ const SearchInputWithSuggestions = ({
           value={inputValue}
           onChange={handleInputChange}
           onFocus={handleInputFocus}
-          className="px-2 py-2 rounded-md border border-black/40 mt-1 focus:ring-blue-400 focus:outline-none ring-2 w-full pr-8"
+          className="form-input mt-1 pr-8"
           placeholder="Enter operation name"
           autoComplete="off"
         />
@@ -226,14 +226,14 @@ const AddSubOperation = ({ style_id, workstation_id, onSuccess, onCancel }) => {
   };
 
   return (
-    <div className="bg-black/30 fixed inset-0 flex items-center justify-center z-50 p-4">
+    <div className="bg-black/30 fixed inset-0 flex items-center justify-center z-50 p-4 overlay">
       <AnimatePresence>
         <motion.div
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.9, opacity: 0 }}
           transition={{ duration: 0.3 }}
-          className="w-[90%] max-w-sm sm:max-w-md bg-white rounded-lg shadow-lg max-h-[90vh]"
+          className="card w-[90%] max-w-sm sm:max-w-md max-h-[90vh]"
         >
           <Formik
             initialValues={initialValues}
@@ -244,7 +244,7 @@ const AddSubOperation = ({ style_id, workstation_id, onSuccess, onCancel }) => {
             {({ errors, touched }) => (
               <Form>
                 <div className="p-5 sm:p-7 w-full">
-                  <h2 className="text-lg sm:text-xl font-bold mb-4">
+                  <h2 className="section-title mb-4">
                     Add Sub Operation
                   </h2>
 
@@ -271,7 +271,7 @@ const AddSubOperation = ({ style_id, workstation_id, onSuccess, onCancel }) => {
                   <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
                       type="submit"
-                      className="bg-green-500 px-4 py-2 rounded-md text-white font-semibold w-full disabled:bg-green-300"
+                      className="btn btn-primary w-full"
                       disabled={isSubmitting}
                     >
                       {isSubmitting ? "Adding..." : "Add Operation"}
@@ -280,7 +280,7 @@ const AddSubOperation = ({ style_id, workstation_id, onSuccess, onCancel }) => {
                     <button
                       type="button"
                       onClick={onCancel}
-                      className="bg-red-500 px-4 py-2 rounded-md text-white font-semibold w-full"
+                      className="btn btn-secondary w-full"
                     >
                       Cancel
                     </button>

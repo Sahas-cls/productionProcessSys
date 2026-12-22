@@ -66,8 +66,8 @@ const ViewLayout = () => {
       showCancelButton: true,
       confirmButtonText: "Yes, delete it",
       cancelButtonText: "Cancel",
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#64748b",
       reverseButtons: true,
       background: "#f5f8fa",
       showClass: {
@@ -94,7 +94,7 @@ const ViewLayout = () => {
           text: "The Layout has been deleted successfully.",
           icon: "success",
           confirmButtonText: "OK",
-          confirmButtonColor: "red",
+          confirmButtonColor: "#dc2626",
           background: "#f5f8fa",
           iconColor: "#28a745",
           timer: 3000,
@@ -167,17 +167,14 @@ const ViewLayout = () => {
   return (
     <div className="px-4 py-6 sm:px-6 lg:px-8 relative">
       <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8">
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-800 mb-4 sm:mb-0">
-            Operation Bulletin
-          </h1>
+        <div className="flex flex-col sm:flex-row justify-end items-start sm:items-center mb-6">
           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
             <div className="relative w-full sm:w-64">
               <input
                 ref={searchRef}
                 type="text"
                 placeholder="Search... (CTRL + B)"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+                className="form-input"
                 value={searchTerm}
                 onChange={(e) => {
                   setSearchTerm(e.target.value);
@@ -206,7 +203,7 @@ const ViewLayout = () => {
             </div>
             <button
               onClick={refresh}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-sm transition-all duration-200 flex items-center justify-center"
+              className="btn btn-primary"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -246,7 +243,7 @@ const ViewLayout = () => {
                 d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
               />
             </svg>
-            <h2 className="text-xl font-medium text-gray-700 mb-2">
+            <h2 className="section-title mb-2">
               {searchTerm ? "No matching layouts found" : "No Layouts Found"}
             </h2>
             <p className="text-gray-500 mb-6 text-center max-w-md">
@@ -257,14 +254,14 @@ const ViewLayout = () => {
             {searchTerm ? (
               <button
                 onClick={() => setSearchTerm("")}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg shadow-sm transition-all duration-200"
+                className="btn btn-primary"
               >
                 Clear Search
               </button>
             ) : (
               <button
                 onClick={refresh}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg shadow-sm transition-all duration-200"
+                className="btn btn-primary"
               >
                 Refresh Data
               </button>
@@ -279,7 +276,7 @@ const ViewLayout = () => {
                 return (
                   <div
                     key={layout.style_id}
-                    className="bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow duration-300 border border-gray-100 overflow-hidden relative"
+                    className="card hover:border-gray-300 hover:shadow-raised transition-all duration-300 overflow-hidden relative"
                   >
                     {/* Options Menu - Note: This might need adjustment if you don't have layout_id */}
                     <div className="absolute right-2 top-2">
@@ -319,31 +316,31 @@ const ViewLayout = () => {
 
                     <div className="p-5 cursor-pointer">
                       <div className="flex justify-center items-center mb-3">
-                        <h2 className="text-lg md:text-lg font-bold text-gray-800 truncate text-center">
+                        <h2 className="section-title truncate text-center">
                           Style {layout.style_no}
                         </h2>
                       </div>
 
                       <div className="px-1 space-y-4">
                         <div className="flex items-center justify-between">
-                          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                            MO Count
+                          <p className="text-sm text-gray-500">
+                            Main operations
                           </p>
-                          <p className="text-gray-700 font-medium">{mainOps}</p>
+                          <p className="text-sm font-medium tabular-nums text-gray-900">{mainOps}</p>
                         </div>
                         <div className="flex items-center justify-between">
-                          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                            Sub OP Count
+                          <p className="text-sm text-gray-500">
+                            Sub-operations
                           </p>
-                          <p className="text-gray-700 font-medium">{subOps}</p>
+                          <p className="text-sm font-medium tabular-nums text-gray-900">{subOps}</p>
                         </div>
 
                         <div
-                          className={`flex items-center text-white justify-between h-1.5 rounded-full bg-gradient-to-r ${layout.style_id == lastVisit ? "from-blue-500/50 to-green-600/50" : "from-gray-500/20 to-gray-600/20"} hover:animate-pulse`}
+                          className={`flex items-center text-white justify-between h-1.5 rounded-full bg-gradient-to-r ${layout.style_id == lastVisit ? "from-tone to-tone" : "from-tone/20 to-tone/20"}`}
                         />
                       </div>
                     </div>
-                    <div className="bg-gray-100/90 px-5 py-3 border-t border-gray-300/50">
+                    <div className="bg-tone-soft px-5 py-3 border-t border-tone/10">
                       <div className="flex justify-between items-center">
                         <p className="text-xs text-gray-500">
                           Created:{" "}

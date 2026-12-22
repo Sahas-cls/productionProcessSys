@@ -315,7 +315,7 @@ const HelperVideoGallery = () => {
   };
 
   return (
-    <div className="px-4 md:px-6 min-h-screen bg-gray-50 py-6">
+    <div className="px-4 md:px-6 py-6">
       {/* Header */}
       <div className="mb-6">
         <button
@@ -328,7 +328,7 @@ const HelperVideoGallery = () => {
 
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
           <div>
-            <h1 className="text-2xl font-bold text-gray-800">
+            <h1 className="page-title">
               Helper Operation Videos
             </h1>
             <p className="text-gray-600">
@@ -350,9 +350,8 @@ const HelperVideoGallery = () => {
           <p className="mt-2 text-gray-600">Loading video list...</p>
         </div>
       ) : videos.length === 0 ? (
-        <div className="text-center py-20 bg-white rounded-lg shadow">
-          <div className="text-6xl mb-4">🎥</div>
-          <h3 className="text-xl text-gray-600 mb-2">No videos available</h3>
+        <div className="card text-center py-20">
+          <h3 className="section-title mb-2">No videos available</h3>
           <p className="text-gray-500">
             No videos have been uploaded for this helper operation yet.
           </p>
@@ -383,7 +382,7 @@ const HelperVideoGallery = () => {
                 key={mediaId}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow border-2 border-green-100"
+                className="card overflow-hidden hover:shadow-lg transition-shadow border-2 border-green-100"
               >
                 {/* Video Container */}
                 <div className="relative bg-gradient-to-br from-gray-100 to-gray-200 aspect-video">
@@ -466,7 +465,7 @@ const HelperVideoGallery = () => {
 
                 {/* Video Info */}
                 <div className="p-4">
-                  <h3 className="font-semibold text-gray-800 truncate mb-2">
+                  <h3 className="section-title truncate mb-2">
                     {item.helper_operation?.operation_name || fileName}
                   </h3>
 

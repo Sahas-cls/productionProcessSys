@@ -53,12 +53,12 @@ const DraggingOverlay = ({ activeWorkstation }) => {
   if (!activeWorkstation) return null;
 
   return (
-    <div className="bg-white shadow-lg rounded-lg border-2 border-blue-500 opacity-80">
+    <div className="card border-2 border-blue-500 opacity-80">
       <div className="px-4 py-4 sm:px-6 bg-gray-100">
         <div className="flex items-center gap-2">
           <BsArrowsMove className="text-blue-600" />
-          <h5 className="text-sm md:text-lg text-blue-900">
-            Operation #{activeWorkstation.operation_name || "Not assigned yet"}
+          <h5 className="text-base font-semibold text-gray-900">
+            {activeWorkstation.operation_name || "Not assigned yet"}
           </h5>
         </div>
       </div>
@@ -720,8 +720,8 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
       text: "This will update the sequence numbers for all operations.",
       icon: "question",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
+      confirmButtonColor: "#2563eb",
+      cancelButtonColor: "#64748b",
       confirmButtonText: "Yes, save it!",
       cancelButtonText: "Cancel",
     });
@@ -783,8 +783,8 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
       text: "This will discard all unsaved changes and restore the original order.",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
+      confirmButtonColor: "#2563eb",
+      cancelButtonColor: "#64748b",
       confirmButtonText: "Yes, reset!",
       cancelButtonText: "Cancel",
     });
@@ -824,7 +824,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
       <div
         ref={setNodeRef}
         style={style}
-        className="bg-white shadow overflow-hidden rounded-lg divide-y divide-gray-200"
+        className="card overflow-hidden divide-y divide-gray-200"
       >
         <div className="px-4 py-1 md:py-4 sm:px-6 bg-gray-50">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between md:gap-4">
@@ -842,10 +842,10 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
               )}
 
               <div>
-                <h3 className="text-lg leading-6 font-medium text-gray-900">
+                <h3 className="section-title leading-6">
                   <div className="">
-                    <h5 className="mt-2 text-sm md:text-lg flex flex-wrap items-center gap-x-2 text-blue-900 ">
-                      Operation #{workstation.operation_name || "Not assigned"}
+                    <h5 className="mt-2 text-base font-semibold flex flex-wrap items-center gap-x-2 text-gray-900">
+                      {workstation.operation_name || "Not assigned"}
                       <span className="text-xs text-gray-500 ml-2">
                         (ID: {workstation.operation_id})
                       </span>
@@ -867,7 +867,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
               {/* {(userRole === "Admin" || userRole === "SuperAdmin") && (
                 <div className="flex gap-x-2">
                   <button
-                    className="bg-green-300/40 p-1 text-green-700 rounded"
+                    className="icon-btn"
                     title="Add sub operation"
                     onClick={() => {
                       sessionStorage.setItem("listScroll", window.scrollY);
@@ -878,7 +878,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                   </button>
 
                   <button
-                    className="bg-green-300/40 p-1 text-green-700 rounded"
+                    className="icon-btn"
                     title="Add helper operation"
                     onClick={() => {
                       sessionStorage.setItem("listScroll", window.scrollY);
@@ -894,35 +894,35 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
         </div>
 
         <div className="px-4 py-5 sm:p-6">
-          <h4 className="text-xs md:text-base font-medium text-gray-900 mb-3">
+          <h4 className="text-sm font-medium text-gray-900 mb-3">
             Sub-op Count - {workstation.subOperations.length}
           </h4>
 
           {workstation.subOperations.length === 0 ? (
             <p className="text-gray-500 text-sm">No sub-operations assigned</p>
           ) : (
-            <div className="overflow-y-hidden overflow-x-auto md:overflow-x-hidden border border-gray-200 rounded-lg">
+            <div className="overflow-y-hidden overflow-x-auto  border border-gray-200 rounded-lg">
               <table className="min-w-full divide-y divide-gray-200 table-fixed">
-                <thead className="bg-gray-50 text-[10px] md:text-base">
+                <thead className="table-head">
                   <tr>
-                    <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase tracking-wider w-16">
+                    <th className="px-4 py-3 text-left w-16">
                       ID
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase tracking-wider w-64">
+                    <th className="px-4 py-3 text-left w-64">
                       Operation
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase tracking-wider w-24">
+                    <th className="px-4 py-3 text-left w-24">
                       SMV
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase tracking-wider w-24">
+                    <th className="px-4 py-3 text-left w-24">
                       Machine Type
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase tracking-wider w-40 text-center">
+                    <th className="text-center px-4 py-3 text-left w-40">
                       Actions
                     </th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y text-xs md:text-base divide-gray-200">
+                <tbody className="bg-white divide-y text-sm divide-gray-200">
                   {workstation.subOperations.map((subOp) => (
                     <tr
                       key={`${workstation.workstation_id}-${subOp?.sub_operation_id || subOp?.helper_id}`}
@@ -947,9 +947,9 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                       </td>
                       <td className="px-4 py-3 text-gray-500 w-24">
                         {userRole === "Admin" || userRole === "SuperAdmin" ? (
-                          <div className="space-x-2 flex">
+                          <div className="flex justify-center gap-2">
                             {/* <button
-                              className="bg-red-300/40 p-1 text-red-700 rounded"
+                              className="icon-btn icon-btn-danger"
                               title="Delete"
                               onClick={() => {
                                 {
@@ -972,7 +972,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                             <button
                               type="button"
                               title="Upload media"
-                              className="bg-blue-300/40 p-1 text-blue-700 rounded"
+                              className="icon-btn"
                               onClick={() => {
                                 subOp.sub_operation_id !== null
                                   ? handleUploadData(
@@ -995,14 +995,14 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                                 setIsUploading(true);
                               }}
                             >
-                              <BsFillCloudUploadFill className="text-xl hover:scale-125" />
+                              <BsFillCloudUploadFill className="text-lg" />
                             </button>
                             {/* ================================================================== */}
 
                             <div className="relative">
-                              <div className="w-6 h-6 rounded-full bg-red-500/75 border absolute left-2 bottom-3 flex justify-center items-center">
+                              <div className="pointer-events-none absolute -right-1.5 -top-1.5 z-[1] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-tone px-1">
                                 {subOp.sub_operation_id === null ? (
-                                  <p className="text-white font-bold text-xs">
+                                  <p className="text-[11px] font-medium text-white">
                                     {!subOp?.helper?.videos?.length
                                       ? "0"
                                       : subOp.helper?.videos.length > 99
@@ -1010,7 +1010,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                                         : subOp.helper?.videos.length}
                                   </p>
                                 ) : (
-                                  <p className="text-white font-bold text-sm">
+                                  <p className="text-[11px] font-medium text-white">
                                     {!subOp.suboperatoin?.media_count
                                       ? "0"
                                       : subOp.suboperatoin.media_count > 100
@@ -1021,7 +1021,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                               </div>
                               <button
                                 type="button"
-                                className="bg-blue-200 p-1 text-black/60 rounded"
+                                className="icon-btn"
                                 title="Watch videos"
                                 onClick={() => {
                                   sessionStorage.setItem(
@@ -1047,14 +1047,14 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                                   }
                                 }}
                               >
-                                <FaPlay className="text-xl hover:scale-125" />
+                                <FaPlay className="text-lg" />
                               </button>
                             </div>
 
                             <div className="relative">
-                              <div className="w-6 h-6 rounded-full bg-red-500/75 border absolute left-2 bottom-3 flex justify-center items-center">
+                              <div className="pointer-events-none absolute -right-1.5 -top-1.5 z-[1] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-tone px-1">
                                 {subOp.sub_operation_id === null ? (
-                                  <p className="text-white font-bold text-xs">
+                                  <p className="text-[11px] font-medium text-white">
                                     {!subOp?.helper?.images?.length
                                       ? "0"
                                       : subOp.helper?.images.length > 99
@@ -1062,7 +1062,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                                         : subOp.helper?.images.length}
                                   </p>
                                 ) : (
-                                  <p className="text-white font-bold text-sm">
+                                  <p className="text-[11px] font-medium text-white">
                                     {!subOp.suboperatoin?.image_count
                                       ? "0"
                                       : subOp.suboperatoin.image_count > 100
@@ -1074,7 +1074,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                               <button
                                 type="button"
                                 title="Images"
-                                className="bg-blue-200 p-1 text-black/60 rounded"
+                                className="icon-btn"
                                 onClick={() => {
                                   sessionStorage.setItem(
                                     "listScroll",
@@ -1093,16 +1093,16 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                                   }
                                 }}
                               >
-                                <FaImage className="text-xl hover:scale-125" />
+                                <FaImage className="text-lg" />
                               </button>
                             </div>
                           </div>
                         ) : (
-                          <div className="space-x-2 flex">
+                          <div className="flex justify-center gap-2">
                             <button
                               type="button"
                               title="Watch videos"
-                              className="bg-blue-200 p-1 text-black/60 rounded"
+                              className="icon-btn"
                               onClick={() =>
                                 navigate("/sub-operation/videos", {
                                   state: {
@@ -1111,13 +1111,13 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                                 })
                               }
                             >
-                              <FaPlay className="text-xl hover:scale-125" />
+                              <FaPlay className="text-lg" />
                             </button>
 
                             <button
                               type="button"
                               title="Watch images"
-                              className="bg-blue-200 p-1 text-black/60 rounded"
+                              className="icon-btn"
                               onClick={() =>
                                 navigate("/sub-operation/images", {
                                   state: {
@@ -1126,7 +1126,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                                 })
                               }
                             >
-                              <FaImage className="text-xl hover:scale-125" />
+                              <FaImage className="text-lg" />
                             </button>
                           </div>
                         )}
@@ -1150,31 +1150,31 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
 
     return (
       <div className="mt-8">
-        <h2 className="text-2xl font-bold text-gray-800 mb-4">
+        <h2 className="page-title mb-4">
           Helper Operations
         </h2>
-        <div className="bg-white shadow overflow-hidden rounded-lg">
+        <div className="card overflow-hidden">
           <div className="px-4 py-5 sm:p-6">
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
+                <thead className="table-head">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left">
                       ID
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left">
                       Code
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left">
                       Operation Name
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left">
                       Machine Type
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left">
                       SMV
                     </th>
-                    <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="text-center px-4 py-3">
                       Actions
                     </th>
                   </tr>
@@ -1203,7 +1203,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                           {(userRole === "Admin" ||
                             userRole === "SuperAdmin") && (
                             <button
-                              className="bg-red-300/40 p-1 text-red-700 rounded"
+                              className="icon-btn icon-btn-danger"
                               title="Delete"
                               onClick={() => helperOpDelete(helper.helper_id)}
                             >
@@ -1215,7 +1215,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                           <button
                             type="button"
                             title="Upload media"
-                            className="bg-blue-300/40 p-1 text-blue-700 rounded"
+                            className="icon-btn"
                             onClick={() => {
                               handleHWUploadData(
                                 helper.helper_id,
@@ -1227,13 +1227,13 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                               setIsUploading(true);
                             }}
                           >
-                            <BsFillCloudUploadFill className="text-xl hover:scale-125" />
+                            <BsFillCloudUploadFill className="text-lg" />
                           </button>
 
                           {/* Video Count */}
                           <div className="relative">
-                            <div className="w-6 h-6 rounded-full bg-red-500/75 border absolute -left-1 bottom-3 flex justify-center items-center">
-                              <p className="text-white font-bold text-xs">
+                            <div className="pointer-events-none absolute -right-1.5 -top-1.5 z-[1] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-tone px-1">
+                              <p className="text-[11px] font-medium text-white">
                                 {!helper.video_count
                                   ? "0"
                                   : helper.video_count > 99
@@ -1243,7 +1243,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                             </div>
                             <button
                               type="button"
-                              className="bg-blue-200 p-1 text-black/60 rounded"
+                              className="icon-btn"
                               title="Watch videos"
                               onClick={() => {
                                 sessionStorage.setItem(
@@ -1258,14 +1258,14 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                                 });
                               }}
                             >
-                              <FaPlay className="text-xl hover:scale-125" />
+                              <FaPlay className="text-lg" />
                             </button>
                           </div>
 
                           {/* Image Count */}
                           <div className="relative">
-                            <div className="w-6 h-6 rounded-full bg-red-500/75 border absolute -left-1 bottom-3 flex justify-center items-center">
-                              <p className="text-white font-bold text-xs">
+                            <div className="pointer-events-none absolute -right-1.5 -top-1.5 z-[1] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-tone px-1">
+                              <p className="text-[11px] font-medium text-white">
                                 {!helper.image_count
                                   ? "0"
                                   : helper.image_count > 99
@@ -1276,7 +1276,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                             <button
                               type="button"
                               title="Images"
-                              className="bg-blue-200 p-1 text-black/60 rounded"
+                              className="icon-btn"
                               onClick={() => {
                                 sessionStorage.setItem(
                                   "listScroll",
@@ -1285,7 +1285,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                                 navigate(`/helper/images/${helper.helper_id}`);
                               }}
                             >
-                              <FaImage className="text-xl hover:scale-125" />
+                              <FaImage className="text-lg" />
                             </button>
                           </div>
                         </div>
@@ -1348,7 +1348,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
           <div className="fixed bottom-16 right-6 z-40 flex flex-col items-end gap-2">
             <button
               onClick={resetToOriginalOrder}
-              className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center justify-center gap-2 transition-all duration-200"
+              className="btn btn-secondary"
               title="Reset to original order"
             >
               <RxCross2 className="text-xl" />
@@ -1478,10 +1478,10 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
       {/* ======================================================================== */}
 
       {isAddingSubM && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full h-2/4 ">
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 overlay">
+          <div className="modal-panel max-w-2xl w-full h-2/4">
             <div className="flex justify-between items-center border-b p-4">
-              <h3 className="text-lg font-semibold">
+              <h3 className="section-title">
                 Add Sub-Operation to Operation #
                 {selectedWorkstation?.operation_name}
               </h3>
@@ -1508,10 +1508,10 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
       )}
 
       {isAddingHM && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full h-2/4 ">
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 overlay">
+          <div className="modal-panel max-w-2xl w-full h-2/4">
             <div className="flex justify-between items-center border-b p-4">
-              <h3 className="text-lg font-semibold">
+              <h3 className="section-title">
                 Add Helper Operation to Operation #
                 {selectedWorkstation?.operation_name}
               </h3>
@@ -1543,7 +1543,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
       <div className="mx-auto">
         <div className="flex items-start justify-between">
           <div className="mb-8">
-            <h1 className="font-bold text-gray-800 text-lg md:text-3xl">
+            <h1 className="page-title">
               Operations Details
             </h1>
             <p className="mt-0 md:mt-2 text-gray-600">
@@ -1560,7 +1560,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
               {/* <button
                 type="button"
                 title="Style Tech Packs"
-                className="bg-green-600 text-white px-2 md:px-4 py-3 flex items-center gap-x-2 rounded-lg hover:bg-green-700 shadow-lg hover:shadow-xl duration-150"
+                className="btn btn-primary"
                 onClick={() => setShowEUploadOrView(!showEUploadOrView)}
               >
                 <FaFileExcel className="text-2xl" />
@@ -1575,7 +1575,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
               {/* <button
                 type="button"
                 title="Style Documents"
-                className="bg-blue-500 flex gap-x-2 text-white px-2 md:px-4 py-3 rounded-lg hover:bg-blue-700 shadow-lg hover:shadow-xl duration-150"
+                className="btn btn-primary"
                 onClick={() => setShowFUploadOrView(!showFUploadOrView)}
               >
                 <FaFolder className="text-2xl hover:scale-125" />
@@ -1614,7 +1614,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
                 d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
               />
             </svg>
-            <h3 className="mt-4 text-lg font-medium text-gray-900">
+            <h3 className="section-title mt-4">
               No Operations Found
             </h3>
             <p className="mt-2 text-gray-500">
@@ -1622,7 +1622,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
             </p>
             <button
               onClick={getWorkstations}
-              className="mt-4 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              className="btn btn-primary mt-4"
             >
               Refresh
             </button>

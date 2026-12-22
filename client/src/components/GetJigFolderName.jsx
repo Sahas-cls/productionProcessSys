@@ -86,14 +86,14 @@ const GetJigFolderName = ({ isOpen, onClose, onCreate, refresh }) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4 overlay"
       role="dialog"
       aria-modal="true"
       aria-labelledby="folder-modal-title"
     >
       <div
         ref={modalRef}
-        className="relative w-full max-w-md bg-white rounded-md shadow-2xl transform transition-all duration-300 p-6 sm:p-8"
+        className="modal-panel relative w-full max-w-md transform transition-all duration-300 p-6 sm:p-8"
       >
         {/* Close Button */}
         <button
@@ -110,7 +110,7 @@ const GetJigFolderName = ({ isOpen, onClose, onCreate, refresh }) => {
         {/* Header */}
         <h2
           id="folder-modal-title"
-          className="text-center text-xl font-semibold text-gray-800 mb-6"
+          className="section-title text-center mb-6"
         >
           Enter Jig Folder Name
         </h2>
@@ -123,7 +123,7 @@ const GetJigFolderName = ({ isOpen, onClose, onCreate, refresh }) => {
               type="text"
               value={folderName}
               onChange={(e) => setFolderName(e.target.value)}
-              className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all duration-200 text-lg placeholder:text-gray-400"
+              className="form-input placeholder:text-gray-400"
               placeholder="Ex: Operation 1, Sample Folder, etc."
               maxLength={50}
               aria-label="Folder name"
@@ -152,7 +152,7 @@ const GetJigFolderName = ({ isOpen, onClose, onCreate, refresh }) => {
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
             <button
               type="submit"
-              className="flex-1 py-2 bg-green-500 hover:bg-green-600 disabled:bg-green-300 disabled:cursor-not-allowed text-white font-semibold rounded-md transition-all duration-200 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-green-400 text-lg"
+              className="btn btn-primary flex-1"
               disabled={!folderName.trim()}
             >
               Create Folder

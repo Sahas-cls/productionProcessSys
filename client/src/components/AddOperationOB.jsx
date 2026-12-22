@@ -54,7 +54,7 @@ const AddOperationOB = ({
         exit="exit"
         className="w-full h-full bg-gray-300/40 rounded-lg shadow-lg"
       >
-        <h1 className="text-center pt-4 text-2xl mb-4 uppercase tracking-wide underline font-semibold">
+        <h1 className="section-title text-center pt-4 mb-4">
           Add new Main operation
         </h1>
 
@@ -106,7 +106,7 @@ const AddOperationOB = ({
                 <Field
                   as="select"
                   id="style_no"
-                  className="rounded-md px-2 py-2 border-2 border-black/20 outline-none focus:ring-1 ring-blue-400"
+                  className="form-input"
                   name="style_no"
                 >
                   <option value="">Select a style</option>
@@ -134,7 +134,7 @@ const AddOperationOB = ({
                 <Field
                   as="select"
                   id="operation_type"
-                  className="rounded-md px-2 py-2 border-2 border-black/20 outline-none focus:ring-1 ring-blue-400"
+                  className="form-input"
                   name="operation_type"
                 >
                   <option value="">Select operation type</option>
@@ -154,7 +154,7 @@ const AddOperationOB = ({
                 <Field
                   id="operation_name"
                   name="operation_name"
-                  className="rounded-md px-2 py-2 border-2 border-black/20 outline-none focus:ring-1 ring-blue-400"
+                  className="form-input"
                   placeholder="Enter operation name"
                 />
                 <ErrorMessage
@@ -168,13 +168,13 @@ const AddOperationOB = ({
               <div className="grid grid-cols-2 gap-4 px-8">
                 <button
                   type="submit"
-                  className="bg-blue-500 hover:bg-gradient-to-r from-blue-600/70 to-blue-700 duration-200 py-2 rounded-lg text-white font-semibold"
+                  className="btn btn-primary"
                 >
                   Submit
                 </button>
                 <button
                   type="button"
-                  className="bg-red-500 hover:bg-red-600 duration-200 py-2 rounded-lg text-white font-semibold"
+                  className="btn btn-secondary"
                   onClick={() => resetForm()}
                 >
                   Reset

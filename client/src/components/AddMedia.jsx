@@ -1,6 +1,7 @@
 import axios from "axios";
 import { Formik, Form, Field, FieldArray } from "formik";
 import React, { useEffect, useState } from "react";
+import PageLoader from "./PageLoader";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const AddMedia = () => {
@@ -53,7 +54,7 @@ const AddMedia = () => {
   };
 
   if (loading) {
-    return <div>Loading...</div>;
+    return <PageLoader />;
   }
 
   if (!formDataSet) {
@@ -61,7 +62,7 @@ const AddMedia = () => {
   }
 
   return (
-    <div className="flex justify-start items-start py-4 min-h-screen">
+    <div className="flex justify-start items-start py-4">
       <Formik
         initialValues={{
           style: formDataSet.mainOperation?.style?.style_name || "",
@@ -94,7 +95,7 @@ const AddMedia = () => {
               </label>
               <Field
                 name="style"
-                className="form-input w-full p-2 border rounded"
+                className="form-input"
                 readOnly
               />
             </div>
@@ -107,7 +108,7 @@ const AddMedia = () => {
               </label>
               <Field
                 name="styleNo"
-                className="form-input w-full p-2 border rounded"
+                className="form-input"
                 readOnly
               />
             </div>
@@ -120,7 +121,7 @@ const AddMedia = () => {
               </label>
               <Field
                 name="machineType"
-                className="form-input w-full p-2 border rounded"
+                className="form-input"
                 readOnly
               />
             </div>
@@ -133,7 +134,7 @@ const AddMedia = () => {
               </label>
               <Field
                 name="needleType"
-                className="form-input w-full p-2 border rounded"
+                className="form-input"
                 readOnly
               />
             </div>
@@ -147,7 +148,7 @@ const AddMedia = () => {
               </label>
               <Field
                 name="operationNo"
-                className="form-input w-full p-2 border rounded"
+                className="form-input"
                 readOnly
               />
             </div>
@@ -160,7 +161,7 @@ const AddMedia = () => {
               </label>
               <Field
                 name="machineNo"
-                className="form-input w-full p-2 border rounded"
+                className="form-input"
                 readOnly
               />
             </div>
@@ -173,7 +174,7 @@ const AddMedia = () => {
               </label>
               <Field
                 name="needleTread"
-                className="form-input w-full p-2 border rounded"
+                className="form-input"
                 readOnly
               />
             </div>
@@ -186,7 +187,7 @@ const AddMedia = () => {
               </label>
               <Field
                 name="operation"
-                className="form-input w-full p-2 border rounded"
+                className="form-input"
                 readOnly
               />
             </div>
@@ -199,7 +200,7 @@ const AddMedia = () => {
               </label>
               <Field
                 name="machineName"
-                className="form-input w-full p-2 border rounded"
+                className="form-input"
                 readOnly
               />
             </div>
@@ -212,7 +213,7 @@ const AddMedia = () => {
               </label>
               <Field
                 name="bobbinTread"
-                className="form-input w-full p-2 border rounded"
+                className="form-input"
                 readOnly
               />
             </div>
@@ -228,7 +229,7 @@ const AddMedia = () => {
               <Field
                 as="textarea"
                 name="comment"
-                className="form-input w-full p-2 border rounded"
+                className="form-input"
                 rows="2"
               />
             </div>
@@ -261,7 +262,7 @@ const AddMedia = () => {
                       />
                       <label
                         htmlFor="video-upload"
-                        className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 cursor-pointer"
+                        className="btn btn-primary"
                       >
                         Add Video
                       </label>
@@ -380,7 +381,7 @@ const AddMedia = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50"
+                className="btn btn-primary"
               >
                 {isSubmitting ? (
                   <>

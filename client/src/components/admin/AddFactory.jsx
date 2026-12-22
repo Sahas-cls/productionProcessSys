@@ -342,7 +342,7 @@ const AddFactory = ({ userRole }) => {
           <input
             type="text"
             placeholder="Search factories..."
-            className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm"
+            className="form-input pl-10 pr-4"
             onChange={handleSearch}
           />
           <IoSearchSharp className="absolute left-3 top-3 text-gray-400" />
@@ -350,7 +350,7 @@ const AddFactory = ({ userRole }) => {
 
         {userRole === "Admin" || userRole === "SuperAdmin" ? (
           <motion.button
-            className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-all duration-200 w-full md:w-auto shadow-md"
+            className="btn btn-primary w-full md:w-auto"
             onClick={() => {
               if (isAddFactory) {
                 handleCancel();
@@ -386,11 +386,11 @@ const AddFactory = ({ userRole }) => {
             exit="exit"
           >
             <motion.div
-              className="bg-white rounded-xl shadow-lg p-6 mb-8 max-w-2xl border border-gray-200"
+              className="card p-6 mb-8 max-w-2xl"
               variants={formVariants}
             >
               <motion.h2
-                className="text-xl font-semibold text-gray-800 mb-6 text-center"
+                className="section-title mb-6 text-center"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.1 }}
@@ -420,7 +420,7 @@ const AddFactory = ({ userRole }) => {
                         value={formik.values.factoryCode}
                         onChange={formik.handleChange}
                         onBlur={formik.handleBlur}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                        className="form-input"
                         placeholder="Enter factory code"
                       />
                       <div className="">
@@ -454,7 +454,7 @@ const AddFactory = ({ userRole }) => {
                         value={formik.values.factoryName}
                         onChange={formik.handleChange}
                         onBlur={formik.handleBlur}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                        className="form-input"
                         placeholder="Enter factory name"
                       />
                       <div className="">
@@ -491,7 +491,7 @@ const AddFactory = ({ userRole }) => {
                 >
                   <motion.button
                     type="button"
-                    className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-all duration-200 shadow-sm text-sm md:text-base"
+                    className="btn btn-secondary"
                     onClick={handleCancel}
                     variants={buttonVariants}
                     whileHover="hover"
@@ -501,7 +501,7 @@ const AddFactory = ({ userRole }) => {
                   </motion.button>
                   <motion.button
                     type="submit"
-                    className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-sm md:text-md text-white font-medium rounded-lg transition-all duration-200 shadow-md"
+                    className="btn btn-primary"
                     variants={buttonVariants}
                     whileHover="hover"
                     whileTap="tap"
@@ -517,7 +517,7 @@ const AddFactory = ({ userRole }) => {
 
       {/* Factories Table */}
       <motion.div
-        className="bg-white rounded-xl shadow-md max-h-[70vh] overflow-y-auto w-full"
+        className="card max-h-[70vh] overflow-y-auto w-full"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.2 }}
@@ -530,16 +530,16 @@ const AddFactory = ({ userRole }) => {
           </div>
         ) : (
           <table className="min-w-full divide-y divide-gray-200 overflow-x-auto rounded-md">
-            <thead className="bg-gradient-to-r from-blue-600 to-blue-500 sticky top-0">
+            <thead className="table-head sticky top-0">
               <tr>
-                <th className="px-6 py-4 text-left text-xs font-medium text-white uppercase tracking-wider">
+                <th className="px-6 py-4 text-left">
                   Factory Code
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-medium text-white uppercase tracking-wider">
+                <th className="px-6 py-4 text-left">
                   Factory Name
                 </th>
                 {userRole === "Admin" || userRole === "SuperAdmin" ? (
-                  <th className="px-6 py-4 text-center text-xs font-medium text-white uppercase tracking-wider">
+                  <th className="text-center px-6 py-4">
                     Actions
                   </th>
                 ) : (
@@ -571,31 +571,31 @@ const AddFactory = ({ userRole }) => {
                       <td className="px-6 py-4 whitespace-nowrap text-center">
                         <div className="flex justify-center space-x-4">
                           <motion.button
-                            className="text-blue-600 hover:text-blue-800 transition-colors duration-200"
-                            whileHover={{ scale: 1.2 }}
+                            className="icon-btn"
+                            whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.9 }}
                             onClick={() => handleEditFactory(factory)}
                             title="Edit Factory"
                           >
-                            <MdModeEditOutline className="text-2xl" />
+                            <MdModeEditOutline className="text-lg" />
                           </motion.button>
                           <motion.button
-                            className="text-red-600 hover:text-red-800 transition-colors duration-200"
-                            whileHover={{ scale: 1.2 }}
+                            className="icon-btn icon-btn-danger"
+                            whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.9 }}
                             onClick={() => handleDelete(factory.factory_id)}
                             title="Delete Factory"
                           >
-                            <MdDeleteForever className="text-2xl" />
+                            <MdDeleteForever className="text-lg" />
                           </motion.button>
                           <motion.button
-                            className="text-green-600 hover:text-green-800 transition-colors duration-200"
-                            whileHover={{ scale: 1.2 }}
+                            className="icon-btn"
+                            whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.9 }}
                             onClick={() => handleOpenDepartmentPopup(factory)}
                             title="Manage Departments"
                           >
-                            <LuCirclePlus className="text-2xl" />
+                            <LuCirclePlus className="text-lg" />
                           </motion.button>
                         </div>
                       </td>

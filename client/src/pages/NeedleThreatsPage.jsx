@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
+import PageLoader from "../components/PageLoader";
 import { motion, AnimatePresence } from "framer-motion";
 import AddCustomer from "../components/admin/AddCustomer";
 import AddSeason from "../components/admin/AddSeason";
@@ -12,7 +11,6 @@ import AddThreat from "../components/AddThread";
 import AddThread from "../components/AddThread";
 
 const SeasonPage = () => {
-  const [toggleSidebar, setToggleSidebar] = useState(false);
   const navigate = useNavigate();
   const { user, loading, error } = useAuth();
   const [isNeedle, setIsNeedle] = useState(true);
@@ -28,52 +26,49 @@ const SeasonPage = () => {
   }, [user, loading, navigate]);
 
   if (loading) {
-    return <div className="">Loading...</div>;
+    return <PageLoader />;
   }
 
   if (!user) {
     return null;
   }
   return (
-    <div className="flex overflow-x-hidden min-h-screen h-full">
-      <Sidebar
-        toggleSidebar={toggleSidebar}
-        setToggleSidebar={setToggleSidebar}
-      />
-      <div className="w-full h-full">
-        <Header
-          toggleSidebar={toggleSidebar}
-          setToggleSidebar={setToggleSidebar}
-        />
-
-        <div className="bg-gray-200 flex space-x-2 px-4 pt-2">
-          <button
-            className="text-blue-600 hover:underline"
-            onClick={() => setIsNeedle(true)}
-          >
-            Manage Needles
-          </button>
-          <div className="w-0.5 bg-black h-6  border-white"></div>
-          <button
-            className="text-blue-600 hover:underline"
-            onClick={() => setIsNeedle(false)}
-          >
-            Manage Threads
-          </button>
+    <>
+        <div className="px-4 pt-6 sm:px-6 lg:px-8">
+          <div className="tabs" role="tablist">
+            {[{ label: "Needles", value: true }, { label: "Threads", value: false }].map((tab) => (
+              <button
+                key={tab.label}
+                type="button"
+                role="tab"
+                aria-selected={isNeedle === tab.value}
+                className={`tab ${isNeedle === tab.value ? "tab-active" : ""}`}
+                onClick={() => setIsNeedle(tab.value)}
+              >
+                {isNeedle === tab.value && (
+                  <motion.span
+                    layoutId="needle-thread-tab"
+                    className="absolute inset-0 rounded-lg bg-white shadow-sm"
+                    transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                  />
+                )}
+                <span className="relative">{tab.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
-        <AnimatePresence mode="wait">
-          <motion.div
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            className="bg-gray-200 w-full min-h-screen"
-          >
-            {isNeedle ? <AddNeedle userRole={user.userRole} /> : <AddThread />}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-    </div>
+      <AnimatePresence mode="wait">
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="w-full"
+        >
+          {isNeedle ? <AddNeedle userRole={user.userRole} /> : <AddThread />}
+        </motion.div>
+      </AnimatePresence>
+    </>
   );
 };
 

@@ -55,7 +55,7 @@ const ViewHelperOperation = ({ refreshOperations }) => {
         <p className="text-red-500">No operation data available</p>
         <button
           onClick={handleBack}
-          className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+          className="btn btn-primary mt-4"
         >
           Back to List
         </button>
@@ -100,20 +100,20 @@ const ViewHelperOperation = ({ refreshOperations }) => {
         </div>
 
         <div className="mt-4 text-center">
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">
+          <h1 className="page-title mb-2">
             {style?.style_no || "Unnamed Style"}
           </h1>
-          <h2 className="text-2xl text-blue-600 font-semibold">
+          <h2 className="page-title">
             {operation_name} ({operation_code})
           </h2>
           <p className="text-gray-600">Helper Operation ID: {helper_id}</p>
         </div>
       </header>
 
-      <div className="bg-white rounded-xl shadow-md overflow-hidden">
+      <div className="card overflow-hidden">
         <section className="p-6 border-b border-gray-200">
           <div className="flex justify-between items-start">
-            <h3 className="text-xl font-semibold text-gray-700 mb-4">
+            <h3 className="section-title mb-4">
               Helper Operation Details
             </h3>
             <div className="flex space-x-2">
@@ -123,14 +123,14 @@ const ViewHelperOperation = ({ refreshOperations }) => {
                     state: { operation },
                   })
                 }
-                className="px-3 py-1 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm"
+                className="btn btn-sm btn-primary"
               >
                 Edit
               </button> */}
               <button
                 onClick={handleDeleteOperation}
                 disabled={isDeleting}
-                className="px-3 py-1 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors text-sm disabled:bg-red-300"
+                className="btn btn-sm btn-danger"
               >
                 {isDeleting ? "Deleting..." : "Delete"}
               </button>
@@ -211,7 +211,7 @@ const ViewHelperOperation = ({ refreshOperations }) => {
       <div className="mt-6 flex justify-end space-x-3">
         <button
           onClick={handleBack}
-          className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors"
+          className="btn btn-secondary"
         >
           Back to List
         </button>
@@ -221,7 +221,7 @@ const ViewHelperOperation = ({ refreshOperations }) => {
               state: { operation },
             })
           }
-          className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+          className="btn btn-primary"
         >
           Edit Operation
         </button> */}

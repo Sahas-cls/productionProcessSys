@@ -2,11 +2,10 @@
 import { AnimatePresence, motion } from "framer-motion";
 import React, { useState, useEffect, useRef } from "react";
 import { FaUpload, FaVideo, FaImage, FaFolder, FaSearch } from "react-icons/fa";
-import { FcFolder } from "react-icons/fc";
+import { LuFolder } from "react-icons/lu";
 import { useNavigate } from "react-router-dom";
 import { GrAttachment } from "react-icons/gr";
 import {
-  MdOutlineArrowBack,
   MdDelete,
   MdOutlineDriveFileRenameOutline,
 } from "react-icons/md";
@@ -159,8 +158,8 @@ const JigOperationsPage = () => {
       text: "Are you sure you want to delete this folder? This action cannot be undone.",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#64748b",
       confirmButtonText: "Yes, delete it!",
       cancelButtonText: "Cancel",
     });
@@ -295,7 +294,7 @@ const JigOperationsPage = () => {
   // Render loading state
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen">
+      <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
           <p className="mt-4 text-gray-600">Loading folders...</p>
@@ -305,7 +304,7 @@ const JigOperationsPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="">
       {/* Loading Overlay */}
       {isLoading && (
         <div className="absolute inset-0 backdrop-blur-[1px] bg-gray-200/40 z-50 flex items-center justify-center flex-col gap-y-4">
@@ -314,27 +313,10 @@ const JigOperationsPage = () => {
         </div>
       )}
 
-      <header className="bg-white shadow-sm p-4 sticky top-0 z-10">
+      <header className="sticky top-16 z-10 bg-gray-50/95 backdrop-blur px-4 py-4 md:px-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          {/* header title sec */}
-          <div className="flex items-center gap-2">
-            <button title="Go Back" onClick={() => navigate(-1)}>
-              <div className="group">
-                <MdOutlineArrowBack className="text-4xl text-blue-500 group-hover:scale-110 transition-transform" />
-              </div>
-            </button>
-            <div>
-              <h2 className="text-3xl font-bold text-blue-500">
-                Jig Operation
-              </h2>
-              <p className="text-sm text-gray-500">
-                Manage your jig operation folders
-              </p>
-            </div>
-          </div>
-
           {/* Search Bar */}
-          <div className="flex-1 max-w-md">
+          <div className="order-last w-full md:order-none md:w-auto md:max-w-md md:flex-1">
             <div className="relative">
               <FaSearch
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
@@ -346,7 +328,7 @@ const JigOperationsPage = () => {
                 placeholder="Search folders... (Ctrl+K)"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                className="form-input pl-10 pr-10"
               />
               {searchTerm && (
                 <button
@@ -363,7 +345,7 @@ const JigOperationsPage = () => {
           <div className="flex flex-wrap items-center gap-4">
             {/* Create Folder Button */}
             <button
-              className="border py-3 px-5 shadow font-medium text-gray-500 hover:shadow-md duration-300 cursor-pointer flex items-center gap-x-2"
+              className="btn btn-secondary group"
               onClick={handleCreateFolder}
             >
               <FaFolder
@@ -377,7 +359,7 @@ const JigOperationsPage = () => {
             <div className="relative" ref={uploadRef}>
               <button
                 onClick={() => setIsUploadExp(!isUploadExp)}
-                className="w-[140px] h-[48px] bg-blue-600 text-white flex items-center justify-center gap-3 font-medium shadow-md hover:bg-blue-700 hover:shadow-lg active:scale-95 transition-all duration-200"
+                className="btn btn-primary"
               >
                 <FaUpload size={18} />
                 <span>Upload</span>
@@ -385,35 +367,27 @@ const JigOperationsPage = () => {
               <AnimatePresence>
                 {isUploadExp && (
                   <motion.div
-                    className="absolute z-10 overflow-hidden right-0"
-                    initial={{ height: 0, opacity: 1 }}
-                    animate={{ height: 100, opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.35, ease: "easeInOut" }}
+                    className="menu origin-top-right"
+                  initial={{ opacity: 0, scale: 0.95, y: -6 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: -6 }}
+                  transition={{ duration: 0.15 }}
                   >
-                    <motion.button
+                    <button
                       onClick={handleVideoUpload}
-                      initial={{ y: -20, scale: 0.8, opacity: 0 }}
-                      animate={{ y: 0, scale: 1, opacity: 1 }}
-                      exit={{ y: -20, scale: 0.8, opacity: 0 }}
-                      transition={{ duration: 0.3, ease: "backOut" }}
-                      className="w-[140px] h-[48px] bg-green-600 text-white flex items-center justify-center gap-3 font-medium shadow-md hover:bg-green-700 hover:shadow-lg active:scale-95 transition-all duration-200"
+                      className="menu-item"
                     >
                       <FaVideo size={18} />
                       <span>Video</span>
-                    </motion.button>
+                    </button>
 
-                    <motion.button
+                    <button
                       onClick={handleImageUpload}
-                      initial={{ y: -20, scale: 0.8, opacity: 0 }}
-                      animate={{ y: 0, scale: 1, opacity: 1 }}
-                      exit={{ y: -20, scale: 0.8, opacity: 0 }}
-                      transition={{ duration: 0.3, ease: "backOut" }}
-                      className="w-[140px] h-[48px] bg-green-600 text-white flex items-center justify-center gap-3 font-medium shadow-md hover:bg-green-700 hover:shadow-lg active:scale-95 transition-all duration-200"
+                      className="menu-item"
                     >
                       <FaImage size={18} />
                       <span>Image</span>
-                    </motion.button>
+                    </button>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -423,7 +397,7 @@ const JigOperationsPage = () => {
       </header>
 
       {/* Main Content */}
-      <section className="p-6 max-w-7xl mx-auto">
+      <section className="px-4 py-6 md:px-8">
         {/* Search Results Info */}
         {searchTerm && (
           <div className="mb-4 text-sm text-gray-500">
@@ -451,18 +425,16 @@ const JigOperationsPage = () => {
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredFolders.map((folder, index) => (
               <motion.div
                 key={folder.folder_id}
-                className="relative cursor-pointer hover:border-2 hover:border-blue-300 p-4 hover:shadow-md duration-500 rounded-lg bg-white"
+                className="card relative cursor-pointer p-4 transition-[border-color,box-shadow] duration-200 hover:border-gray-300 hover:shadow-raised"
                 onClick={() => handleFolderClick(folder.folder_id)}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05 }}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-              >
+                transition={{ delay: Math.min(index, 10) * 0.03 }}
+                              >
                 {/* Options Button */}
                 <div className="absolute top-2 right-2">
                   <button
@@ -525,28 +497,21 @@ const JigOperationsPage = () => {
                   )}
                 </AnimatePresence>
 
-                <div className="flex flex-col items-center">
-                  <div className="relative">
-                    <FcFolder
-                      size={90}
-                      className="group-hover:scale-110 transition-transform duration-200"
-                    />
-                    {folder.media_count > 0 && (
-                      <span className="absolute -top-1 -right-1 bg-blue-500 text-white text-xs rounded-full w-6 h-6 flex items-center justify-center font-medium">
-                        {folder.media_count}
-                      </span>
-                    )}
+                <div className="flex items-center gap-3 pr-8">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-tone-soft text-tone">
+                    <LuFolder size={20} />
                   </div>
-                  <div className="text-center mt-1 w-full">
-                    <p className="font-medium text-sm text-balance line-clamp-2 break-words">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-gray-900">
                       {folder.folder_name}
                     </p>
                     {folder.creator && (
-                      <p className="text-xs text-gray-400 mt-1">
+                      <p className="text-xs text-gray-500 mt-1">
                         Created by: {folder.creator.username}
                       </p>
                     )}
-                    <p className="text-xs text-gray-400">
+                    <p className="text-xs text-gray-500">
+                      {folder.media_count > 0 && `${folder.media_count} files, `}
                       {new Date(folder.createdAt).toLocaleDateString()}
                     </p>
                   </div>

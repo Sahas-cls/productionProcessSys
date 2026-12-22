@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from "react";
-import Sidebar from "../components/Sidebar";
-import Header from "../components/Header";
+import React, { useEffect } from "react";
+import PageLoader from "../components/PageLoader";
 import { motion, AnimatePresence } from "framer-motion";
 import AddCustomer from "../components/admin/AddCustomer";
 import AddSeason from "../components/admin/AddSeason";
@@ -9,7 +8,6 @@ import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 
 const SeasonPage = () => {
-  const [toggleSidebar, setToggleSidebar] = useState(false);
   const navigate = useNavigate();
   const { user, loading, error } = useAuth();
 
@@ -24,36 +22,25 @@ const SeasonPage = () => {
   }, [user, loading, navigate]);
 
   if (loading) {
-    return <div className="">Loading...</div>;
+    return <PageLoader />;
   }
 
   if (!user) {
     return null;
   }
   return (
-    <div className="flex overflow-x-hidden min-h-screen h-full">
-      <Sidebar
-        toggleSidebar={toggleSidebar}
-        setToggleSidebar={setToggleSidebar}
-      />
-      <div className="w-full h-full">
-        <Header
-          toggleSidebar={toggleSidebar}
-          setToggleSidebar={setToggleSidebar}
-        />
-
-        <AnimatePresence mode="wait">
-          <motion.div
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            className="bg-gray-200 w-full min-h-screen"
-          >
-            <AddSeason userRole={user.userRole} />
-          </motion.div>
-        </AnimatePresence>
-      </div>
-    </div>
+    <>
+      <AnimatePresence mode="wait">
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="w-full"
+        >
+          <AddSeason userRole={user.userRole} />
+        </motion.div>
+      </AnimatePresence>
+    </>
   );
 };
 

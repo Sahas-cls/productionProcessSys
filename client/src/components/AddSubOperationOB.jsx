@@ -347,7 +347,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
         {({ values, isSubmitting, errors, touched, setFieldValue }) => {
           return (
             <Form>
-              <h1 className="mb-4 underline text-xl italic font-semibold text-blue-900">
+              <h1 className="section-title mb-4">
                 Sub Operation Data
               </h1>
 
@@ -358,7 +358,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
                   <Field
                     name="mainOperation"
                     disabled={!!mainOp}
-                    className={`border-2 px-2 py-2 rounded-md shadow-sm ${
+                    className={`form-input ${
                       errors.mainOperation && touched.mainOperation
                         ? "border-red-500"
                         : ""
@@ -376,7 +376,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
                   <label htmlFor="subOperationNo">Sub Operation No</label>
                   <Field
                     name="subOperationNo"
-                    className={`border-2 px-2 py-2 rounded-md shadow-sm ${
+                    className={`form-input ${
                       errors.subOperationNo && touched.subOperationNo
                         ? "border-red-500"
                         : ""
@@ -395,7 +395,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
                   <Field
                     name="smv"
                     type="number"
-                    className={`border-2 px-2 py-2 rounded-md shadow-sm ${
+                    className={`form-input ${
                       errors.smv && touched.smv ? "border-red-500" : ""
                     }`}
                     placeholder="SMV value"
@@ -411,7 +411,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
                   <label htmlFor="subOperationName">Sub Operation Name</label>
                   <Field
                     name="subOperationName"
-                    className={`border-2 px-2 py-2 rounded-md shadow-sm ${
+                    className={`form-input ${
                       errors.subOperationName && touched.subOperationName
                         ? "border-red-500"
                         : ""
@@ -428,7 +428,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
 
               {/* Machine Details Section */}
               <section className="mt-8 grid grid-cols-2 gap-x-8 gap-y-3">
-                <h1 className="mb-4 underline text-xl col-span-2 italic font-semibold text-blue-900">
+                <h1 className="section-title mb-4 col-span-2">
                   Machine Details
                 </h1>
 
@@ -444,7 +444,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
                       setShowMachineTypeSuggestions(true);
                     }}
                     onFocus={() => setShowMachineTypeSuggestions(true)}
-                    className={`border-2 px-2 py-2 rounded-md shadow-sm ${
+                    className={`form-input ${
                       errors.machineType && touched.machineType
                         ? "border-red-500"
                         : ""
@@ -491,7 +491,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
                     }}
                     onFocus={() => setShowMachineNoSuggestions(true)}
                     disabled={!selectedMachineT}
-                    className={`border-2 px-2 py-2 rounded-md shadow-sm ${
+                    className={`form-input ${
                       errors.machineNo && touched.machineNo
                         ? "border-red-500"
                         : ""
@@ -548,7 +548,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
                   <Field
                     name="machineName"
                     readOnly
-                    className={`border-2 px-2 py-2 rounded-md shadow-sm bg-gray-100 ${
+                    className={`form-input bg-gray-100 ${
                       errors.machineName && touched.machineName
                         ? "border-red-500"
                         : ""
@@ -570,7 +570,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
                     step="any"
                     min="1"
                     max="10"
-                    className={`border-2 px-2 py-2 rounded-md shadow-sm ${
+                    className={`form-input ${
                       errors.needleCount && touched.needleCount
                         ? "border-red-500"
                         : ""
@@ -587,7 +587,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
 
               {/* Needle Configuration Section */}
               <section className="mt-8">
-                <h1 className="mb-4 underline text-xl italic font-semibold text-blue-900">
+                <h1 className="section-title mb-4">
                   Needle & Thread Configuration
                 </h1>
 
@@ -609,7 +609,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
                         setFieldValue("needleType", null);
                       }}
                       onFocus={() => setShowNeedleTypeSuggestions(true)}
-                      className={`border-2 px-2 py-2 rounded-md shadow-sm ${
+                      className={`form-input ${
                         errors.needleType && touched.needleType
                           ? "border-red-500"
                           : ""
@@ -659,7 +659,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
                         setFieldValue("bobbinThread", null);
                       }}
                       onFocus={() => setShowBobbinThreadSuggestions(true)}
-                      className={`border-2 px-2 py-2 rounded-md shadow-sm ${
+                      className={`form-input ${
                         errors.bobbinThread && touched.bobbinThread
                           ? "border-red-500"
                           : ""
@@ -709,7 +709,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
                         setFieldValue("needleThreads", null);
                       }}
                       onFocus={() => setShowNeedleThreadsSuggestions(true)}
-                      className={`border-2 px-2 py-2 rounded-md shadow-sm ${
+                      className={`form-input ${
                         errors.needleThreads && touched.needleThreads
                           ? "border-red-500"
                           : ""
@@ -745,7 +745,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
                   <div className="grid grid-rows-1">
                     <label htmlFor="spi">Stitch Per Inch (SPI)</label>
                     <Field
-                      className="border-2 px-2 py-2 rounded-md shadow-sm"
+                      className="form-input"
                       placeholder="12.5"
                       name="spi"
                       type="number"
@@ -761,7 +761,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
                 <Field
                   as="textarea"
                   name="remark"
-                  className={`border-2 px-2 py-2 rounded-md shadow-sm w-full ${
+                  className={`form-input ${
                     errors.remark && touched.remark ? "border-red-500" : ""
                   }`}
                   rows={2}
@@ -779,7 +779,7 @@ const AddSubOperationOB = ({ mainOp, setIsAddingSubOP, onRefresh }) => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 disabled:bg-blue-300"
+                  className="btn btn-primary"
                 >
                   {isSubmitting ? "Submitting..." : "Submit"}
                 </button>

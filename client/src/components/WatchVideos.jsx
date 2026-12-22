@@ -436,8 +436,8 @@ const MediaGallery = () => {
       text: `Are you sure you want to delete "${fileName}"?`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#64748b",
       confirmButtonText: "Yes, delete it!",
       cancelButtonText: "Cancel",
     });
@@ -631,11 +631,11 @@ const MediaGallery = () => {
       };
 
       return (
-        <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-white rounded-xl shadow-sm">
-          <div className="text-gray-400 mb-4 text-6xl">
+        <div className="card flex flex-col items-center justify-center py-16 px-4 text-center">
+          <div className="text-gray-500 mb-4 text-6xl">
             {emptyStates[type].icon}
           </div>
-          <h3 className="text-xl font-medium text-gray-600 mb-2">
+          <h3 className="section-title mb-2">
             {emptyStates[type].title}
           </h3>
           <p className="text-gray-500 max-w-md">
@@ -676,7 +676,7 @@ const MediaGallery = () => {
               key={itemId}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-white rounded-xl overflow-hidden shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300"
+              className="card overflow-hidden hover:shadow-raised transition-all duration-300"
             >
               {/* Media Preview */}
               <div className="relative w-full aspect-video bg-gradient-to-br from-gray-50 to-gray-100 group">
@@ -742,7 +742,7 @@ const MediaGallery = () => {
                         if (fallback) fallback.classList.remove("hidden");
                       }}
                     />
-                    <div className="image-fallback hidden flex-col items-center justify-center text-gray-400">
+                    <div className="image-fallback hidden flex-col items-center justify-center text-gray-500">
                       {getFileIcon(item, type)}
                       <span className="text-xs mt-2">Click to view</span>
                     </div>
@@ -795,7 +795,7 @@ const MediaGallery = () => {
 
               {/* Media details */}
               <div className="p-4">
-                <h3 className="font-semibold text-lg mb-2 line-clamp-1">
+                <h3 className="section-title mb-2 line-clamp-1">
                   {item.sub_operation_name || `Untitled ${type.slice(0, -1)}`}
                 </h3>
 
@@ -848,7 +848,7 @@ const MediaGallery = () => {
                     {/* View/Download button */}
                     <button
                       onClick={() => handleFileAction(item, type)}
-                      className="flex items-center gap-1 text-blue-600 hover:text-blue-800 transition-colors text-sm px-2 py-1 rounded hover:bg-blue-50"
+                      className="icon-btn flex items-center gap-1 text-sm"
                       title={getActionText(type)}
                     >
                       {getActionIcon(type)}
@@ -866,7 +866,7 @@ const MediaGallery = () => {
                           link.click();
                           document.body.removeChild(link);
                         }}
-                        className="flex items-center gap-1 text-green-600 hover:text-green-800 transition-colors text-sm px-2 py-1 rounded hover:bg-green-50"
+                        className="icon-btn flex items-center gap-1 text-sm"
                         title="Download"
                       >
                         <FaDownload className="text-sm" />
@@ -880,7 +880,7 @@ const MediaGallery = () => {
                         disabled={
                           deletingId === itemId && deletingType === type
                         }
-                        className="flex items-center gap-1 text-red-600 hover:text-red-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm px-2 py-1 rounded hover:bg-red-50"
+                        className="icon-btn icon-btn-danger flex items-center gap-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                         title="Delete"
                       >
                         <FaTrash size={12} />
@@ -902,7 +902,7 @@ const MediaGallery = () => {
       <div className="w-full flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
           {icon}
-          <h1 className="text-xl font-semibold">{title}</h1>
+          <h1 className="section-title">{title}</h1>
           <span className="bg-blue-100 text-blue-800 text-sm px-2 py-1 rounded-full">
             {count}
           </span>
@@ -963,7 +963,7 @@ const MediaGallery = () => {
     const config = typeConfig[currentMediaType];
 
     return (
-      <div className="px-4 md:px-8 lg:px-16 xl:px-32 min-h-screen bg-gray-50 py-8">
+      <div className="px-4 md:px-8 py-8">
         {/* Page header */}
         <div className="mb-8 flex items-center justify-between">
           <button
@@ -975,13 +975,13 @@ const MediaGallery = () => {
           </button>
 
           <div className="flex items-center gap-4">
-            <div className="text-sm text-gray-600 bg-white px-3 py-1 rounded-full shadow-sm flex items-center gap-2">
+            <div className="card text-sm text-gray-600 px-3 py-1 flex items-center gap-2">
               <FaCloud className="text-blue-500" />
               <span>
                 Total {config.title}: {mediaData[config.type].length}
               </span>
               {mediaData[config.type].length > 0 && (
-                <span className="text-xs text-gray-400">
+                <span className="text-xs text-gray-500">
                   (
                   {formatFileSize(
                     mediaData[config.type].reduce(
@@ -1013,7 +1013,7 @@ const MediaGallery = () => {
           <div className="w-full flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               {config.icon}
-              <h1 className="text-2xl font-bold">{config.title} Gallery</h1>
+              <h1 className="page-title">{config.title} Gallery</h1>
               <span className="bg-blue-100 text-blue-800 text-sm px-3 py-1 rounded-full">
                 {mediaData[config.type].length}{" "}
                 {mediaData[config.type].length === 1 ? "file" : "files"}
@@ -1038,7 +1038,7 @@ const MediaGallery = () => {
 
   // Show all media types
   return (
-    <div className="px-4 md:px-8 lg:px-16 xl:px-32 min-h-screen bg-gray-50 py-8">
+    <div className="px-4 md:px-8 py-8">
       {/* Page header */}
       <div className="mb-8 flex items-center justify-between">
         <button
@@ -1049,7 +1049,7 @@ const MediaGallery = () => {
           <span>Go back</span>
         </button>
 
-        <div className="text-sm text-gray-600 bg-white px-3 py-1 rounded-full shadow-sm flex items-center gap-2">
+        <div className="card text-sm text-gray-600 px-3 py-1 flex items-center gap-2">
           <FaCloud className="text-blue-500" />
           <span>Total: {Object.values(mediaData).flat().length} files</span>
         </div>

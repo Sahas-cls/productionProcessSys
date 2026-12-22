@@ -154,8 +154,8 @@ const AddLineLayout = () => {
       text: "This action cannot be undone",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#64748b",
       confirmButtonText: "Yes, delete it!",
       cancelButtonText: "Cancel",
     });
@@ -308,10 +308,10 @@ const AddLineLayout = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-3 md:p-8">
+    <div className="p-3 md:p-8">
       {/* Header */}
       <div className="mb-6 md:mb-8">
-        <h1 className="text-xl md:text-3xl font-bold text-gray-800">
+        <h1 className="page-title">
           Line Layout Management
         </h1>
         <p className="text-gray-600 mt-1 md:mt-2 text-sm md:text-base">
@@ -354,10 +354,10 @@ const AddLineLayout = () => {
 
       {/* Layout Creation Form */}
       {activeTab === "layout" && (
-        <div className="bg-white rounded-xl md:rounded-2xl shadow-lg md:shadow-xl p-4 md:p-6 mb-6 md:mb-8">
+        <div className="card p-4 md:p-6 mb-6 md:mb-8">
           <div className="flex items-center mb-4 md:mb-6">
             <div className="w-2 h-6 md:h-8 bg-blue-500 rounded-full mr-2 md:mr-3"></div>
-            <h2 className="text-lg md:text-xl font-semibold text-gray-800">
+            <h2 className="section-title">
               Create New Layout
             </h2>
           </div>
@@ -434,7 +434,7 @@ const AddLineLayout = () => {
                           setSelectedSty(val);
                           setFieldValue("styleNo", val);
                         }}
-                        className="w-full px-3 md:px-4 py-2 md:py-3 text-sm md:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200"
+                        className="form-input"
                       >
                         <option value="">Select a Style</option>
                         {Array.isArray(stylesList) &&
@@ -461,7 +461,7 @@ const AddLineLayout = () => {
                       </label>
                       <Field
                         name="styleDescription"
-                        className="w-full px-3 md:px-4 py-2 md:py-3 text-sm md:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200 bg-gray-50"
+                        className="form-input"
                         readOnly
                       />
                       <ErrorMessage
@@ -481,7 +481,7 @@ const AddLineLayout = () => {
                       </label>
                       <Field
                         name="style"
-                        className="w-full px-3 md:px-4 py-2 md:py-3 text-sm md:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200 bg-gray-50"
+                        className="form-input"
                         readOnly
                       />
                       <ErrorMessage
@@ -502,7 +502,7 @@ const AddLineLayout = () => {
                       <Field
                         as="select"
                         name="season"
-                        className="w-full px-3 md:px-4 py-2 md:py-3 text-sm md:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200 bg-gray-50"
+                        className="form-input"
                         readOnly
                       >
                         <option value="">Select a Season</option>
@@ -547,7 +547,7 @@ const AddLineLayout = () => {
                         name="workstationCount"
                         type="number"
                         min="1"
-                        className="w-full px-3 md:px-4 py-2 md:py-3 text-sm md:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200"
+                        className="form-input"
                         placeholder="Enter number of workstations"
                       />
                       <ErrorMessage
@@ -562,7 +562,7 @@ const AddLineLayout = () => {
                   <div className="flex flex-col sm:flex-row justify-end space-y-3 sm:space-y-0 sm:space-x-3 md:space-x-4 mt-6 md:mt-8 pt-4 md:pt-6 border-t border-gray-200">
                     <button
                       type="button"
-                      className="border rounded-md py-2 px-2 text-gray-700 font-medium"
+                      className="btn btn-secondary"
                       onClick={() => navigate(-1)}
                     >
                       Go Back
@@ -570,14 +570,14 @@ const AddLineLayout = () => {
                     <button
                       type="button"
                       onClick={() => resetForm()}
-                      className="px-4 md:px-8 py-2 md:py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors duration-200 font-medium text-sm md:text-base"
+                      className="btn btn-secondary"
                     >
                       Reset
                     </button>
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="px-4 md:px-8 py-2 md:py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-sm md:text-base"
+                      className="btn btn-primary"
                     >
                       {isSubmitting ? (
                         <>
@@ -598,11 +598,11 @@ const AddLineLayout = () => {
 
       {/* Operations Management */}
       {activeTab === "operations" && workstations.length > 0 && (
-        <div className="bg-white rounded-xl md:rounded-2xl shadow-lg md:shadow-xl overflow-hidden">
+        <div className="card overflow-hidden">
           <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-4 md:p-6">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between">
               <div>
-                <h2 className="text-lg md:text-2xl font-bold text-white">
+                <h2 className="text-lg font-semibold text-white">
                   Operations Management
                 </h2>
                 <p className="text-blue-100 mt-1 text-sm md:text-base">
@@ -706,7 +706,7 @@ const AddLineLayout = () => {
                                 </svg>
                               </div>
                               <div className="flex-1">
-                                <h3 className="font-semibold text-base md:text-lg text-gray-800">
+                                <h3 className="section-title">
                                   WS{" "}
                                   {workstation.workstation_no ||
                                     workstation.workstation_id}
@@ -724,7 +724,7 @@ const AddLineLayout = () => {
                                 </label>
                                 <Field
                                   name={`workstations.${globalWsIndex}.workstation_no`}
-                                  className={`px-2 md:px-3 py-1.5 md:py-2 border rounded-lg w-16 md:w-20 text-sm transition-colors duration-200 ${
+                                  className={`form-input form-input-sm w-16 md:w-20 ${
                                     editingWorkstation ===
                                     workstation.workstation_id
                                       ? "border-blue-500 bg-white"
@@ -749,7 +749,7 @@ const AddLineLayout = () => {
                                           values.workstations[globalWsIndex],
                                         )
                                       }
-                                      className="px-2 md:px-3 py-1.5 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors duration-200 font-medium flex items-center text-xs md:text-sm"
+                                      className="btn btn-sm btn-primary"
                                     >
                                       <svg
                                         className="w-3 h-3 md:w-4 md:h-4 mr-1"
@@ -769,7 +769,7 @@ const AddLineLayout = () => {
                                     <button
                                       type="button"
                                       onClick={handleCancelEdit}
-                                      className="px-2 md:px-3 py-1.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors duration-200 font-medium text-xs md:text-sm"
+                                      className="btn btn-sm btn-secondary"
                                     >
                                       Cancel
                                     </button>
@@ -783,7 +783,7 @@ const AddLineLayout = () => {
                                           workstation.workstation_id,
                                         )
                                       }
-                                      className="px-2 md:px-3 py-1.5 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 font-medium flex items-center text-xs md:text-sm"
+                                      className="btn btn-sm btn-primary"
                                     >
                                       <svg
                                         className="w-3 h-3 md:w-4 md:h-4 mr-1"
@@ -807,7 +807,7 @@ const AddLineLayout = () => {
                                           workstation.workstation_id,
                                         )
                                       }
-                                      className="px-2 md:px-3 py-1.5 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200 font-medium flex items-center text-xs md:text-sm"
+                                      className="btn btn-sm btn-danger"
                                     >
                                       <svg
                                         className="w-3 h-3 md:w-4 md:h-4 mr-1"
@@ -839,21 +839,21 @@ const AddLineLayout = () => {
                                 {/* Desktop Table View */}
                                 <div className="hidden md:block overflow-x-auto rounded-lg border border-gray-200">
                                   <table className="min-w-full divide-y divide-gray-200">
-                                    <thead className="bg-gray-50">
+                                    <thead className="table-head">
                                       <tr>
-                                        <th className="px-3 md:px-4 py-2 md:py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th className="px-3 md:px-4 py-2 md:py-3 text-left">
                                           Op No
                                         </th>
-                                        <th className="px-3 md:px-4 py-2 md:py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th className="px-3 md:px-4 py-2 md:py-3 text-left">
                                           Operation
                                         </th>
-                                        <th className="px-3 md:px-4 py-2 md:py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th className="px-3 md:px-4 py-2 md:py-3 text-left">
                                           M/C Type
                                         </th>
-                                        <th className="px-3 md:px-4 py-2 md:py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th className="px-3 md:px-4 py-2 md:py-3 text-left">
                                           SMV
                                         </th>
-                                        <th className="px-3 md:px-4 py-2 md:py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th className="px-3 md:px-4 py-2 md:py-3 text-left">
                                           Actions
                                         </th>
                                       </tr>
@@ -883,7 +883,7 @@ const AddLineLayout = () => {
                                               <p className="text-sm">
                                                 No operations added yet
                                               </p>
-                                              <p className="text-xs text-gray-400">
+                                              <p className="text-xs text-gray-500">
                                                 Add your first operation to get
                                                 started
                                               </p>
@@ -919,7 +919,7 @@ const AddLineLayout = () => {
                                                 <td className="px-3 md:px-4 py-2 md:py-3 whitespace-nowrap">
                                                   <Field
                                                     name={`workstations.${globalWsIndex}.operations.${opIndex}.operation_no`}
-                                                    className={`w-full px-2 md:px-3 py-1.5 md:py-2 text-sm border rounded-lg transition-colors duration-200 ${
+                                                    className={`form-input form-input-sm ${
                                                       editingWorkstation ===
                                                       workstation.workstation_id
                                                         ? "border-blue-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
@@ -961,7 +961,7 @@ const AddLineLayout = () => {
                                                         )
                                                       }
                                                       placeholder="Search operations..."
-                                                      className={`w-full px-2 md:px-3 py-1.5 md:py-2 text-sm border rounded-lg transition-colors duration-200 ${
+                                                      className={`form-input form-input-sm ${
                                                         editingWorkstation ===
                                                         workstation.workstation_id
                                                           ? "border-blue-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
@@ -1037,7 +1037,7 @@ const AddLineLayout = () => {
                                                 <td className="px-3 md:px-4 py-2 md:py-3">
                                                   <Field
                                                     name={`workstations.${globalWsIndex}.operations.${opIndex}.machine_type`}
-                                                    className={`w-full px-2 md:px-3 py-1.5 md:py-2 text-sm border rounded-lg transition-colors duration-200 ${
+                                                    className={`form-input form-input-sm ${
                                                       editingWorkstation ===
                                                       workstation.workstation_id
                                                         ? "border-blue-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
@@ -1060,7 +1060,7 @@ const AddLineLayout = () => {
                                                     type="number"
                                                     step="0.01"
                                                     min="0"
-                                                    className={`w-full px-2 md:px-3 py-1.5 md:py-2 text-sm border rounded-lg transition-colors duration-200 ${
+                                                    className={`form-input form-input-sm ${
                                                       editingWorkstation ===
                                                       workstation.workstation_id
                                                         ? "border-blue-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
@@ -1135,7 +1135,7 @@ const AddLineLayout = () => {
                                       <p className="text-sm text-gray-500">
                                         No operations added yet
                                       </p>
-                                      <p className="text-xs text-gray-400 mt-1">
+                                      <p className="text-xs text-gray-500 mt-1">
                                         Add your first operation to get started
                                       </p>
                                     </div>
@@ -1171,7 +1171,7 @@ const AddLineLayout = () => {
                                                 </span>
                                                 <Field
                                                   name={`workstations.${globalWsIndex}.operations.${opIndex}.operation_no`}
-                                                  className={`px-2 py-1.5 text-sm border rounded w-20 transition-colors duration-200 ${
+                                                  className={`form-input form-input-sm w-20 ${
                                                     editingWorkstation ===
                                                     workstation.workstation_id
                                                       ? "border-blue-300 focus:border-blue-500"
@@ -1244,7 +1244,7 @@ const AddLineLayout = () => {
                                                   )
                                                 }
                                                 placeholder="Search operations..."
-                                                className={`w-full px-3 py-2 text-sm border rounded-lg transition-colors duration-200 ${
+                                                className={`form-input ${
                                                   editingWorkstation ===
                                                   workstation.workstation_id
                                                     ? "border-blue-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
@@ -1318,7 +1318,7 @@ const AddLineLayout = () => {
                                               </label>
                                               <Field
                                                 name={`workstations.${globalWsIndex}.operations.${opIndex}.machine_type`}
-                                                className={`w-full px-3 py-2 text-sm border rounded-lg transition-colors duration-200 ${
+                                                className={`form-input ${
                                                   editingWorkstation ===
                                                   workstation.workstation_id
                                                     ? "border-blue-300 focus:border-blue-500"
@@ -1344,7 +1344,7 @@ const AddLineLayout = () => {
                                                 type="number"
                                                 step="0.01"
                                                 min="0"
-                                                className={`w-full px-3 py-2 text-sm border rounded-lg transition-colors duration-200 ${
+                                                className={`form-input ${
                                                   editingWorkstation ===
                                                   workstation.workstation_id
                                                     ? "border-blue-300 focus:border-blue-500"
@@ -1381,7 +1381,7 @@ const AddLineLayout = () => {
                                         smv: 0,
                                       })
                                     }
-                                    className="w-full md:w-auto px-3 md:px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors duration-200 font-medium flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                                    className="btn btn-primary w-full md:w-auto"
                                     disabled={
                                       editingWorkstation !==
                                       workstation.workstation_id
@@ -1416,7 +1416,7 @@ const AddLineLayout = () => {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-full md:w-auto px-6 md:px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-sm md:text-base"
+                      className="btn btn-primary w-full md:w-auto"
                     >
                       {isSubmitting ? (
                         <>

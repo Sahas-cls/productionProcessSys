@@ -248,13 +248,13 @@ const AttachmentPopupMedia = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-xl bg-white shadow-2xl max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50  overlay">
+      <div className="modal-panel w-full max-w-lg max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between border-b px-6 py-4 sticky top-0 bg-white z-10">
-          <h2 className="text-lg font-semibold flex items-center gap-2">
+          <h2 className="section-title flex items-center gap-2">
             {isVideo ? (
-              <FaVideo className="text-purple-500" />
+              <FaVideo className="text-blue-500" />
             ) : (
               <FaImage className="text-blue-500" />
             )}
@@ -335,7 +335,7 @@ const AttachmentPopupMedia = ({
                       type="text"
                       name="fileName"
                       placeholder="Enter a name for the file..."
-                      className="w-full rounded-md border p-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                      className="form-input"
                     />
                     <p className="mt-1 text-xs text-gray-500">
                       Choose a descriptive name (3-100 characters)
@@ -371,7 +371,7 @@ const AttachmentPopupMedia = ({
                               }
                             }}
                             placeholder="Type to search folders..."
-                            className="w-full rounded-md border p-2 pr-10 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                            className="form-input pr-10"
                           />
                           {isSearchingFolder && (
                             <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -462,7 +462,7 @@ const AttachmentPopupMedia = ({
                       name="description"
                       rows={4}
                       placeholder="Enter a description (min 10 characters)..."
-                      className="w-full resize-none rounded-md border p-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                      className="form-input resize-none"
                     />
                     <ErrorMessage
                       name="description"
@@ -521,7 +521,7 @@ const AttachmentPopupMedia = ({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="rounded-md border px-4 py-2 hover:bg-gray-50 transition-colors"
+                    className="btn btn-secondary"
                     disabled={isSubmitting}
                   >
                     Cancel
@@ -529,7 +529,7 @@ const AttachmentPopupMedia = ({
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="btn btn-primary"
                   >
                     {isSubmitting ? (
                       <>

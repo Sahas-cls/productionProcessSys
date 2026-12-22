@@ -210,31 +210,9 @@ const AddNeedle = () => {
 
   // Form animation
   const formVariant = {
-    hidden: {
-      opacity: 0,
-      height: 0,
-      marginBottom: 0,
-    },
-    visible: {
-      opacity: 1,
-      height: "auto",
-      marginBottom: "1.5rem", // mb-6 equivalent
-      transition: {
-        type: "spring",
-        stiffness: 120,
-        damping: 12,
-        duration: 0.5,
-      },
-    },
-    exit: {
-      opacity: 0,
-      height: 0,
-      marginBottom: 0,
-      transition: {
-        duration: 0.25,
-        ease: "easeInOut",
-      },
-    },
+    hidden: { opacity: 0, y: -8 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.2 } },
+    exit: { opacity: 0, y: -8, transition: { duration: 0.15 } },
   };
 
   // Format category for display
@@ -243,7 +221,7 @@ const AddNeedle = () => {
   };
 
   return (
-    <div className="w-full min-h-screen px-4 py-4 sm:px-6 lg:px-8">
+    <div className="w-full px-4 py-4 sm:px-6 lg:px-8">
       {/* Main Content */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -253,12 +231,12 @@ const AddNeedle = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Needle Types</h1>
-            <p className="text-gray-600 mt-1">Manage all needle types</p>
+            <h2 className="section-title">Needle Types</h2>
+            <p className="mt-0.5 text-sm text-gray-500">Manage all needle types</p>
           </div>
           {!isAdding && (
             <button
-              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center space-x-2 transition duration-150 w-full sm:w-auto justify-center"
+              className="btn btn-primary w-full sm:w-auto"
               onClick={() => setIsAdding(true)}
               disabled={isAdding || isEditing}
             >
@@ -275,7 +253,7 @@ const AddNeedle = () => {
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="bg-white rounded-lg shadow-lg p-6 relative border overflow-hidden"
+              className="card relative shrink-0 overflow-hidden p-6"
             >
               <button
                 type="button"
@@ -289,7 +267,7 @@ const AddNeedle = () => {
                 <IoMdClose className="text-xl" />
               </button>
 
-              <h2 className="text-xl font-semibold mb-4">
+              <h2 className="section-title mb-4">
                 {isEditing ? "Edit Needle Type" : "Add New Needle Type"}
               </h2>
 
@@ -326,7 +304,7 @@ const AddNeedle = () => {
                         <Field
                           as="select"
                           name="needleCategory"
-                          className={`w-full border py-2 px-3 rounded-md ${
+                          className={`form-input ${
                             errors.needleCategory && touched.needleCategory
                               ? "border-red-500"
                               : "border-gray-300"
@@ -353,7 +331,7 @@ const AddNeedle = () => {
                         </label>
                         <Field
                           name="needleType"
-                          className={`w-full border py-2 px-3 rounded-md ${
+                          className={`form-input ${
                             errors.needleType && touched.needleType
                               ? "border-red-500"
                               : "border-gray-300"
@@ -371,7 +349,7 @@ const AddNeedle = () => {
                     <div className="flex justify-end space-x-3 pt-4">
                       <button
                         type="button"
-                        className="bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded-md transition duration-150"
+                        className="btn btn-secondary"
                         onClick={() => {
                           setIsAdding(false);
                           setIsEditing(false);
@@ -383,7 +361,7 @@ const AddNeedle = () => {
                       <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md transition duration-150 disabled:opacity-50"
+                        className="btn btn-primary"
                       >
                         {isSubmitting
                           ? isEditing
@@ -404,42 +382,42 @@ const AddNeedle = () => {
         {/* search bar */}
         <div className="flex justify-between">
           <div className=""></div>
-          <div className="bg-white flex items-center px-2 rounded-md shadow-md">
+          <div className="relative">
             <input
               type="text"
-              className="py-2 outline-none"
+              className="form-input w-64 pl-9"
               placeholder="Search by Needle Type"
               onChange={(e) => setSearchTerm(e.target.value)}
             />
-            <FaSearch className="text-xl text-black/20" />
+            <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400" />
           </div>
         </div>
 
         <div className="overflow-x-auto rounded-md overflow-hidden">
           <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gradient-to-l from-blue-600 to-blue-700">
+            <thead className="table-head">
               <tr className="">
                 <th
                   scope="col"
-                  className="px-4 border-r border-white py-3 text-left text-xs font-medium text-white uppercase tracking-wider"
+                  className="px-4 py-3 text-left"
                 >
                   Needle Type
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 border-r text-left text-xs font-medium text-white uppercase tracking-wider"
+                  className="px-4 py-3 text-left"
                 >
                   Category
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 border-r text-left text-xs font-medium text-white uppercase tracking-wider"
+                  className="px-4 py-3 text-left"
                 >
                   Created Date
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-right text-xs font-medium text-white uppercase tracking-wider"
+                  className="px-4 py-3 text-right"
                 >
                   Actions
                 </th>
@@ -469,7 +447,7 @@ const AddNeedle = () => {
                     <div className="flex justify-end space-x-2">
                       <button
                         onClick={() => handleEdit(needle)}
-                        className="text-blue-600 hover:text-blue-900 p-1 rounded transition duration-150"
+                        className="icon-btn"
                         title="Edit"
                         disabled={isAdding || isEditing}
                       >
@@ -477,7 +455,7 @@ const AddNeedle = () => {
                       </button>
                       <button
                         onClick={() => handleDelete(needle.needle_type_id)}
-                        className="text-red-600 hover:text-red-900 p-1 rounded transition duration-150"
+                        className="icon-btn icon-btn-danger"
                         title="Delete"
                         disabled={isAdding || isEditing}
                       >

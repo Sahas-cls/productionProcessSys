@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import {
   MdGroups2,
-  MdOutlineDashboard,
+  MdSpaceDashboard,
   MdOutlineRefresh,
   MdInfoOutline,
   MdCalendarToday,
@@ -25,6 +25,7 @@ import {
   FaChartLine,
 } from "react-icons/fa";
 import CountUp from "react-countup";
+import PageHeader from "./PageHeader";
 import axios from "axios";
 import {
   PieChart,
@@ -39,6 +40,27 @@ import {
   CartesianGrid,
   ResponsiveContainer,
 } from "recharts";
+
+// Kept outside Dashboard so the cards are not re-created on every render,
+// which restarts the count animation and can crash it.
+const StatCard = ({ title, value, icon: Icon, tone, onClick }) => (
+  <button
+    type="button"
+    data-tone={tone}
+    onClick={onClick}
+    className="group flex items-center gap-4 rounded-xl border border-tone/20 bg-tone-soft p-5 text-left transition duration-200 hover:border-tone/50 hover:shadow-raised"
+  >
+    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-tone text-white">
+      <Icon size={24} />
+    </span>
+    <span>
+      <span className="block text-2xl font-semibold tabular-nums tracking-tight text-gray-900">
+        <CountUp start={0} end={value ?? 0} duration={1} separator="," />
+      </span>
+      <span className="block text-[13px] font-medium text-tone-ink">{title}</span>
+    </span>
+  </button>
+);
 
 const Dashboard = () => {
   const apiUrl = import.meta.env.VITE_API_URL;
@@ -112,29 +134,9 @@ const Dashboard = () => {
     loading: false,
   });
 
-  // Enhanced color scheme
-  const COLORS = {
-    primary: "#3e42f2",
-    secondary: "#8B5CF6",
-    success: "#10B981",
-    warning: "#F59E0B",
-    danger: "#EF4444",
-    info: "#3B82F6",
-    dark: "#1F2937",
-    light: "#F3F4F6",
-  };
-
-  // Gradient colors for charts
-  const GRADIENTS = [
-    ["#6366F1", "#8B5CF6"],
-    ["#3B82F6", "#60A5FA"],
-    ["#10B981", "#34D399"],
-    ["#F59E0B", "#FBBF24"],
-    ["#EF4444", "#F87171"],
-    ["#8B5CF6", "#D946EF"],
-    ["#06B6D4", "#0891B2"],
-    ["#84CC16", "#65A30D"],
-  ];
+  // Fixed order, checked for colour-blind separation
+  const CHART_COLORS = ["#2563eb", "#ea580c", "#7c3aed", "#0d9488"];
+  const AXIS_TICK = { fontSize: 12, fill: "#4b5563" };
 
   // Fetch all styles on component mount
   const getStyles = async () => {
@@ -419,22 +421,22 @@ const Dashboard = () => {
 
   // Chart data configurations
   const featuresVsOperationsData = [
-    { name: "Features", value: subCounts.features, fill: GRADIENTS[0][0] },
-    { name: "Operations", value: subCounts.operations, fill: GRADIENTS[1][0] },
+    { name: "Features", value: subCounts.features, fill: CHART_COLORS[0] },
+    { name: "Operations", value: subCounts.operations, fill: CHART_COLORS[1] },
   ];
 
   const assetsData = [
-    { name: "Videos", value: subCounts.videos, fill: GRADIENTS[2][0] },
-    { name: "Images", value: subCounts.images, fill: GRADIENTS[3][0] },
-    { name: "Tech-packs", value: subCounts.techPacks, fill: GRADIENTS[4][0] },
-    { name: "Folders", value: subCounts.folders, fill: GRADIENTS[5][0] },
+    { name: "Videos", value: subCounts.videos, fill: CHART_COLORS[0] },
+    { name: "Images", value: subCounts.images, fill: CHART_COLORS[1] },
+    { name: "Tech-packs", value: subCounts.techPacks, fill: CHART_COLORS[2] },
+    { name: "Folders", value: subCounts.folders, fill: CHART_COLORS[3] },
   ];
 
   // Custom tooltip for charts
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-white p-3 rounded-lg shadow-lg border border-gray-200">
+        <div className="card p-3">
           <p className="font-semibold text-gray-800">{label}</p>
           {payload.map((entry, index) => (
             <p key={index} className="text-sm" style={{ color: entry.color }}>
@@ -473,8 +475,8 @@ const Dashboard = () => {
   const SeasonTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-white p-4 rounded-lg shadow-xl border border-gray-200 min-w-[200px]">
-          <p className="font-bold text-gray-800 mb-2">{label}</p>
+        <div className="modal-panel p-4 min-w-[200px]">
+          <p className="font-semibold text-gray-800 mb-2">{label}</p>
           {payload.map((entry, index) => (
             <div key={index} className="flex items-center justify-between mb-1">
               <span className="text-sm" style={{ color: entry.color }}>
@@ -495,49 +497,19 @@ const Dashboard = () => {
   };
   
 
-  // StatCard Component
-  const StatCard = ({ title, value, icon: Icon, color, gradient, onClick }) => (
-    <div
-      onClick={onClick}
-      className={`relative group overflow-hidden rounded-2xl p-5 shadow-lg transition-all duration-300 hover:shadow-xl hover:-translate-y-1 cursor-pointer ${gradient} border border-gray-100 duration-300`}
-    >
-      <div
-        className="absolute -top-6 -left-6 w-12 h-12 rounded-full group-hover:scale-150 duration-300 opacity-10"
-        style={{ backgroundColor: color }}
-      ></div>
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm font-medium text-gray-600 mb-1">{title}</p>
-          <p className="text-2xl font-bold text-gray-800">
-            <CountUp start={0} end={value} duration={2.5} separator="," />
-          </p>
-        </div>
-        <div className={`p-3 rounded-xl ${color} bg-opacity-10`}>
-          <Icon
-            className="text-2xl group-hover:scale-150 duration-300"
-            style={{ color: color }}
-          />
-        </div>
-      </div>
-      <div
-        className="absolute -bottom-8 -right-8 w-16 h-16 rounded-full opacity-10 group-hover:scale-150 duration-700"
-        style={{ backgroundColor: color }}
-      ></div>
-    </div>
-  );
 
   // Season Card Component
   const SeasonCard = ({ season }) => (
     <div
-      className="bg-white rounded-xl p-4 shadow-md border border-gray-200 hover:shadow-lg transition-shadow cursor-pointer hover:border-indigo-300"
+      className="card p-4 hover:shadow-lg transition-shadow cursor-pointer hover:border-blue-300"
       onClick={() => fetchStylesBySeason(season.season_id)}
     >
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <MdCalendarToday className="text-indigo-600" />
-          <h4 className="font-bold text-gray-800">{season.season_name}</h4>
+          <MdCalendarToday className="text-blue-600" />
+          <h4 className="font-semibold text-gray-800">{season.season_name}</h4>
         </div>
-        <span className="px-2 py-1 bg-indigo-100 text-indigo-800 text-xs font-semibold rounded-full">
+        <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs font-semibold rounded-full">
           {season.total_styles} styles
         </span>
       </div>
@@ -555,79 +527,58 @@ const Dashboard = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl md:text-3xl text-indigo-600 font-bold flex items-center gap-2">
-            <MdOutlineDashboard className="text-indigo-600" />
-            Dashboard
-          </h1>
-          {/* <p className="text-gray-600 mt-1">
-            Production analytics and insights
-          </p> */}
-        </div>
-
-        <div className="flex items-center gap-3 mt-4 md:mt-0">
+    <div className="px-4 py-6 md:px-8">
+      <div className="mb-6">
+        <PageHeader
+          title="Dashboard"
+          icon={MdSpaceDashboard}
+          intro="Production totals across customers, machines and styles"
+        >
           <button
             onClick={refreshAllData}
             disabled={isRefreshing}
-            className="flex items-center gap-2 px-4 py-2 bg-white rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors disabled:opacity-50 shadow-sm"
+            className="btn btn-secondary"
           >
-            <MdOutlineRefresh
-              className={`${isRefreshing ? "animate-spin" : ""}`}
-            />
+            <MdOutlineRefresh className={isRefreshing ? "animate-spin" : ""} />
             {isRefreshing ? "Refreshing..." : "Refresh"}
           </button>
-          {/* <div className="relative">
-            <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search seasons..."
-              className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent shadow-sm"
-            />
-          </div> */}
-        </div>
+        </PageHeader>
       </div>
       {/* Top Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <StatCard
           title="Total Customers"
+          tone="violet"
           value={baseCounts.customers}
           icon={MdGroups2}
-          color={COLORS.primary}
-          gradient="bg-gradient-to-br from-indigo-50 to-purple-50"
           onClick={() => {
             (setSelectedCustomer(null), navigate("/customer"));
           }}
         />
         <StatCard
           title="Total Machines"
+          tone="teal"
           value={baseCounts.machines}
           icon={GiSewingMachine}
-          color={COLORS.success}
           onClick={() => {
             navigate("/machine");
           }}
-          gradient="bg-gradient-to-br from-emerald-50 to-teal-50"
         />
         <StatCard
           title="Total Styles"
+          tone="pink"
           value={baseCounts.styles}
           icon={FaTshirt}
-          color={COLORS.warning}
-          gradient="bg-gradient-to-br from-amber-50 to-orange-50"
           onClick={() => {
             navigate("/style");
           }}
         />
       </div>
       {/* Search Filter Section */}
-      <div className="bg-white rounded-2xl shadow-lg p-6 mb-6 border border-gray-200">
+      <div className="card p-6 mb-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between mb-4">
           <div>
-            <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-              <FaFilter className="text-purple-600" />
+            <h2 className="section-title flex items-center gap-2">
               Filter by Style
             </h2>
             <p className="text-gray-600 text-sm">
@@ -637,7 +588,7 @@ const Dashboard = () => {
 
           {selectedStyle && (
             <div className="flex items-center gap-2 mt-2 md:mt-0">
-              <span className="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm font-medium">
+              <span className="rounded-md bg-gray-100 px-2.5 py-1 text-sm font-medium text-gray-700 font-medium">
                 Active Filter: {selectedStyle}
               </span>
               <button
@@ -657,7 +608,7 @@ const Dashboard = () => {
             value={searchInput}
             onChange={handleSearchChange}
             placeholder="Type style number..."
-            className="w-full pl-12 pr-10 py-3 border-2 border-gray-300 rounded-xl focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all"
+            className="form-input pl-12 pr-10"
           />
 
           {searchInput && (
@@ -689,7 +640,7 @@ const Dashboard = () => {
 
         {isLoading && (
           <div className="mt-4 flex items-center justify-center">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-indigo-600"></div>
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
             <span className="ml-2 text-gray-600">Loading data...</span>
           </div>
         )}
@@ -700,10 +651,9 @@ const Dashboard = () => {
         {/* Season Distribution Pie Chart */}
 
         {/* Season Styles Bar Chart */}
-        <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-200">
+        <div className="card p-6">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-              <FaChartBar className="text-indigo-600" />
+            <h3 className="section-title flex items-center gap-2">
               Styles by Season
             </h3>
             <MdInfoOutline
@@ -714,43 +664,24 @@ const Dashboard = () => {
           <div className="h-64">
             {seasonData.loading ? (
               <div className="flex justify-center items-center h-full">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={seasonData.barChartData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
+                  <XAxis dataKey="name" tick={AXIS_TICK} />
+                  <YAxis tick={AXIS_TICK} allowDecimals={false} width={32} />
                   <Tooltip content={<SeasonTooltip />} />
                   <Bar
                     dataKey="styles"
                     name="Styles Count"
+                    fill="#ea580c"
+                    maxBarSize={24}
                     radius={[4, 4, 0, 0]}
                     animationDuration={1500}
                   >
-                    {seasonData.barChartData?.map((entry, index) => (
-                      <Cell
-                        key={`cell-${index}`}
-                        fill={`url(#barGradient-${index})`}
-                      />
-                    ))}
                   </Bar>
-                  <defs>
-                    {seasonData.barChartData?.map((entry, index) => (
-                      <linearGradient
-                        key={index}
-                        id={`barGradient-${index}`}
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop offset="0%" stopColor="#6366F1" />
-                        <stop offset="100%" stopColor="#8B5CF6" />
-                      </linearGradient>
-                    ))}
-                  </defs>
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -758,10 +689,9 @@ const Dashboard = () => {
         </div>
 
         {/* Customer Distribution */}
-        <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-200">
+        <div className="card p-6">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-              <MdPeople className="text-blue-600" />
+            <h3 className="section-title flex items-center gap-2">
               Top Customers
             </h3>
             <MdInfoOutline
@@ -772,7 +702,7 @@ const Dashboard = () => {
           <div className="h-64">
             {customerDistribution.loading ? (
               <div className="flex justify-center items-center h-full">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
               </div>
             ) : customerDistribution.data.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
@@ -781,18 +711,19 @@ const Dashboard = () => {
                   layout="vertical"
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                  <XAxis type="number" />
+                  <XAxis type="number" tick={AXIS_TICK} allowDecimals={false} />
                   <YAxis
                     type="category"
                     dataKey="customer_name"
                     width={120}
-                    tick={{ fontSize: 11 }}
+                    tick={AXIS_TICK}
                   />
                   <Tooltip />
                   <Bar
                     dataKey="total_styles"
                     name="Styles"
-                    fill="#3B82F6"
+                    fill="#7c3aed"
+                    maxBarSize={20}
                     radius={[0, 4, 4, 0]}
                   />
                 </BarChart>
@@ -806,9 +737,8 @@ const Dashboard = () => {
         </div>
 
         {/* Assets Distribution Pie Chart */}
-        <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-200">
-          <h3 className="text-lg font-bold text-gray-800 mb-6 flex items-center gap-2">
-            <FaChartBar className="text-purple-600" />
+        <div className="card p-6">
+          <h3 className="section-title mb-6 flex items-center gap-2">
             Assets Distribution
           </h3>
           <div className="h-64">
@@ -822,19 +752,26 @@ const Dashboard = () => {
                   outerRadius={90}
                   paddingAngle={2}
                   dataKey="value"
-                  label={({ name, value }) => `${name}: ${value}`}
                 >
                   {assetsData.map((entry, index) => (
                     <Cell
                       key={`cell-${index}`}
-                      fill={GRADIENTS[index][0]}
+                      fill={CHART_COLORS[index % CHART_COLORS.length]}
                       stroke="#fff"
                       strokeWidth={2}
                     />
                   ))}
                 </Pie>
                 <Tooltip content={<CustomTooltip />} />
-                <Legend />
+                <Legend
+                  iconType="circle"
+                  iconSize={8}
+                  formatter={(name, entry) => (
+                    <span className="text-xs text-gray-600">
+                      {name} ({entry?.payload?.value ?? 0})
+                    </span>
+                  )}
+                />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -843,11 +780,10 @@ const Dashboard = () => {
       {/* Recent Activity and Production Insights */}
       {/* Selected Season Details */}
       {selectedSeason && (
-        <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-200 mb-6">
+        <div className="card p-6 mb-6">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-                <MdCalendarToday className="text-indigo-600" />
+              <h3 className="section-title flex items-center gap-2">
                 {selectedSeason.season_name}
               </h3>
               <p className="text-gray-600 text-sm">
@@ -863,12 +799,12 @@ const Dashboard = () => {
           </div>
           <div className="mb-4">
             <div className="flex items-center gap-4">
-              <div className="px-4 py-2 bg-indigo-100 text-indigo-800 rounded-lg">
-                <span className="font-bold">{selectedSeason.total_styles}</span>{" "}
+              <div className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg">
+                <span className="font-semibold">{selectedSeason.total_styles}</span>{" "}
                 Styles
               </div>
-              <div className="px-4 py-2 bg-green-100 text-green-800 rounded-lg">
-                <span className="font-bold">
+              <div className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg">
+                <span className="font-semibold">
                   {selectedSeason.styles?.length || 0}
                 </span>{" "}
                 Active
@@ -906,21 +842,20 @@ const Dashboard = () => {
       {/*!!!! please remove this section instead add machine breakdown instead */}
       <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Operations Summary */}
-        <div className="bg-red rounded-2xl p-6 shadow-lg border border-gray-200">
-          <h4 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-            <GiSewingNeedle className="text-indigo-600" />
+        <div className="card p-6">
+          <h4 className="section-title mb-4 flex items-center gap-2">
             Operations Summary
           </h4>
           <div className="grid grid-cols-2 gap-4">
-            <div className="bg-indigo-50 rounded-lg p-4">
+            <div className="rounded-lg border border-gray-200 p-4">
               <p className="text-sm text-gray-600 mb-1">Main Operations</p>
-              <p className="text-2xl font-bold text-indigo-700">
+              <p className="text-2xl font-semibold tabular-nums text-gray-900">
                 {subCounts.features}
               </p>
             </div>
-            <div className="bg-purple-50 rounded-lg p-4">
+            <div className="rounded-lg border border-gray-200 p-4">
               <p className="text-sm text-gray-600 mb-1">Sub Operations</p>
-              <p className="text-2xl font-bold text-purple-700">
+              <p className="text-2xl font-semibold tabular-nums text-gray-900">
                 {subCounts.operations}
               </p>
             </div>
@@ -937,11 +872,10 @@ const Dashboard = () => {
 
         {/* Assets Summary */}
         {/* Machine Breakdown Section */}
-        <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-200 mb-6 w-full h-full lg:col-span-2">
+        <div className="card p-6 mb-6 w-full h-full lg:col-span-2">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                <GiSewingMachine className="text-indigo-600" />
+              <h2 className="section-title flex items-center gap-2">
                 Machine Breakdown
               </h2>
               {/* <p className="text-gray-600 text-sm">
@@ -949,7 +883,7 @@ const Dashboard = () => {
               </p> */}
             </div>
             <div className="flex items-center gap-2">
-              <div className="px-3 py-1 bg-indigo-100 text-indigo-800 rounded-full text-sm">
+              <div className="rounded-md bg-gray-100 px-2.5 py-1 text-sm font-medium text-gray-700">
                 Total: {machineBreakdown.summary.totalMachines || 0}
               </div>
               {/* <div className="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-sm">
@@ -960,7 +894,7 @@ const Dashboard = () => {
 
           {machineBreakdown.loading ? (
             <div className="flex justify-center items-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-1">
@@ -1007,7 +941,15 @@ const Dashboard = () => {
                             borderRadius: "8px",
                           }}
                         />
-                        {/* <Legend /> */}
+                        {/* <Legend
+                  iconType="circle"
+                  iconSize={8}
+                  formatter={(name, entry) => (
+                    <span className="text-xs text-gray-600">
+                      {name} ({entry?.payload?.value ?? 0})
+                    </span>
+                  )}
+                /> */}
                       </PieChart>
                     </ResponsiveContainer>
                   ) : (

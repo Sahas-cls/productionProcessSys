@@ -227,8 +227,8 @@ export const LayoutAttachmentPage = () => {
       text: `Are you sure you want to delete "${fileName}"?`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#64748b",
       confirmButtonText: "Yes, delete it!",
       cancelButtonText: "Cancel",
     });
@@ -280,11 +280,11 @@ export const LayoutAttachmentPage = () => {
   const renderFileGrid = (items) => {
     if (items.length === 0) {
       return (
-        <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-white rounded-xl shadow-sm">
-          <div className="text-gray-400 mb-4 text-6xl">
+        <div className="card flex flex-col items-center justify-center py-16 px-4 text-center">
+          <div className="text-gray-500 mb-4 text-6xl">
             <FaFileExcel />
           </div>
-          <h3 className="text-xl font-medium text-gray-600 mb-2">
+          <h3 className="section-title mb-2">
             No tech packs found
           </h3>
           <p className="text-gray-500 max-w-md mb-4">
@@ -292,7 +292,7 @@ export const LayoutAttachmentPage = () => {
           </p>
           <button
             onClick={handleUpload}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+            className="btn btn-primary"
           >
             <FaUpload size={14} />
             Upload Tech Pack
@@ -313,7 +313,7 @@ export const LayoutAttachmentPage = () => {
               key={itemId}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-white rounded-xl overflow-hidden shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300"
+              className="card overflow-hidden transition duration-200 hover:shadow-raised"
             >
               <div className="relative w-full aspect-video bg-gradient-to-br from-gray-50 to-gray-100 group">
                 <button
@@ -324,7 +324,7 @@ export const LayoutAttachmentPage = () => {
                   <span className="text-xs text-gray-500 mt-2 text-center px-2 line-clamp-2">
                     {fileName}
                   </span>
-                  {/* <div className="mt-2 text-xs bg-purple-50 text-purple-700 px-2 py-1 rounded-full flex items-center gap-1">
+                  {/* <div className="mt-2 text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded-full flex items-center gap-1">
                     <FaTag className="text-xs" />
                     <span>Style-Level</span>
                   </div> */}
@@ -344,7 +344,7 @@ export const LayoutAttachmentPage = () => {
               </div>
 
               <div className="p-4">
-                <h3 className="font-semibold text-sm mb-2 line-clamp-1">
+                <h3 className="section-title mb-2 line-clamp-1">
                   {fileName}
                 </h3>
 
@@ -368,7 +368,7 @@ export const LayoutAttachmentPage = () => {
                 <div className="mt-4 flex justify-end gap-2">
                   <button
                     onClick={() => handleDownload(item)}
-                    className="flex items-center gap-1 text-green-600 hover:text-green-800 transition-colors text-sm px-2 py-1 rounded hover:bg-green-50"
+                    className="icon-btn flex items-center gap-1 text-sm"
                     title="Download"
                   >
                     <FaDownload className="text-sm" />
@@ -378,7 +378,7 @@ export const LayoutAttachmentPage = () => {
                     <button
                       onClick={() => handleDelete(itemId, fileName)}
                       disabled={deletingId === itemId}
-                      className="flex items-center gap-1 text-red-600 hover:text-red-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm px-2 py-1 rounded hover:bg-red-50"
+                      className="icon-btn icon-btn-danger flex items-center gap-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                       title="Delete"
                     >
                       <FaTrash size={12} />
@@ -394,7 +394,7 @@ export const LayoutAttachmentPage = () => {
   };
 
   return (
-    <div className="px-4 md:px-8 lg:px-16 xl:px-32 min-h-screen bg-gray-50 py-8">
+    <div className="px-4 md:px-8 py-8">
       {/* Upload Modal - Using the working TechPackUploader */}
       <AnimatePresence>
         {isUploading && (
@@ -436,8 +436,8 @@ export const LayoutAttachmentPage = () => {
             <span>Go back</span>
           </button>
 
-          <div className="text-sm text-gray-600 bg-white px-3 py-1 rounded-full shadow-sm flex items-center gap-2">
-            <FaTag className="text-purple-500" />
+          <div className="card text-sm text-gray-600 px-3 py-1 flex items-center gap-2">
+            <FaTag className="text-blue-500" />
             <span className="font-semibold">
               Style: {style?.style_no || "N/A"}
             </span>
@@ -446,7 +446,7 @@ export const LayoutAttachmentPage = () => {
 
         <button
           onClick={handleUpload}
-          className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors text-sm"
+          className="btn btn-primary"
         >
           <BsFillCloudUploadFill />
           Upload Layout

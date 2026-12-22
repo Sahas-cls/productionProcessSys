@@ -314,8 +314,8 @@ const AddMachine = ({ onViewMachine, userRole }) => {
       showCancelButton: true,
       confirmButtonText: "Yes, delete it",
       cancelButtonText: "Cancel",
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#64748b",
       reverseButtons: true,
       background: "#f5f8fa",
       showClass: {
@@ -361,7 +361,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
       text: message,
       icon: "success",
       confirmButtonText: "OK",
-      confirmButtonColor: "#3085d6",
+      confirmButtonColor: "#2563eb",
       background: "#f5f8fa",
       iconColor: "#28a745",
       showClass: {
@@ -378,7 +378,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
       title: "Error!",
       text: message,
       icon: "error",
-      confirmButtonColor: "#3085d6",
+      confirmButtonColor: "#2563eb",
     });
   };
 
@@ -403,7 +403,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
 
   return (
     <motion.div
-      className="px-3 sm:px-4 lg:px-6"
+      className="px-4 md:px-8"
       variants={containerVariants}
       initial="hidden"
       animate="visible"
@@ -411,7 +411,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
     >
       {/* Header Section */}
       <motion.div
-        className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6 pt-4 lg:pt-6"
+        className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6 pt-6"
         variants={itemVariants}
       >
         {/* Search Section */}
@@ -424,7 +424,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
               <input
                 type="text"
                 placeholder="Search machines"
-                className="w-full pl-10 pr-4 py-3 sm:py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm text-sm sm:text-base"
+                className="form-input pl-10 pr-4"
                 onChange={handleSearchChange}
                 value={searchTerm}
               />
@@ -436,20 +436,20 @@ const AddMachine = ({ onViewMachine, userRole }) => {
               )}
             </div>
             <button
-              className="bg-red-600 py-2 px-2 sm:py-1 sm:px-1 rounded-2xl shadow-md border-white border-2 flex-shrink-0"
+              className="flex-shrink-0 rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-900"
               onClick={() => setSearchTerm("")}
               title="Clear Search"
             >
-              <IoClose className="text-xl sm:text-2xl text-white" />
+              <IoClose className="text-xl" />
             </button>
           </div>
         </motion.div>
 
         {/* Action Buttons */}
-        <div className="flex gap-2 sm:gap-2 lg:gap-4 w-full lg:w-auto overflow-x-auto md:overflow-hidden pb-2 lg:pb-0">
+        <div className="flex gap-2 sm:gap-2 lg:gap-4 w-full flex-wrap lg:w-auto">
           <motion.button
             type="button"
-            className="bg-green-600 py-2 px-4 sm:py-2 sm:px-6 rounded-md text-white flex items-center gap-2 whitespace-nowrap text-sm min-w-max flex-1 lg:flex-none justify-center"
+            className="btn btn-success whitespace-nowrap min-w-max flex-1 lg:flex-none"
             variants={buttonVariants}
             whileHover="hover"
             whileTap="tap"
@@ -463,7 +463,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
             <>
               <motion.button
                 type="button"
-                className="bg-blue-600 py-2 px-4 sm:py-2 sm:px-6 rounded-md text-white flex items-center gap-2 whitespace-nowrap text-sm min-w-max flex-1 lg:flex-none justify-center"
+                className="btn btn-primary whitespace-nowrap min-w-max flex-1 lg:flex-none"
                 variants={buttonVariants}
                 whileHover="hover"
                 whileTap="tap"
@@ -484,7 +484,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
 
               <motion.button
                 type="button"
-                className="bg-blue-600 py-2 px-4 sm:py-2 sm:px-6 rounded-md text-white flex items-center gap-2 whitespace-nowrap text-sm min-w-max flex-1 lg:flex-none justify-center"
+                className="btn btn-primary whitespace-nowrap min-w-max flex-1 lg:flex-none"
                 variants={buttonVariants}
                 whileHover="hover"
                 whileTap="tap"
@@ -511,13 +511,13 @@ const AddMachine = ({ onViewMachine, userRole }) => {
       <AnimatePresence>
         {isAddStyle && (
           <motion.div
-            className="bg-white p-4 sm:p-6 rounded-lg shadow-md mb-6 duration-200 mx-0"
+            className="card p-4 sm:p-6 mb-6 duration-200 mx-0"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.3 }}
           >
-            <h3 className="text-lg sm:text-xl font-semibold mb-4">
+            <h3 className="section-title mb-4">
               {editingMachine ? "Edit Machine" : "Add New Machine"}
             </h3>
             <Formik
@@ -536,7 +536,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
                       <Field
                         type="text"
                         name="machine_type"
-                        className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                        className="form-input"
                       />
                       <ErrorMessage
                         name="machine_type"
@@ -552,7 +552,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
                       <Field
                         type="text"
                         name="machine_no"
-                        className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                        className="form-input"
                         disabled={!!editingMachine}
                       />
                       <ErrorMessage
@@ -569,7 +569,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
                       <Field
                         type="text"
                         name="machine_name"
-                        className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                        className="form-input"
                       />
                       <ErrorMessage
                         name="machine_name"
@@ -585,7 +585,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
                       <Field
                         type="text"
                         name="machine_brand"
-                        className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                        className="form-input"
                       />
                       <ErrorMessage
                         name="machine_brand"
@@ -601,7 +601,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
                       <Field
                         type="text"
                         name="machine_location"
-                        className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                        className="form-input"
                       />
                       <ErrorMessage
                         name="machine_location"
@@ -617,7 +617,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
                       <Field
                         type="date"
                         name="purchase_date"
-                        className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                        className="form-input"
                       />
                       <ErrorMessage
                         name="purchase_date"
@@ -633,7 +633,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
                       <Field
                         type="text"
                         name="supplier"
-                        className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                        className="form-input"
                       />
                       <ErrorMessage
                         name="supplier"
@@ -649,7 +649,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
                       <Field
                         type="date"
                         name="service_date"
-                        className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                        className="form-input"
                       />
                       <ErrorMessage
                         name="service_date"
@@ -719,7 +719,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
                           <Field
                             type="date"
                             name="breakdown_date"
-                            className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                            className="form-input"
                           />
                         </motion.div>
                       )}
@@ -740,7 +740,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
                   <div className="mt-6 flex flex-col-reverse sm:flex-row justify-end gap-2">
                     <button
                       type="button"
-                      className="px-6 py-3 bg-gray-200 rounded-md text-sm sm:text-base hover:bg-gray-300 transition-colors"
+                      className="btn btn-secondary"
                       onClick={() => {
                         setIsAddStyle(false);
                         setEditingMachine(null);
@@ -750,7 +750,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
                     </button>
                     <button
                       type="submit"
-                      className="px-6 py-3 bg-blue-600 text-white rounded-md disabled:bg-blue-400 text-sm sm:text-base hover:bg-blue-700 transition-colors"
+                      className="btn btn-primary"
                       disabled={isSubmitting}
                     >
                       {editingMachine ? "Update Machine" : "Save Machine"}
@@ -766,7 +766,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
           <motion.div
             initial={{ opacity: 0, scale: 0.2 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="p-4"
+            className="py-4"
           >
             <UploadMachine />
           </motion.div>
@@ -775,9 +775,9 @@ const AddMachine = ({ onViewMachine, userRole }) => {
 
       {/* Machines Table Section */}
       <div className="mb-4">
-        <p className="flex items-center font-semibold text-sm sm:text-base">
+        <p className="flex items-center text-sm text-gray-600">
           Showing :{" "}
-          <span className="font-bold text-white bg-blue-500 border-2 border-white/70 shadow-lg py-1 px-3 rounded-xl ml-2">
+          <span className="ml-1.5 font-medium text-gray-900">
             {Array.isArray(filteredMachines) ? filteredMachines.length : 0} /{" "}
             {machineCount}
           </span>
@@ -789,27 +789,27 @@ const AddMachine = ({ onViewMachine, userRole }) => {
         </p>
       </div>
 
-      <div className="rounded-md pb-6 bg-white shadow-sm overflow-hidden">
+      <div className="card pb-6 overflow-hidden">
         <div className="overflow-auto">
           <table className="min-w-full">
-            <thead className="bg-gradient-to-r from-blue-700 to-blue-600/80 text-white text-xs sm:text-sm lg:text-base sticky top-0">
+            <thead className="table-head sticky top-0">
               <tr>
-                <th className="whitespace-nowrap border-r border-white/50 px-3 py-3 sm:px-4 sm:py-3 text-left">
+                <th className="whitespace-nowrap px-3 py-3 sm:px-4 sm:py-3 text-left">
                   Machine Type
                 </th>
-                <th className="whitespace-nowrap border-r border-white/50 px-3 py-3 sm:px-4 sm:py-3 text-left">
+                <th className="whitespace-nowrap px-3 py-3 sm:px-4 sm:py-3 text-left">
                   Machine No
                 </th>
-                <th className="whitespace-nowrap border-r border-white/50 px-3 py-3 sm:px-4 sm:py-3 text-left">
+                <th className="whitespace-nowrap px-3 py-3 sm:px-4 sm:py-3 text-left">
                   Machine Name
                 </th>
-                <th className="whitespace-nowrap border-r border-white/50 px-3 py-3 sm:px-4 sm:py-3 text-left">
+                <th className="whitespace-nowrap px-3 py-3 sm:px-4 sm:py-3 text-left">
                   Machine Brand
                 </th>
-                <th className="whitespace-nowrap border-r border-white/50 px-3 py-3 sm:px-4 sm:py-3 text-left">
+                <th className="whitespace-nowrap px-3 py-3 sm:px-4 sm:py-3 text-left">
                   Machine Location
                 </th>
-                {/* <th className="whitespace-nowrap border-r border-white/50 px-3 py-3 sm:px-4 sm:py-3 text-left">
+                {/* <th className="whitespace-nowrap px-3 py-3 sm:px-4 sm:py-3 text-left">
                   Existing Style
                 </th> */}
                 {(userRole === "Admin" || userRole === "SuperAdmin") && (
@@ -819,7 +819,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
                 )}
               </tr>
             </thead>
-            <tbody className="text-xs sm:text-sm lg:text-base divide-y divide-gray-200">
+            <tbody className="text-sm divide-y divide-gray-200">
               {Array.isArray(filteredMachines) &&
               filteredMachines.length > 0 ? (
                 filteredMachines.map((machine) => (

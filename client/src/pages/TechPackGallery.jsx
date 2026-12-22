@@ -213,8 +213,8 @@ const TechPackGallery = () => {
       text: `Are you sure you want to delete "${fileName}"? This will remove it for all operations in this style.`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#64748b",
       confirmButtonText: "Yes, delete it!",
       cancelButtonText: "Cancel",
     });
@@ -295,7 +295,7 @@ const TechPackGallery = () => {
   };
 
   return (
-    <div className="px-4 md:px-8 lg:px-16 xl:px-32 min-h-screen bg-gray-50 py-8">
+    <div className="px-4 md:px-8 py-8">
       {/* Page header */}
       <div className="mb-8 flex items-center justify-between">
         <button
@@ -308,16 +308,16 @@ const TechPackGallery = () => {
 
         <div className="flex items-center gap-4">
           {/* Style Info Badge */}
-          <div className="text-sm text-gray-600 bg-white px-3 py-1 rounded-full shadow-sm flex items-center gap-2">
-            <FaTag className="text-purple-500" />
+          <div className="card text-sm text-gray-600 px-3 py-1 flex items-center gap-2">
+            <FaTag className="text-blue-500" />
             <span>Style: {styleNo || `ID: ${styleId}`}</span>
           </div>
 
-          <div className="text-sm text-gray-600 bg-white px-3 py-1 rounded-full shadow-sm flex items-center gap-2">
+          <div className="card text-sm text-gray-600 px-3 py-1 flex items-center gap-2">
             <FaCloud className="text-blue-500" />
             <span>Style Tech Packs: {techPacks.length}</span>
             {techPacks.length > 0 && (
-              <span className="text-xs text-gray-400">
+              <span className="text-xs text-gray-500">
                 (
                 {formatFileSize(
                   techPacks.reduce((sum, tp) => sum + (tp.file_size || 0), 0),
@@ -342,7 +342,7 @@ const TechPackGallery = () => {
         <div className="w-full flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
             <FaFileExcel className="text-green-500 text-2xl" />
-            <h1 className="text-2xl font-bold">Style Tech Pack Gallery</h1>{" "}
+            <h1 className="page-title">Style Tech Pack Gallery</h1>{" "}
             {/* Updated title */}
             <span className="bg-green-100 text-green-800 text-sm px-3 py-1 rounded-full">
               {techPacks.length} {techPacks.length === 1 ? "file" : "files"}
@@ -363,11 +363,11 @@ const TechPackGallery = () => {
             </div>
           </div>
         ) : !techPacks || techPacks.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-white rounded-xl shadow-sm">
-            <div className="text-gray-400 mb-4 text-6xl">
+          <div className="card flex flex-col items-center justify-center py-16 px-4 text-center">
+            <div className="text-gray-500 mb-4 text-6xl">
               <FaCloud />
             </div>
-            <h3 className="text-xl font-medium text-gray-600 mb-2">
+            <h3 className="section-title mb-2">
               No style tech packs found
             </h3>
             <p className="text-gray-500 max-w-md mb-4">
@@ -394,7 +394,7 @@ const TechPackGallery = () => {
                   key={item.so_tech_id}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="bg-white rounded-xl overflow-hidden shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300"
+                  className="modal-panel overflow-hidden hover:shadow-xl transition-all duration-300"
                 >
                   <div className="relative w-full aspect-video bg-gradient-to-br from-gray-50 to-gray-100 group">
                     <button
@@ -410,7 +410,7 @@ const TechPackGallery = () => {
                       </span>
 
                       {/* Style-level indicator */}
-                      <div className="mt-2 text-xs bg-purple-50 text-purple-700 px-2 py-1 rounded-full flex items-center gap-1">
+                      <div className="mt-2 text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded-full flex items-center gap-1">
                         <FaTag className="text-xs" />
                         <span>Style-Level</span>
                       </div>
@@ -433,7 +433,7 @@ const TechPackGallery = () => {
                   </div>
 
                   <div className="p-4">
-                    <h3 className="font-semibold text-lg mb-2 line-clamp-1">
+                    <h3 className="section-title mb-2 line-clamp-1">
                       {fileName}
                     </h3>
 
@@ -458,7 +458,7 @@ const TechPackGallery = () => {
                       )}
                       <div className="flex justify-between">
                         <span className="font-medium">Scope:</span>
-                        <span className="text-xs bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full">
+                        <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
                           Style-Level
                         </span>
                       </div>
@@ -472,7 +472,7 @@ const TechPackGallery = () => {
                       <div className="flex gap-2">
                         <button
                           onClick={() => handleDownload(item)}
-                          className="flex items-center gap-1 text-green-600 hover:text-green-800 transition-colors text-sm px-2 py-1 rounded hover:bg-green-50"
+                          className="icon-btn flex items-center gap-1 text-sm"
                           title="Download"
                         >
                           <FaDownload className="text-sm" />
@@ -484,7 +484,7 @@ const TechPackGallery = () => {
                               handleDelete(item.so_tech_id, fileName)
                             }
                             disabled={deletingId === item.so_tech_id}
-                            className="flex items-center gap-1 text-red-600 hover:text-red-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm px-2 py-1 rounded hover:bg-red-50"
+                            className="icon-btn icon-btn-danger flex items-center gap-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                             title="Delete"
                           >
                             <FaTrash size={12} />

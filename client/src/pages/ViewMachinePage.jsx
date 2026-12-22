@@ -93,7 +93,7 @@ const ViewMachine = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <BeatLoader color="#3b82f6" size={15} />
           <p className="mt-4 text-gray-600">Loading machine details...</p>
@@ -104,16 +104,15 @@ const ViewMachine = () => {
 
   if (error) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
-          <div className="text-red-500 text-4xl mb-4">⚠️</div>
-          <h2 className="text-xl font-bold text-red-600 mb-2">
+          <h2 className="text-xl font-semibold text-red-600 mb-2">
             Error Loading Machine
           </h2>
           <p className="text-gray-600 mb-4">{error}</p>
           <button
             onClick={() => navigate(-1)}
-            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+            className="btn btn-primary"
           >
             Go Back
           </button>
@@ -124,10 +123,9 @@ const ViewMachine = () => {
 
   if (!machine) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
-          <div className="text-gray-400 text-4xl mb-4">🔍</div>
-          <h2 className="text-xl font-bold text-gray-600 mb-2">
+          <h2 className="section-title mb-2">
             Machine Not Found
           </h2>
           <p className="text-gray-500 mb-4">
@@ -135,7 +133,7 @@ const ViewMachine = () => {
           </p>
           <button
             onClick={() => navigate(-1)}
-            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+            className="btn btn-primary"
           >
             Go Back
           </button>
@@ -151,17 +149,17 @@ const ViewMachine = () => {
       exit={{ opacity: 0 }}
       className="p-4 md:p-8"
     >
-      <div className="max-w-4xl mx-auto bg-white rounded-lg shadow-md overflow-hidden">
+      <div className="card max-w-4xl mx-auto overflow-hidden">
         {/* Header with back button */}
-        <div className="bg-gradient-to-r from-blue-700 to-blue-600 p-4 flex items-center justify-between text-white">
+        <div className="flex items-center justify-between border-b border-gray-200 p-4">
           <button
             onClick={() => navigate(-1)}
-            className="flex items-center gap-2 hover:bg-blue-800 p-2 rounded-full transition"
+            className="icon-btn flex items-center gap-2 text-sm font-medium"
           >
             <MdOutlineArrowBack className="text-xl" />
             <span className="hidden sm:inline">Back</span>
           </button>
-          <h1 className="text-xl md:text-2xl font-bold text-center">
+          <h1 className="section-title text-center">
             Machine Details: {machine.machine_name}
           </h1>
           <div className="w-8"></div>
@@ -171,7 +169,7 @@ const ViewMachine = () => {
         <div className="p-4 md:p-6">
           {/* Machine Basic Info */}
           <div className="mb-8">
-            <h2 className="text-lg font-semibold border-b pb-2 mb-4">
+            <h2 className="section-title mb-4">
               Machine Information
             </h2>
 
@@ -201,7 +199,7 @@ const ViewMachine = () => {
 
           {/* Styles Section */}
           <div>
-            <h2 className="text-lg font-semibold border-b pb-2 mb-4">
+            <h2 className="section-title mb-4">
               Associated Styles ({styles.length})
             </h2>
 
@@ -217,8 +215,7 @@ const ViewMachine = () => {
               </div>
             ) : (
               <div className="text-center py-8 bg-gray-50 rounded-lg">
-                <div className="text-gray-400 text-4xl mb-3">📂</div>
-                <p className="text-gray-500 italic">
+                <p className="text-sm text-gray-500">
                   No styles associated with this machine
                 </p>
               </div>
@@ -283,7 +280,7 @@ const StyleCard = ({ style, formatDate }) => (
   <div className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow bg-white">
     <div className="flex justify-between items-start mb-3">
       <div>
-        <h3 className="font-bold text-lg text-gray-800">{style.style_name}</h3>
+        <h3 className="section-title">{style.style_name}</h3>
         <p className="text-sm text-gray-600 mt-1">
           Style No: <span className="font-medium">{style.style_no}</span>
         </p>

@@ -48,11 +48,11 @@ const DraggingOverlay = ({ activeWorkstation }) => {
   if (!activeWorkstation) return null;
 
   return (
-    <div className="bg-white shadow-lg rounded-lg border-2 border-blue-500 opacity-80">
+    <div className="card border-2 border-blue-500 opacity-80">
       <div className="px-4 py-4 sm:px-6 bg-gray-100">
         <div className="flex items-center gap-2">
           <BsArrowsMove className="text-blue-600" />
-          <h5 className="text-sm md:text-lg text-blue-900">
+          <h5 className="text-base font-semibold text-gray-900">
             Workstation No #{" "}
             {activeWorkstation.workstation_no || "Not assigned yet"}
           </h5>
@@ -269,8 +269,8 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
       text: `Are you sure you want to delete workstation #${workstationNo}?`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#64748b",
       confirmButtonText: "Yes, delete it!",
     });
 
@@ -310,8 +310,8 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
       text: "Are you sure you want to delete this sub operation?",
       icon: "question",
       showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#64748b",
       confirmButtonText: "Yes, delete it!",
     });
 
@@ -482,8 +482,8 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
       text: "This will update the sequence numbers for all helper workstations.",
       icon: "question",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
+      confirmButtonColor: "#2563eb",
+      cancelButtonColor: "#64748b",
       confirmButtonText: "Yes, save it!",
       cancelButtonText: "Cancel",
     });
@@ -546,8 +546,8 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
       text: "This will discard all unsaved changes and restore the original order.",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
+      confirmButtonColor: "#2563eb",
+      cancelButtonColor: "#64748b",
       confirmButtonText: "Yes, reset!",
       cancelButtonText: "Cancel",
     });
@@ -614,7 +614,7 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
       <div
         ref={setNodeRef}
         style={style}
-        className="bg-white shadow overflow-hidden rounded-lg divide-y divide-gray-200 mb-4"
+        className="card overflow-hidden divide-y divide-gray-200 mb-4"
       >
         {/* Card Header */}
         <div className="px-4 py-1 md:py-4 sm:px-6 bg-gray-50">
@@ -633,9 +633,9 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
               )}
 
               <div>
-                <h3 className="text-lg leading-6 font-medium text-gray-900">
+                <h3 className="section-title leading-6">
                   <div className="">
-                    <h5 className="mt-2 text-sm md:text-lg flex flex-wrap items-center gap-x-2 text-blue-900">
+                    <h5 className="mt-2 text-base font-semibold flex flex-wrap items-center gap-x-2 text-gray-900">
                       Workstation No #
                       {editingWorkstationId === workstation.workstation_id ? (
                         <div className="flex flex-wrap items-center gap-2 mt-2 sm:mt-0">
@@ -646,20 +646,20 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
                             onChange={(e) =>
                               setNewWorkstationNo(e.target.value)
                             }
-                            className="px-2 py-1 border border-gray-300 rounded-md text-gray-700 text-sm w-32"
+                            className="form-input form-input-sm text-gray-700 w-32"
                             placeholder="Enter workstation no"
                           />
                           <button
                             onClick={() =>
                               saveWorkstationNo(workstation.workstation_id)
                             }
-                            className="hover:bg-green-300/40 p-1 rounded-md duration-150"
+                            className="icon-btn"
                           >
                             <FaCheck className="text-lg text-green-600" />
                           </button>
                           <button
                             onClick={cancelEditing}
-                            className="hover:bg-red-300/40 p-1 rounded-md duration-150"
+                            className="icon-btn icon-btn-danger"
                           >
                             <RxCross2 className="text-lg text-red-600" />
                           </button>
@@ -697,15 +697,15 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
               {(userRole === "Admin" || userRole === "SuperAdmin") && (
                 <div className="flex gap-x-2">
                   <button
-                    className="bg-green-300/40 p-2 text-green-700 rounded hover:bg-green-400/60 transition-all"
+                    className="icon-btn"
                     onClick={() => handleAddOperationClick(workstation)}
                     title="Add Operation"
                   >
-                    <FaPlus className="text-xl hover:scale-125" />
+                    <FaPlus className="text-lg" />
                   </button>
 
                   <button
-                    className="bg-red-300/40 p-2 text-red-700 rounded hover:bg-red-400/60 transition-all"
+                    className="icon-btn icon-btn-danger"
                     onClick={() =>
                       handleWorkstationDelete(
                         workstation.workstation_id,
@@ -714,7 +714,7 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
                     }
                     title="Delete Workstation"
                   >
-                    <MdDeleteForever className="text-xl hover:scale-125" />
+                    <MdDeleteForever className="text-lg" />
                   </button>
                 </div>
               )}
@@ -724,7 +724,7 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
 
         {/* Card Body */}
         <div className="px-4 py-5 sm:p-6">
-          <h4 className="text-xs md:text-base font-medium text-gray-900 mb-3">
+          <h4 className="text-sm font-medium text-gray-900 mb-3">
             Helper Operations - {workstation.subOperations?.length || 0}
           </h4>
 
@@ -732,25 +732,25 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
           workstation.subOperations.length === 0 ? (
             <p className="text-gray-500 text-sm">No operations assigned</p>
           ) : (
-            <div className="overflow-y-hidden overflow-x-auto md:overflow-x-hidden border border-gray-200 rounded-lg">
+            <div className="overflow-y-hidden overflow-x-auto  border border-gray-200 rounded-lg">
               <table className="min-w-full divide-y divide-gray-200 table-fixed">
-                <thead className="bg-gray-50 text-[10px] md:text-base">
+                <thead className="table-head">
                   <tr className="">
-                    <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase tracking-wider w-16 border-r-2">
+                    <th className="px-4 py-3 text-left w-16">
                       Code
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase tracking-wider w-64 border-r-2">
+                    <th className="px-4 py-3 text-left w-64">
                       Operation Name
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase tracking-wider w-24 border-r-2">
+                    <th className="px-4 py-3 text-left w-24">
                       SMV
                     </th>
-                    <th className="px-4 py-3 font-medium text-gray-500 uppercase tracking-wider w-40 text-right pr-8 md:pr-24">
+                    <th className="px-4 py-3 w-40 text-right pr-8 md:pr-24">
                       Actions
                     </th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y text-xs md:text-base divide-gray-200">
+                <tbody className="bg-white divide-y text-sm divide-gray-200">
                   {workstation.subOperations.map((so) => (
                     <tr key={so.helper_sub_op_id} className="hover:bg-gray-50">
                       <td className="px-4 py-4 font-medium text-gray-900 w-16">
@@ -781,13 +781,13 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
                               setIsUploading(true);
                             }}
                           >
-                            <BsFillCloudUploadFill className="text-xl hover:scale-125" />
+                            <BsFillCloudUploadFill className="text-lg" />
                           </button>
 
                           {/* Watch Videos Button with Counter */}
                           <div className="relative">
-                            <div className="w-6 h-6 rounded-full bg-red-500/75 border absolute -left-2 -top-2 flex justify-center items-center">
-                              <p className="text-white font-bold text-xs">
+                            <div className="pointer-events-none absolute -right-1.5 -top-1.5 z-[1] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-tone px-1">
+                              <p className="text-[11px] font-medium text-white">
                                 {!so?.helper?.videos?.length
                                   ? "0"
                                   : so.helper.videos.length > 99
@@ -797,7 +797,7 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
                             </div>
                             <button
                               type="button"
-                              className="bg-blue-200 p-1.5 text-black/60 rounded hover:bg-blue-300 transition-all"
+                              className="icon-btn"
                               title="Watch videos"
                               onClick={() => {
                                 sessionStorage.setItem(
@@ -812,14 +812,14 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
                                 });
                               }}
                             >
-                              <FaPlay className="text-xl hover:scale-125" />
+                              <FaPlay className="text-lg" />
                             </button>
                           </div>
 
                           {/* Watch Images Button with Counter */}
                           <div className="relative">
-                            <div className="w-6 h-6 rounded-full bg-red-500/75 border absolute -left-2 -top-2 flex justify-center items-center">
-                              <p className="text-white font-bold text-xs">
+                            <div className="pointer-events-none absolute -right-1.5 -top-1.5 z-[1] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-tone px-1">
+                              <p className="text-[11px] font-medium text-white">
                                 {!so?.helper?.images?.length
                                   ? "0"
                                   : so.helper?.images.length > 99
@@ -829,7 +829,7 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
                             </div>
                             <button
                               type="button"
-                              className="bg-blue-200 p-1.5 text-black/60 rounded hover:bg-blue-300 transition-all"
+                              className="icon-btn"
                               title="View images"
                               onClick={() => {
                                 sessionStorage.setItem(
@@ -839,7 +839,7 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
                                 navigate(`/helper/images/${so.helper_id}`);
                               }}
                             >
-                              <FaImage className="text-xl hover:scale-125" />
+                              <FaImage className="text-lg" />
                             </button>
                           </div>
 
@@ -849,12 +849,12 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
                             <button
                               type="button"
                               title="Delete operation"
-                              className="bg-red-300/40 p-1.5 text-red-700 rounded hover:bg-red-400/60 transition-all"
+                              className="icon-btn icon-btn-danger"
                               onClick={() =>
                                 workstationDelete(workstation.workstation_id)
                               }
                             >
-                              <MdDeleteForever className="text-xl hover:scale-125" />
+                              <MdDeleteForever className="text-lg" />
                             </button>
                           )}
                         </div>
@@ -892,7 +892,7 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
           <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
             <button
               onClick={resetToOriginalOrder}
-              className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center justify-center gap-2 transition-all duration-200"
+              className="btn btn-secondary"
               title="Reset to original order"
             >
               <RxCross2 className="text-xl" />
@@ -976,10 +976,10 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
 
       {/* Add Helper Operations Modal */}
       {isAddingOp && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full h-2/4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 overlay">
+          <div className="modal-panel max-w-2xl w-full h-2/4">
             <div className="flex justify-between items-center border-b p-4">
-              <h3 className="text-lg font-semibold">
+              <h3 className="section-title">
                 Add Helper Operation to Workstation #
                 {selectedWorkstation?.workstation_no}
               </h3>
@@ -1012,7 +1012,7 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
       <div className="mx-auto">
         <div className="flex items-start justify-between mb-8">
           <div>
-            <h1 className="font-bold text-gray-800 text-lg md:text-3xl">
+            <h1 className="page-title">
               Helper Workstations
             </h1>
             <p className="mt-0 md:mt-2 text-gray-600">
@@ -1030,7 +1030,7 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
             <div className="flex items-center space-x-4">
               <button
                 type="button"
-                className="bg-blue-500 text-white px-2 md:px-4 py-2 rounded-lg hover:bg-blue-700 shadow-lg hover:shadow-xl duration-150 group"
+                className="btn btn-primary group"
                 onClick={createWorkstation}
                 disabled={isLoading}
               >
@@ -1046,7 +1046,7 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
         {Array.isArray(workstations) && workstations.length === 0 ? (
           <div className="bg-gray-50 rounded-lg p-8 text-center border border-gray-200">
             <TbMoodEmptyFilled className="h-12 w-12 mx-auto text-gray-400" />
-            <h3 className="mt-4 text-lg font-medium text-gray-900">
+            <h3 className="section-title mt-4">
               No Workstations Found
             </h3>
             <p className="mt-2 text-gray-500">
@@ -1054,7 +1054,7 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
             </p>
             <button
               onClick={getWorkstations}
-              className="mt-4 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              className="btn btn-primary mt-4"
             >
               Refresh
             </button>

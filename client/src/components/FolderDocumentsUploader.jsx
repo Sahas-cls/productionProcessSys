@@ -61,9 +61,9 @@ const FolderDocumentsUploader = ({
     xls: { label: "Excel", color: "text-green-500" },
     xlsx: { label: "Excel", color: "text-green-500" },
     zip: { label: "ZIP", color: "text-yellow-500" },
-    jpg: { label: "Image", color: "text-purple-500" },
-    jpeg: { label: "Image", color: "text-purple-500" },
-    png: { label: "Image", color: "text-purple-500" },
+    jpg: { label: "Image", color: "text-blue-500" },
+    jpeg: { label: "Image", color: "text-blue-500" },
+    png: { label: "Image", color: "text-blue-500" },
     txt: { label: "Text", color: "text-gray-500" },
     default: { label: "Document", color: "text-gray-400" },
   };

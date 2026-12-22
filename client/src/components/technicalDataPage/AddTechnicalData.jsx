@@ -360,21 +360,21 @@ const AddTechnicalData = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overlay">
       <div
         ref={modalRef}
-        className="bg-white rounded-lg shadow-xl w-11/12 max-w-4xl max-h-[90vh] overflow-y-auto"
+        className="modal-panel w-11/12 max-w-4xl max-h-[90vh] overflow-y-auto"
       >
         <div className="p-6">
           {/* header with close button */}
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center">
-              <IoSettingsOutline className="text-5xl text-blue-500/60 [animation-duration:7s]" />
+              <IoSettingsOutline className="text-2xl text-blue-600" />
               <div className="ml-2 border-l-4 border-blue-500/40 pl-3">
-                <h3 className="text-blue-500/60 font-bold text-xl">
+                <h3 className="section-title">
                   Technical Data Entry Form
                 </h3>
-                <p className="text-blue-500/50 font-semibold text-sm">
+                <p className="text-sm text-gray-500">
                   Add or edit technical data
                 </p>
               </div>
@@ -396,7 +396,7 @@ const AddTechnicalData = ({
 
           {/* select style area */}
           <fieldset className="p-4 border rounded-md relative mb-4">
-            <legend className="font-semibold italic px-2">
+            <legend className="px-2 text-sm font-semibold text-gray-900">
               Select Operation
             </legend>
 
@@ -411,7 +411,7 @@ const AddTechnicalData = ({
                 </label>
                 <input
                   id="styleSelect"
-                  className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="form-input"
                   placeholder="Search style..."
                   value={styleSKey}
                   onChange={(e) => {
@@ -459,7 +459,7 @@ const AddTechnicalData = ({
                 </label>
                 <input
                   id="operationSelect"
-                  className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="form-input"
                   placeholder="Search operation..."
                   value={operationSKey}
                   onChange={(e) => {
@@ -507,7 +507,7 @@ const AddTechnicalData = ({
                 </label>
                 <input
                   id="subOperationSelect"
-                  className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="form-input"
                   placeholder="Search sub-operation..."
                   value={subOperationSKey}
                   onChange={(e) => {
@@ -556,7 +556,7 @@ const AddTechnicalData = ({
                 {baseData.styleName && (
                   <div>
                     <span className="font-semibold">Style:</span>
-                    <span className="ml-2 text-blue-600">
+                    <span className="ml-2 text-gray-900">
                       {baseData.styleName}
                     </span>
                   </div>
@@ -564,7 +564,7 @@ const AddTechnicalData = ({
                 {baseData.operationName && (
                   <div>
                     <span className="font-semibold">Operation:</span>
-                    <span className="ml-2 text-green-600">
+                    <span className="ml-2 text-gray-900">
                       {baseData.operationName}
                     </span>
                   </div>
@@ -572,7 +572,7 @@ const AddTechnicalData = ({
                 {baseData.subOperationName && (
                   <div>
                     <span className="font-semibold">Sub-Operation:</span>
-                    <span className="ml-2 text-purple-600">
+                    <span className="ml-2 text-gray-900">
                       {baseData.subOperationName}
                     </span>
                   </div>
@@ -591,8 +591,8 @@ const AddTechnicalData = ({
             >
               {({ isSubmitting }) => (
                 <Form className="border p-4 rounded-md">
-                  <h4 className="font-semibold text-red-700 mb-4">
-                    Fill below fields
+                  <h4 className="section-title mb-4">
+                    Technical details
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -605,7 +605,7 @@ const AddTechnicalData = ({
                         type="number"
                         step="0.01"
                         placeholder="Enter cuttable width"
-                        className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="form-input"
                       />
                       <ErrorMessage
                         name="cuttableWidth"
@@ -622,7 +622,7 @@ const AddTechnicalData = ({
                         name="folderType"
                         type="text"
                         placeholder="Enter folder type"
-                        className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="form-input"
                       />
                       <ErrorMessage
                         name="folderType"
@@ -640,7 +640,7 @@ const AddTechnicalData = ({
                         type="number"
                         step="0.01"
                         placeholder="Enter finish width"
-                        className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="form-input"
                       />
                       <ErrorMessage
                         name="finishWidth"
@@ -657,7 +657,7 @@ const AddTechnicalData = ({
                         name="needleGauge"
                         type="text"
                         placeholder="Enter needle gauge"
-                        className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="form-input"
                       />
                       <ErrorMessage
                         name="needleGauge"
@@ -671,14 +671,14 @@ const AddTechnicalData = ({
                     <button
                       type="submit"
                       disabled={isSubmitting || isLoading}
-                      className="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors disabled:opacity-50"
+                      className="btn btn-primary"
                     >
                       {isSubmitting ? "Submitting..." : "Submit"}
                     </button>
                     <button
                       type="button"
                       onClick={onClose}
-                      className="px-6 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors"
+                      className="btn btn-secondary"
                     >
                       Cancel
                     </button>

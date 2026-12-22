@@ -166,8 +166,8 @@ const ManageDepartments = ({ isOpen, onClose, factoryId, factoryName }) => {
       text: `Are you sure you want to delete "${departmentName}"? This action cannot be undone.`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#64748b",
       confirmButtonText: "Yes, delete it!",
       cancelButtonText: "Cancel",
     });
@@ -250,14 +250,14 @@ const ManageDepartments = ({ isOpen, onClose, factoryId, factoryName }) => {
       >
         {/* Modal */}
         <motion.div
-          className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col"
+          className="modal-panel w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col"
           variants={modalVariants}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
           <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
             <div>
-              <h2 className="text-2xl font-bold text-gray-800">
+              <h2 className="page-title">
                 Manage Departments
               </h2>
               <p className="text-sm text-gray-600 mt-1">
@@ -276,7 +276,7 @@ const ManageDepartments = ({ isOpen, onClose, factoryId, factoryName }) => {
           <div className="flex-1 overflow-y-auto p-6">
             {/* Create Department Form */}
             <div className="mb-8">
-              <h3 className="text-lg font-semibold text-gray-700 mb-4 flex items-center gap-2">
+              <h3 className="section-title mb-4 flex items-center gap-2">
                 <IoAdd className="text-blue-600" />
                 Create New Department
               </h3>
@@ -286,13 +286,13 @@ const ManageDepartments = ({ isOpen, onClose, factoryId, factoryName }) => {
                   value={newDepartmentName}
                   onChange={(e) => setNewDepartmentName(e.target.value)}
                   placeholder="Enter department name..."
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="form-input flex-1"
                   disabled={loading}
                 />
                 <button
                   type="submit"
                   disabled={loading || !newDepartmentName.trim()}
-                  className="px-6 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="btn btn-primary"
                 >
                   {loading ? "Creating..." : "Create"}
                 </button>
@@ -301,7 +301,7 @@ const ManageDepartments = ({ isOpen, onClose, factoryId, factoryName }) => {
 
             {/* Departments List */}
             <div>
-              <h3 className="text-lg font-semibold text-gray-700 mb-4">
+              <h3 className="section-title mb-4">
                 Existing Departments
                 <span className="ml-2 text-sm font-normal text-gray-500">
                   ({departments.length})
@@ -341,7 +341,7 @@ const ManageDepartments = ({ isOpen, onClose, factoryId, factoryName }) => {
                             onChange={(e) =>
                               setEditDepartmentName(e.target.value)
                             }
-                            className="flex-1 px-3 py-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="form-input form-input-sm flex-1"
                             autoFocus
                             disabled={loading}
                           />
@@ -350,13 +350,13 @@ const ManageDepartments = ({ isOpen, onClose, factoryId, factoryName }) => {
                               handleUpdateDepartment(department.department_id)
                             }
                             disabled={loading || !editDepartmentName.trim()}
-                            className="px-4 py-1 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors duration-200 disabled:opacity-50"
+                            className="btn btn-sm btn-primary"
                           >
                             Save
                           </button>
                           <button
                             onClick={cancelEditing}
-                            className="px-4 py-1 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors duration-200"
+                            className="btn btn-sm btn-secondary"
                           >
                             Cancel
                           </button>
@@ -408,7 +408,7 @@ const ManageDepartments = ({ isOpen, onClose, factoryId, factoryName }) => {
           <div className="p-4 border-t border-gray-200 bg-gray-50">
             <button
               onClick={onClose}
-              className="w-full flex text-center justify-center px-6 py-2 bg-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-300 transition-colors duration-200"
+              className="btn btn-secondary w-full"
             >
               Close (Esc)
             </button>

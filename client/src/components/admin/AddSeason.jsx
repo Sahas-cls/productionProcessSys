@@ -356,8 +356,8 @@ const AddSeason = ({ userRole }) => {
         text: "You won't be able to revert this!",
         icon: "warning",
         showCancelButton: true,
-        confirmButtonColor: "#3085d6",
-        cancelButtonColor: "#d33",
+        confirmButtonColor: "#2563eb",
+        cancelButtonColor: "#64748b",
         confirmButtonText: "Yes, delete it!",
       });
 
@@ -392,7 +392,7 @@ const AddSeason = ({ userRole }) => {
   };
 
   return (
-    <div className="w-full min-h-screen bg-gray-100 p-4 md:p-8">
+    <div className="w-full p-4 md:p-8">
       {/* Header Section */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
         {/* Search Bar */}
@@ -405,7 +405,7 @@ const AddSeason = ({ userRole }) => {
           <input
             type="text"
             placeholder="Search seasons or customers..."
-            className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm"
+            className="form-input pl-10 pr-4"
             onChange={handleSearch}
           />
           <IoSearchSharp className="absolute left-3 top-3 text-gray-400" />
@@ -414,7 +414,7 @@ const AddSeason = ({ userRole }) => {
         {/* Add Season Button */}
         {userRole === "Admin" || userRole === "SuperAdmin" ? (
           <motion.button
-            className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-all duration-200 w-full md:w-auto shadow-md"
+            className="btn btn-primary w-full md:w-auto"
             onClick={() => {
               handleCancel();
               setIsAddFactory(!isAddFactory);
@@ -445,11 +445,11 @@ const AddSeason = ({ userRole }) => {
             exit="exit"
           >
             <motion.div
-              className="bg-white rounded-xl shadow-lg p-6 mb-8 max-w-2xl border border-gray-200"
+              className="card p-6 mb-8 max-w-2xl"
               variants={formVariants}
             >
               <motion.h2
-                className="text-xl font-semibold text-gray-800 mb-6 text-center"
+                className="section-title mb-6 text-center"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.1 }}
@@ -480,11 +480,11 @@ const AddSeason = ({ userRole }) => {
                         placeholder="Search by customer"
                         id="customer"
                         name="customer"
-                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 ${
+                        className={`form-input ${
                           formik.touched.customer && formik.errors.customer
                             ? "border-red-500 focus:ring-red-500"
                             : "border-gray-300 focus:ring-blue-500"
-                        } focus:border-transparent transition-all duration-200`}
+                        }`}
                         value={customerSearchKey}
                         onBlur={(e) => {
                           formik.handleBlur(e);
@@ -539,12 +539,12 @@ const AddSeason = ({ userRole }) => {
                         id="currentSeason"
                         name="currentSeason"
                         type="text"
-                        className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 ${
+                        className={`form-input ${
                           formik.touched.currentSeason &&
                           formik.errors.currentSeason
                             ? "border-red-500 focus:ring-red-500"
                             : "border-gray-300 focus:ring-blue-500"
-                        } focus:border-transparent transition-all duration-200`}
+                        }`}
                         placeholder="Enter season name"
                         value={formik.values.currentSeason}
                         onChange={formik.handleChange}
@@ -553,7 +553,7 @@ const AddSeason = ({ userRole }) => {
                       <button
                         type="button"
                         onClick={handleAddSeason}
-                        className="text-blue-600 hover:text-blue-800 transition-colors duration-200"
+                        className="icon-btn"
                       >
                         <FaPlusCircle className="text-3xl hover:scale-110 duration-150" />
                       </button>
@@ -568,13 +568,13 @@ const AddSeason = ({ userRole }) => {
                     transition={{ delay: 0.4 }}
                   >
                     <table className="rounded-lg shadow-md w-full overflow-hidden">
-                      <thead className="text-sm md:text-base">
+                      <thead className="table-head">
                         <tr>
-                          <th className="px-4 py-2 bg-blue-500 text-white border">
+                          <th className="px-4 py-2">
                             Season List
                           </th>
                           {userRole === "Admin" || userRole === "SuperAdmin" ? (
-                            <th className="px-4 py-2 bg-blue-500 text-white border">
+                            <th className="px-4 py-2">
                               Actions
                             </th>
                           ) : (
@@ -597,7 +597,7 @@ const AddSeason = ({ userRole }) => {
                             <tr
                               key={index}
                               className={`${
-                                index % 2 === 0 ? "bg-blue-50" : "bg-blue-100"
+                                index % 2 === 0 ? "bg-white" : "bg-gray-50"
                               }`}
                             >
                               <td className="text-center border py-2 px-4">
@@ -612,14 +612,14 @@ const AddSeason = ({ userRole }) => {
                                       onClick={() =>
                                         handleEditSeason(index, season)
                                       }
-                                      className="text-blue-600 hover:text-blue-800 transition-colors duration-200"
+                                      className="icon-btn"
                                     >
                                       <FaEdit className="text-xl" />
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => handleDeleteSeason(index)}
-                                      className="text-red-600 hover:text-red-800 transition-colors duration-200"
+                                      className="icon-btn icon-btn-danger"
                                     >
                                       <MdDeleteForever className="text-xl" />
                                     </button>
@@ -665,7 +665,7 @@ const AddSeason = ({ userRole }) => {
                 >
                   <motion.button
                     type="button"
-                    className="px-4 md:px-6 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-all duration-200 shadow-sm text-sm md:text-base"
+                    className="btn btn-secondary"
                     onClick={handleCancel}
                     variants={buttonVariants}
                     whileHover="hover"
@@ -676,7 +676,7 @@ const AddSeason = ({ userRole }) => {
                   </motion.button>
                   <motion.button
                     type="submit"
-                    className="px-4 md:px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-all duration-200 shadow-md"
+                    className="btn btn-primary"
                     variants={buttonVariants}
                     whileHover="hover"
                     whileTap="tap"
@@ -697,22 +697,22 @@ const AddSeason = ({ userRole }) => {
 
       {/* Seasons Table */}
       <motion.div
-        className="bg-white rounded-xl shadow-md max-h-[70vh] overflow-y-auto"
+        className="card max-h-[70vh] overflow-y-auto"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.2 }}
       >
         <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gradient-to-r from-blue-600 to-blue-500 sticky top-0 z-0 text-xs md:text-base">
+          <thead className="table-head sticky top-0 z-0">
             <tr className="">
-              <th className="px-6 py-4 text-left font-medium text-white uppercase tracking-wider">
+              <th className="px-6 py-4 text-left">
                 Customer
               </th>
-              <th className="px-6 py-4 text-left font-medium text-white uppercase tracking-wider">
+              <th className="px-6 py-4 text-left">
                 Season
               </th>
               {userRole === "Admin" || userRole === "SuperAdmin" ? (
-                <th className="px-6 py-4 text-center text-xs font-medium text-white uppercase tracking-wider">
+                <th className="text-center px-6 py-4">
                   Actions
                 </th>
               ) : (
@@ -720,7 +720,7 @@ const AddSeason = ({ userRole }) => {
               )}
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200 text-xs md:text-base">
+          <tbody className="bg-white divide-y divide-gray-200 text-sm">
             {Array.isArray(filteredSeasons) && filteredSeasons.length === 0 ? (
               <tr>
                 <td colSpan="3" className="px-6 py-4 text-center text-gray-500">
@@ -752,22 +752,22 @@ const AddSeason = ({ userRole }) => {
                     <td className="px-6 py-4 whitespace-nowrap text-center">
                       <div className="flex justify-center space-x-4">
                         <motion.button
-                          className="text-blue-600 hover:text-blue-800 transition-colors duration-200"
-                          whileHover={{ scale: 1.2 }}
+                          className="icon-btn"
+                          whileHover={{ scale: 1.05 }}
                           whileTap={{ scale: 0.9 }}
                           onClick={() => handleEditSeasonFromTable(season)}
                         >
-                          <MdModeEditOutline className="text-2xl" />
+                          <MdModeEditOutline className="text-lg" />
                         </motion.button>
                         <motion.button
-                          className="text-red-600 hover:text-red-800 transition-colors duration-200"
-                          whileHover={{ scale: 1.2 }}
+                          className="icon-btn icon-btn-danger"
+                          whileHover={{ scale: 1.05 }}
                           whileTap={{ scale: 0.9 }}
                           onClick={() =>
                             handleDeleteSeasonFromTable(season.season_id)
                           }
                         >
-                          <MdDeleteForever className="text-2xl" />
+                          <MdDeleteForever className="text-lg" />
                         </motion.button>
                       </div>
                     </td>

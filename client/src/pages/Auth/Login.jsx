@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { BsShieldLock } from "react-icons/bs";
+import concordLogo from "../../assets/Sidebar-a/concord_logo.png";
 import { motion, AnimatePresence } from "framer-motion";
 import { loginData } from "../../data/loginData.js";
+import LineArt from "../../components/LineArt";
 import { useFormik } from "formik";
 import * as yup from "yup";
 import axios from "axios";
@@ -51,9 +52,9 @@ const Login = () => {
   };
 
   const slideVariants = {
-    enter: { opacity: 0, x: 100 },
-    center: { opacity: 1, x: 0 },
-    exit: { opacity: 0, x: -100 },
+    enter: { opacity: 0, y: 8 },
+    center: { opacity: 1, y: 0 },
+    exit: { opacity: 0, y: -8 },
   };
 
   // Shake effect for errors
@@ -162,35 +163,36 @@ const Login = () => {
   // };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-white">
       <motion.div
-        className="w-full max-w-6xl bg-white rounded-xl shadow-lg overflow-hidden flex flex-col md:flex-row"
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
+        className="flex min-h-screen flex-col md:flex-row"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
         transition={{ duration: 0.5 }}
       >
         {/* Login Form Section */}
         <motion.section
-          className="w-full md:w-1/2 p-8 md:p-12 lg:p-16"
+          className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center p-8 md:p-12 lg:p-16"
           variants={containerVariants}
           initial="hidden"
           animate="visible"
         >
           <motion.div
-            className="flex flex-col items-center"
+            className="mb-8"
             variants={itemVariants}
           >
-            <BsShieldLock className="text-6xl text-teal-500 mb-2" />
-            <h1 className="text-3xl font-bold mb-6 text-gray-800 uppercase tracking-wide">
-              User Login
+            <img src={concordLogo} alt="" className="mb-8 h-10 w-10 rounded-lg bg-primary object-contain p-1.5" />
+            <h1 className="text-2xl font-semibold tracking-tight text-gray-900">
+              Log in to Operation Bulletin
             </h1>
+            <p className="mt-2 text-gray-500"> Enter your user name and password to continue. </p>
           </motion.div>
 
           <form onSubmit={formik.handleSubmit}>
             {/* Email Field */}
             <motion.div className="flex flex-col mb-6" variants={itemVariants}>
               <label htmlFor="userName" className="text-gray-700 mb-1">
-                User Name:
+                User Name
               </label>
               <motion.div
                 animate={
@@ -205,11 +207,11 @@ const Login = () => {
                   onChange={formik.handleChange}
                   onBlur={formik.handleBlur}
                   value={formik.values.userName}
-                  className={`border-b-2 px-2 py-2 w-full focus:outline-none transition-colors placeholder:text-teal-500/70 ${
+                  className={`form-input ${
                     formik.errors.userName &&
                     (formik.touched.userName || submitAttempted)
                       ? "border-red-500"
-                      : "border-gray-300 focus:border-teal-500"
+                      : "border-gray-300 focus:border-blue-500"
                   }`}
                   placeholder="Enter your user name"
                 />
@@ -234,7 +236,7 @@ const Login = () => {
             {/* Password Field */}
             <motion.div className="flex flex-col mb-6" variants={itemVariants}>
               <label htmlFor="userPassword" className="text-gray-700 mb-1">
-                Password:
+                Password
               </label>
               <motion.div
                 animate={
@@ -249,11 +251,11 @@ const Login = () => {
                   onChange={formik.handleChange}
                   onBlur={formik.handleBlur}
                   value={formik.values.userPassword}
-                  className={`border-b-2 px-2 py-2 w-full focus:outline-none transition-colors placeholder:text-teal-500/70 ${
+                  className={`form-input ${
                     formik.errors.userPassword &&
                     (formik.touched.userPassword || submitAttempted)
                       ? "border-red-500"
-                      : "border-gray-300 focus:border-teal-500"
+                      : "border-gray-300 focus:border-blue-500"
                   }`}
                   placeholder="Enter your password"
                 />
@@ -287,7 +289,7 @@ const Login = () => {
                   name="rememberMe"
                   checked={formik.values.rememberMe}
                   onChange={formik.handleChange}
-                  className="mr-2 h-4 w-4 text-teal-500 focus:ring-teal-400 border-gray-300 rounded"
+                  className="mr-2 h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
                 />
                 <label htmlFor="rememberMe" className="text-gray-700">
                   Remember me
@@ -296,7 +298,7 @@ const Login = () => {
 
               <motion.a
                 href="#"
-                className="text-teal-600 font-medium hover:text-teal-700 transition-colors"
+                className="text-blue-600 font-medium hover:text-blue-700 transition-colors"
                 whileHover={{ scale: 1.02 }}
               >
                 {/* Forgot password? */}
@@ -325,19 +327,16 @@ const Login = () => {
               )}
               <motion.button
                 type="submit"
-                className="w-full py-3 bg-teal-500 text-white rounded-lg font-semibold shadow-md hover:shadow-lg transition-all mb-4"
-                whileHover={{ scale: 1.02, backgroundColor: "#0d9488" }}
-                whileTap={{ scale: 0.98 }}
-                transition={{ duration: 0.2 }}
-              >
+                className="btn btn-primary w-full mb-4"
+                              >
                 Login
               </motion.button>
 
               <motion.a
                 href="/user/registration"
-                style={{ color: "#60a5fa" }}
+                style={{ color: "#2563eb" }}
                 className="text-center mt-4 font-semibold tracking-wide"
-                whileHover={{ color: "green" }}
+                whileHover={{ color: "#1e3a8a" }}
                 transition={{ duration: 0.5 }}
               >
                 Register from here
@@ -347,38 +346,25 @@ const Login = () => {
         </motion.section>
 
         {/* Image Carousel Section */}
-        <section className="w-full md:w-1/2 bg-gradient-to-br from-teal-400 to-blue-500 relative overflow-hidden">
-          <AnimatePresence initial={false}>
-            <motion.div
-              key={currentSlide}
-              className="absolute inset-0 flex items-center justify-center p-8 md:p-12 lg:p-16 bg-white/10 backdrop-blur-sm"
-              variants={slideVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={{ duration: 0.5 }}
-            >
-              <div className="text-center text-white w-full">
-                <motion.img
-                  src={loginData[currentSlide].img}
-                  alt="Feature"
-                  className="md:w-60 md:h-60 object-cover rounded-3xl opacity-80 mx-auto mb-6 shadow-xl shadow-black/40 border-white border-4"
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ delay: 0.3, type: "spring", stiffness: "150" }}
-                />
-                <motion.h3
-                  className="text-xl md:text-2xl lg:text-2xl text-left mb-4 font-winky text-white/90 md:pt-4"
-                  initial={{ scale: 0.1, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0 }}
-                  transition={{ delay: 0.3, type: "spring", stiffness: "150" }}
-                >
+        <section className="relative hidden w-1/2 overflow-hidden bg-primary md:block">
+          <LineArt className="absolute -right-[20%] top-[-15%] w-[110%] text-blue-300/50" />
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-primary via-primary/90 to-transparent p-10 pt-24 lg:p-14 lg:pt-32">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={currentSlide}
+                className="flex items-center gap-6"
+                variants={slideVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={{ duration: 0.35 }}
+              >
+                <p className="max-w-md text-xl font-medium leading-snug text-white lg:text-2xl">
                   {loginData[currentSlide].body}
-                </motion.h3>
-              </div>
-            </motion.div>
-          </AnimatePresence>
+                </p>
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </section>
       </motion.div>
     </div>

@@ -79,13 +79,7 @@ const ViewOperationBulletin = ({ onViewBO }) => {
   }
 
   return (
-    <div className="container mx-auto p-4 md:p-6">
-      <header className="mb-8 text-center">
-        <h1 className="text-xl md:text-3xl font-bold text-gray-800 mb-2">
-          Operation Bulletin Summary
-        </h1>
-      </header>
-
+    <div className="p-4 md:px-8 md:py-6">
       <div className="mb-8 flex justify-start">
         <motion.div
           className="relative w-full md:w-96"
@@ -96,7 +90,7 @@ const ViewOperationBulletin = ({ onViewBO }) => {
           <input
             type="text"
             placeholder="Search by style no, PO number, operation counts..."
-            className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm"
+            className="form-input pl-10 pr-4"
             value={searchTerm}
             onChange={handleSearchChange}
           />
@@ -121,7 +115,7 @@ const ViewOperationBulletin = ({ onViewBO }) => {
             </div>
             <button
               onClick={refreshOB}
-              className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+              className="btn btn-primary mt-4"
             >
               Refresh Data
             </button>
@@ -159,12 +153,12 @@ const StyleCard = ({ style, onViewDetails }) => {
     }, 0) || 0;
   // console.log("style ---- ", style);
   return (
-    <div className="bg-white rounded-3xl border  border-gray-200 shadow-xl overflow-hidden transition-all duration-300 hover:shadow-md hover:-translate-y-1 flex flex-col h-full">
+    <div className="card overflow-hidden transition-all duration-300 hover:border-gray-300 hover:shadow-raised flex flex-col h-full">
       {/* Card Header */}
-      <div className="px-4 py-3 border-b text-white border-gray-100 bg-gradient-to-br from-blue-700 to-blue-500 flex flex-col justify-center items-center">
-        <h3 className="font- text-sm truncate">
+      <div className="px-4 py-3 border-b border-tone/10 bg-tone-soft flex flex-col justify-center items-center">
+        <h3 className="section-title truncate">
           Style No:{" "}
-          <span className="text-white font-semibold">
+          <span className="text-tone-ink">
             {style.style_no || "N/A"}
           </span>
         </h3>
@@ -193,7 +187,7 @@ const StyleCard = ({ style, onViewDetails }) => {
       )}
 
       {/* Content */}
-      <div className="px-4 pb-4 flex-1 space-y-3">
+      <div className="px-4 py-4 flex-1 space-y-3">
         {/* Style Name */}
         <div>
           <h4 className="font-medium text-gray-900 text-sm mb-1">Style Name</h4>
@@ -232,7 +226,7 @@ const StyleCard = ({ style, onViewDetails }) => {
       </div>
 
       {/* Footer */}
-      <div className="px-4 py-3 border-t border-gray-100 bg-gradient-to-br from-blue-600 to-blue-700 text-white flex justify-between items-center">
+      <div className="px-4 py-3 border-t border-gray-100 bg-gray-50 text-gray-600 flex justify-between items-center">
         <p className="text-xs space-x-2">
           <span>Created At:</span>
           <span className="">
@@ -245,7 +239,7 @@ const StyleCard = ({ style, onViewDetails }) => {
         </p>
         <button
           onClick={onViewDetails}
-          className="text-white hover:text-white hover:scale-110 transition-all duration-200"
+          className="text-blue-600 hover:text-tone-ink hover:scale-110 transition-all duration-200"
           title="View Details"
         >
           <LuCircleArrowRight className="text-xl" />

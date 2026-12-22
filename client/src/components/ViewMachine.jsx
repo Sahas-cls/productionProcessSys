@@ -48,7 +48,7 @@ const ViewMachine = ({ machineId, onBack }) => {
     >
       {/* Header Section */}
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Machine Details</h1>
+        <h1 className="page-title">Machine Details</h1>
         <div className="flex gap-3"></div>
       </div>
 
@@ -58,11 +58,11 @@ const ViewMachine = ({ machineId, onBack }) => {
       </div>
 
       {/* Main Form Grid */}
-      <div className="bg-white rounded-xl shadow-md p-6 mb-6">
+      <div className="card p-6 mb-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Basic Information */}
           <div className="space-y-4">
-            <h2 className="text-lg font-semibold text-gray-700 border-b pb-2">
+            <h2 className="section-title">
               Basic Information
             </h2>
             <div>
@@ -75,7 +75,7 @@ const ViewMachine = ({ machineId, onBack }) => {
                 value={machineData.type}
                 onChange={handleInputChange}
                 disabled={!isEditing}
-                className={`w-full px-3 py-2 rounded-md border ${
+                className={`form-input ${
                   isEditing
                     ? "border-gray-300 focus:ring-2 focus:ring-blue-500"
                     : "border-transparent bg-gray-100"
@@ -92,7 +92,7 @@ const ViewMachine = ({ machineId, onBack }) => {
                 value={machineData.name}
                 onChange={handleInputChange}
                 disabled={!isEditing}
-                className={`w-full px-3 py-2 rounded-md border ${
+                className={`form-input ${
                   isEditing
                     ? "border-gray-300 focus:ring-2 focus:ring-blue-500"
                     : "border-transparent bg-gray-100"
@@ -109,7 +109,7 @@ const ViewMachine = ({ machineId, onBack }) => {
                 value={machineData.number}
                 onChange={handleInputChange}
                 disabled={!isEditing}
-                className={`w-full px-3 py-2 rounded-md border ${
+                className={`form-input ${
                   isEditing
                     ? "border-gray-300 focus:ring-2 focus:ring-blue-500"
                     : "border-transparent bg-gray-100"
@@ -120,7 +120,7 @@ const ViewMachine = ({ machineId, onBack }) => {
 
           {/* Technical Details */}
           <div className="space-y-4">
-            <h2 className="text-lg font-semibold text-gray-700 border-b pb-2">
+            <h2 className="section-title">
               Technical Details
             </h2>
             <div>
@@ -133,7 +133,7 @@ const ViewMachine = ({ machineId, onBack }) => {
                 value={machineData.brand}
                 onChange={handleInputChange}
                 disabled={!isEditing}
-                className={`w-full px-3 py-2 rounded-md border ${
+                className={`form-input ${
                   isEditing
                     ? "border-gray-300 focus:ring-2 focus:ring-blue-500"
                     : "border-transparent bg-gray-100"
@@ -150,7 +150,7 @@ const ViewMachine = ({ machineId, onBack }) => {
                 value={machineData.style}
                 onChange={handleInputChange}
                 disabled={!isEditing}
-                className={`w-full px-3 py-2 rounded-md border ${
+                className={`form-input ${
                   isEditing
                     ? "border-gray-300 focus:ring-2 focus:ring-blue-500"
                     : "border-transparent bg-gray-100"
@@ -167,7 +167,7 @@ const ViewMachine = ({ machineId, onBack }) => {
                 value={machineData.location}
                 onChange={handleInputChange}
                 disabled={!isEditing}
-                className={`w-full px-3 py-2 rounded-md border ${
+                className={`form-input ${
                   isEditing
                     ? "border-gray-300 focus:ring-2 focus:ring-blue-500"
                     : "border-transparent bg-gray-100"
@@ -178,7 +178,7 @@ const ViewMachine = ({ machineId, onBack }) => {
 
           {/* Needle Details */}
           <div className="space-y-4">
-            <h2 className="text-lg font-semibold text-gray-700 border-b pb-2">
+            <h2 className="section-title">
               Needle Configuration
             </h2>
             <div>
@@ -191,7 +191,7 @@ const ViewMachine = ({ machineId, onBack }) => {
                 value={machineData.needleType}
                 onChange={handleInputChange}
                 disabled={!isEditing}
-                className={`w-full px-3 py-2 rounded-md border ${
+                className={`form-input ${
                   isEditing
                     ? "border-gray-300 focus:ring-2 focus:ring-blue-500"
                     : "border-transparent bg-gray-100"
@@ -208,7 +208,7 @@ const ViewMachine = ({ machineId, onBack }) => {
                 value={machineData.needleCount}
                 onChange={handleInputChange}
                 disabled={!isEditing}
-                className={`w-full px-3 py-2 rounded-md border ${
+                className={`form-input ${
                   isEditing
                     ? "border-gray-300 focus:ring-2 focus:ring-blue-500"
                     : "border-transparent bg-gray-100"
@@ -225,7 +225,7 @@ const ViewMachine = ({ machineId, onBack }) => {
                 value={machineData.bobbinThread}
                 onChange={handleInputChange}
                 disabled={!isEditing}
-                className={`w-full px-3 py-2 rounded-md border ${
+                className={`form-input ${
                   isEditing
                     ? "border-gray-300 focus:ring-2 focus:ring-blue-500"
                     : "border-transparent bg-gray-100"
@@ -237,20 +237,20 @@ const ViewMachine = ({ machineId, onBack }) => {
       </div>
 
       {/* Operations Table */}
-      <div className="bg-white rounded-xl shadow-md p-6 mb-6">
-        <h2 className="text-lg font-semibold text-gray-700 mb-4">Operations</h2>
+      <div className="card p-6 mb-6">
+        <h2 className="section-title mb-4">Operations</h2>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gradient-to-r from-blue-600 to-blue-500">
+            <thead className="table-head">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
+                <th className="px-6 py-3 text-left">
                   No
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
+                <th className="px-6 py-3 text-left">
                   Operation
                 </th>
                 {isEditing && (
-                  <th className="px-6 py-3 text-right text-xs font-medium text-white uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right">
                     Actions
                   </th>
                 )}
@@ -278,7 +278,7 @@ const ViewMachine = ({ machineId, onBack }) => {
                             operations: newOps,
                           });
                         }}
-                        className="w-full px-2 py-1 rounded border border-gray-300 focus:ring-blue-500"
+                        className="form-input form-input-sm"
                       />
                     ) : (
                       op.name
@@ -316,7 +316,7 @@ const ViewMachine = ({ machineId, onBack }) => {
                 operations: [...machineData.operations, newOp],
               });
             }}
-            className="mt-4 px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 transition-colors"
+            className="btn btn-primary mt-4"
           >
             Add Operation
           </button>
@@ -327,7 +327,7 @@ const ViewMachine = ({ machineId, onBack }) => {
       <div className="flex justify-end">
         <button
           onClick={onBack}
-          className="flex items-center gap-2 px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors"
+          className="btn btn-primary"
         >
           <ArrowLeftIcon className="h-5 w-5" />
           Back to Machines

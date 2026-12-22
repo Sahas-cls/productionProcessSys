@@ -222,8 +222,8 @@ const ImageGallery = () => {
       text: `Are you sure you want to delete "${fileName}"?`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#64748b",
       confirmButtonText: "Yes, delete it!",
       cancelButtonText: "Cancel",
     });
@@ -297,7 +297,7 @@ const ImageGallery = () => {
   };
 
   return (
-    <div className="px-4 md:px-8 lg:px-16 xl:px-32 min-h-screen bg-gray-50 py-8">
+    <div className="px-4 md:px-8 py-8">
       {/* Page header */}
       <div className="mb-8 flex items-center justify-between">
         <button
@@ -309,11 +309,11 @@ const ImageGallery = () => {
         </button>
 
         <div className="flex items-center gap-4">
-          <div className="text-sm text-gray-600 bg-white px-3 py-1 rounded-full shadow-sm flex items-center gap-2">
+          <div className="card text-sm text-gray-600 px-3 py-1 flex items-center gap-2">
             <FaCloud className="text-blue-500" />
             <span>Total Images: {images.length}</span>
             {images.length > 0 && (
-              <span className="text-xs text-gray-400">
+              <span className="text-xs text-gray-500">
                 (
                 {formatFileSize(
                   images.reduce((sum, img) => sum + (img.file_size || 0), 0),
@@ -338,7 +338,7 @@ const ImageGallery = () => {
         <div className="w-full flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
             <FaImage className="text-blue-500 text-2xl" />
-            <h1 className="text-2xl font-bold">Image Gallery</h1>
+            <h1 className="page-title">Image Gallery</h1>
             <span className="bg-blue-100 text-blue-800 text-sm px-3 py-1 rounded-full">
               {images.length} {images.length === 1 ? "image" : "images"}
             </span>
@@ -358,11 +358,11 @@ const ImageGallery = () => {
             </div>
           </div>
         ) : !images || images.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-white rounded-xl shadow-sm">
-            <div className="text-gray-400 mb-4 text-6xl">
+          <div className="card flex flex-col items-center justify-center py-16 px-4 text-center">
+            <div className="text-gray-500 mb-4 text-6xl">
               <FaCloud />
             </div>
-            <h3 className="text-xl font-medium text-gray-600 mb-2">
+            <h3 className="section-title mb-2">
               No images found
             </h3>
             <p className="text-gray-500 max-w-md mb-4">
@@ -386,7 +386,7 @@ const ImageGallery = () => {
                   key={item.so_img_id}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="bg-white rounded-xl overflow-hidden shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300"
+                  className="modal-panel overflow-hidden hover:shadow-xl transition-all duration-300"
                 >
                   <div className="relative w-full aspect-video bg-gray-50 group">
                     <button
@@ -476,7 +476,7 @@ const ImageGallery = () => {
                       ) : null}
 
                       {/* Fallback when image fails to load */}
-                      <div className="image-fallback hidden flex-col items-center justify-center text-gray-400 p-4">
+                      <div className="image-fallback hidden flex-col items-center justify-center text-gray-500 p-4">
                         <FaImage className="text-4xl text-blue-500 mb-2" />
                         <span className="text-sm">Image Preview</span>
                         <span className="text-xs mt-1">Click to view</span>
@@ -500,7 +500,7 @@ const ImageGallery = () => {
                   </div>
 
                   <div className="p-4">
-                    <h3 className="font-semibold text-lg mb-2 line-clamp-1">
+                    <h3 className="section-title mb-2 line-clamp-1">
                       {item.sub_operation_name || "Untitled Image"}
                     </h3>
 
@@ -538,7 +538,7 @@ const ImageGallery = () => {
                       <div className="flex gap-2">
                         {/* <button
                           onClick={() => handleDownload(item)}
-                          className="flex items-center gap-1 text-green-600 hover:text-green-800 transition-colors text-sm px-2 py-1 rounded hover:bg-green-50"
+                          className="icon-btn flex items-center gap-1 text-sm"
                           title="Download"
                         >
                           <FaDownload className="text-sm" />
@@ -546,7 +546,7 @@ const ImageGallery = () => {
 
                         <button
                           onClick={() => handleViewImage(item)}
-                          className="flex items-center gap-1 text-blue-600 hover:text-blue-800 transition-colors text-sm px-2 py-1 rounded hover:bg-blue-50"
+                          className="icon-btn flex items-center gap-1 text-sm"
                           title="View Full Size"
                         >
                           <FaExternalLinkAlt className="text-sm" />
@@ -558,7 +558,7 @@ const ImageGallery = () => {
                               handleDelete(item.so_img_id, fileName)
                             }
                             disabled={deletingId === item.so_img_id}
-                            className="flex items-center gap-1 text-red-600 hover:text-red-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm px-2 py-1 rounded hover:bg-red-50"
+                            className="icon-btn icon-btn-danger flex items-center gap-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                             title="Delete"
                           >
                             <FaTrash size={12} />

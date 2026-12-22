@@ -367,7 +367,7 @@ const EditSubOperationPage = () => {
   }, []);
 
   return (
-    <div className="bg-gray-50 min-h-screen md:py-8 md:px-4 sm:px-6 lg:px-8 relative">
+    <div className="md:py-8 md:px-4 sm:px-6 lg:px-8 relative">
       <div className="max-w-7xl mx-auto">
         {/* Header with Back Button */}
         <div className="md:mb-8 absolute md:relative p-4 md:p-0">
@@ -377,7 +377,7 @@ const EditSubOperationPage = () => {
           >
             <GoArrowLeft className="mr-2 text-xl group-hover:-translate-x-1 transition-transform duration-200" />
             <p className="text-sm flex">
-              Back <span className="hidden md:block">to Operation</span>
+              Back to operation
             </p>
           </button>
         </div>
@@ -432,7 +432,7 @@ const EditSubOperationPage = () => {
                 <div className="text-center mb-8 sm:mb-12 mt-2">
                   <h1
                     id="title"
-                    className="text-2xl pt-4 sm:text-3xl font-bold text-gray-800 mb-2"
+                    className="page-title pt-4 mb-2"
                   >
                     Edit Sub-Operation
                   </h1>
@@ -442,7 +442,7 @@ const EditSubOperationPage = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 px-2 md:shadow-md md:p-8">
                   {/* Basic Information */}
                   <div className="lg:col-span-3 bg-gray-50 p-6 rounded-xl border border-gray-200 mb-4">
-                    <h4 className="font-bold text-gray-800 text-lg mb-4 flex items-center">
+                    <h4 className="section-title mb-4 flex items-center">
                       <span className="w-3 h-3 bg-blue-600 rounded-full mr-3"></span>
                       Basic Information
                     </h4>
@@ -454,7 +454,7 @@ const EditSubOperationPage = () => {
                         </label>
                         <Field
                           name="sub_operation_name"
-                          className="border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                          className="form-input"
                           placeholder="Enter sub operation name"
                         />
                         <ErrorMessage
@@ -472,7 +472,7 @@ const EditSubOperationPage = () => {
                         <Field
                           disabled={true}
                           name="sub_operation_number"
-                          className="border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 cursor-not-allowed"
+                          className="form-input cursor-not-allowed"
                           placeholder="e.g., Sub OP"
                         />
                       </div>
@@ -484,7 +484,7 @@ const EditSubOperationPage = () => {
                         </label>
                         <Field
                           name="smv"
-                          className="border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                          className="form-input"
                           type="number"
                           step="0.01"
                           placeholder="0.00"
@@ -503,7 +503,7 @@ const EditSubOperationPage = () => {
                         </label>
                         <Field
                           name="spi"
-                          className="border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                          className="form-input"
                           type="number"
                           step="0.1"
                           placeholder="0"
@@ -517,7 +517,7 @@ const EditSubOperationPage = () => {
                         </label>
                         <Field
                           name="needle_size"
-                          className="border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                          className="form-input"
                           type="number"
                           step="0.1"
                           placeholder="0.0"
@@ -531,7 +531,7 @@ const EditSubOperationPage = () => {
                         </label>
                         <Field
                           name="remark"
-                          className="border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 resize-none"
+                          className="form-input resize-none"
                           as="textarea"
                           rows={3}
                           placeholder="Add any remarks..."
@@ -543,7 +543,7 @@ const EditSubOperationPage = () => {
                   {/* MACHINE DETAILS SECTION */}
                   <div className="lg:col-span-3">
                     <div className="bg-gray-50 p-6 rounded-xl border border-gray-200">
-                      <h4 className="font-bold text-gray-800 text-lg mb-4 flex items-center">
+                      <h4 className="section-title mb-4 flex items-center">
                         <span className="w-3 h-3 bg-green-600 rounded-full mr-3"></span>
                         Machine Details
                       </h4>
@@ -566,7 +566,7 @@ const EditSubOperationPage = () => {
                               onFocus={() =>
                                 setShowMachineTypeSuggestions(true)
                               }
-                              className="border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 w-full"
+                              className="form-input"
                               placeholder="e.g., Single Needle Machine"
                             />
 
@@ -612,7 +612,7 @@ const EditSubOperationPage = () => {
                                 }
                               }}
                               onFocus={() => setShowNeedleTypeSuggestions(true)}
-                              className="border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 w-full"
+                              className="form-input"
                               placeholder="Select needle type"
                             />
 
@@ -664,7 +664,7 @@ const EditSubOperationPage = () => {
                           <Field
                             type="number"
                             name="needle_count"
-                            className="border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                            className="form-input"
                             placeholder="e.g., Sub OP"
                           />
                         </div>
@@ -675,8 +675,8 @@ const EditSubOperationPage = () => {
                   {/* NEEDLE & THREAD SECTION */}
                   <div className="lg:col-span-3 mt-4">
                     <div className="bg-gray-50 p-6 rounded-xl border border-gray-200">
-                      <h4 className="font-bold text-gray-800 text-lg mb-4 flex items-center">
-                        <span className="w-3 h-3 bg-purple-600 rounded-full mr-3"></span>
+                      <h4 className="section-title mb-4 flex items-center">
+                        <span className="w-3 h-3 bg-blue-600 rounded-full mr-3"></span>
                         Needle & Thread Details
                       </h4>
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
@@ -701,7 +701,7 @@ const EditSubOperationPage = () => {
                               onFocus={() =>
                                 setShowNeedle1ThreadSuggestions(true)
                               }
-                              className="border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 w-full"
+                              className="form-input"
                               placeholder="Select thread for needle 1"
                             />
 
@@ -764,7 +764,7 @@ const EditSubOperationPage = () => {
                                 }
                               }}
                               onFocus={() => setShowBobbinSuggestions(true)}
-                              className="border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 w-full"
+                              className="form-input"
                               placeholder="Select bobbin thread"
                             />
 
@@ -829,7 +829,7 @@ const EditSubOperationPage = () => {
                               onFocus={() =>
                                 setShowNeedle2ThreadSuggestions(true)
                               }
-                              className="border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 w-full"
+                              className="form-input"
                               placeholder="Select thread for needle 2"
                             />
 
@@ -892,7 +892,7 @@ const EditSubOperationPage = () => {
                                 }
                               }}
                               onFocus={() => setShowLooperSuggestions(true)}
-                              className="border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 w-full"
+                              className="form-input"
                               placeholder="Select looper thread"
                             />
 
@@ -944,7 +944,7 @@ const EditSubOperationPage = () => {
                 <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-end px-2 md:px-0">
                   <button
                     type="button"
-                    className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors duration-200 font-medium"
+                    className="btn btn-secondary"
                     onClick={handleGoBack}
                   >
                     Go Back
@@ -985,14 +985,14 @@ const EditSubOperationPage = () => {
                       setSelectedBobbin(subOperation?.bobbin || null);
                       setSelectedLooper(subOperation?.looper || null);
                     }}
-                    className="px-6 py-3 bg-amber-500 text-white rounded-lg hover:bg-amber-600 transition-colors duration-200 font-medium"
+                    className="btn btn-secondary"
                     disabled={isSubmitting}
                   >
                     Reset Form
                   </button>
                   <button
                     type="submit"
-                    className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium flex items-center justify-center"
+                    className="btn btn-primary"
                     disabled={isSubmitting}
                   >
                     {isSubmitting ? (

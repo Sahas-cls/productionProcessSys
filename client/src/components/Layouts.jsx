@@ -306,8 +306,8 @@ const Layouts = () => {
       };
 
       return (
-        <div className="bg-white  border rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300 overflow-hidden flex flex-col h-full relative">
-          <div className="z-10 absolute bg-red-600 w-8 h-6 text-center font-semibold text-white">
+        <div className="card hover:shadow-raised transition-shadow duration-300 overflow-hidden flex flex-col h-full relative">
+          <div className="absolute left-3 top-3 z-10 flex h-6 min-w-6 items-center justify-center rounded-md bg-gray-100 px-1.5 text-xs font-medium text-gray-600">
             {attachment_count || 0}
           </div>
 
@@ -357,8 +357,8 @@ const Layouts = () => {
             onClick={() => handleCardClick(styleId)}
           >
             {/* Title */}
-            <h2 className="font-semibold text-sm sm:text-base lg:text-lg text-center mb-2 sm:mb-3 truncate">
-              Style No: {styleNo}
+            <h2 className="mb-3 truncate px-7 text-center text-sm font-semibold text-gray-900" title={`Style No: ${styleNo}`}>
+              {styleNo}
             </h2>
 
             {/* Image */}
@@ -367,13 +367,13 @@ const Layouts = () => {
                 <img
                   src={img == "" ? noImageFound : getImageUrl(img)}
                   alt={`Style ${styleNo}`}
-                  className="w-full h-full object-cover"
+                  className={`h-full w-full object-cover ${img == "" ? "scale-50 opacity-15" : ""}`}
                   onError={handleImageError}
                   loading="lazy"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center bg-gray-100">
-                  <span className="text-gray-400 text-xs sm:text-sm">
+                  <span className="text-gray-500 text-xs sm:text-sm">
                     No Image
                   </span>
                 </div>
@@ -387,19 +387,19 @@ const Layouts = () => {
 
             {/* Description - optional */}
             {description && (
-              <p className="text-center text-[10px] sm:text-xs text-gray-400 line-clamp-1 mt-1">
+              <p className="text-center text-[10px] sm:text-xs text-gray-500 line-clamp-1 mt-1">
                 {description}
               </p>
             )}
           </div>
 
           {/* Footer */}
-          <div className="px-3 sm:px-4 py-1 sm:py-2 bg-gradient-to-b from-blue-200 to-blue-200 flex items-center justify-between">
-            <p className="text-[10px] sm:text-xs text-black font-medium">
+          <div className="px-3 sm:px-4 py-1 sm:py-2 border-t border-gray-100 bg-gray-50 flex items-center justify-between">
+            <p className="text-xs font-medium text-gray-500">
               {createdAt ? new Date(createdAt).toLocaleDateString() : "N/A"}
             </p>
             <button
-              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 border-white/80 flex items-center justify-center hover:bg-white hover:text-blue-600 transition-all duration-200 text-black"
+              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center bg-blue-50 text-blue-600 transition-colors duration-200 hover:bg-blue-600 hover:text-white"
               aria-label="View details"
               onClick={() => handleCardClick(styleId)}
             >
@@ -424,7 +424,7 @@ const Layouts = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="">
       {/* Upload Modal */}
       <AnimatePresence>
         {isUploading && (
@@ -466,20 +466,16 @@ const Layouts = () => {
       </AnimatePresence>
 
       {/* Header */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-10 shadow-sm">
-        <div className="container mx-auto px-3 sm:px-4">
-          <div className="flex flex-col sm:flex-row items-center justify-between py-3 sm:py-2 gap-3 sm:gap-4">
-            <h2 className="text-lg sm:text-lg font-semibold text-gray-600">
-              Available Layouts
-            </h2>
-
+      <header className="sticky top-16 z-10 bg-gray-50/95 backdrop-blur pt-2">
+        <div className="px-4 md:px-8">
+          <div className="flex flex-col sm:flex-row items-center justify-end py-3 sm:py-2 gap-3 sm:gap-4">
             {/* Search Bar */}
             <div className="relative w-full sm:w-64 md:w-80">
               <input
                 ref={searchRef}
                 type="text"
                 placeholder="Search by style no, name...(ctrl + b)"
-                className="w-full pl-10 pr-8 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm text-sm"
+                className="form-input pl-10 pr-8"
                 value={searchTerm}
                 onChange={handleSearchChange}
               />
@@ -511,7 +507,7 @@ const Layouts = () => {
       </header>
 
       {/* Grid */}
-      <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-6">
+      <div className="px-4 md:px-8 py-4 sm:py-6">
         {currentItems.length > 0 ? (
           <>
             <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4 md:gap-5">
@@ -551,12 +547,12 @@ const Layouts = () => {
                   <p className="text-gray-500 text-lg">
                     No styles found for "{searchTerm}"
                   </p>
-                  <p className="text-sm text-gray-400 mt-2">
+                  <p className="text-sm text-gray-500 mt-2">
                     Try a different search term
                   </p>
                   <button
                     onClick={clearSearch}
-                    className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                    className="btn btn-primary mt-4"
                   >
                     Clear Search
                   </button>
@@ -566,7 +562,7 @@ const Layouts = () => {
                   <p className="text-gray-500 text-lg">No styles available</p>
                   <button
                     onClick={refresh}
-                    className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                    className="btn btn-primary mt-4"
                   >
                     Refresh
                   </button>

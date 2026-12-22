@@ -434,7 +434,7 @@ const AddOpExcel = () => {
           <div className="relative">
             <input
               type="text"
-              className="w-full border border-gray-300 py-2 px-3 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="form-input"
               placeholder="Search styles..."
               onChange={handleStyleChange}
               onKeyDown={handleKeyDown}
@@ -552,7 +552,7 @@ const AddOpExcel = () => {
                     ? "Click to change file"
                     : "Drag & drop or click to browse"}
                 </p>
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-gray-500">
                   Supports .xlsx, .xls files
                 </p>
               </div>
@@ -677,7 +677,7 @@ const AddOpExcel = () => {
             {/* Selection Controls */}
             <div className="bg-blue-50 rounded-lg p-4">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-lg font-semibold text-gray-900">
+                <h3 className="section-title">
                   Select Operations to Save
                 </h3>
                 <div className="text-sm text-gray-600">
@@ -690,13 +690,13 @@ const AddOpExcel = () => {
               <div className="flex space-x-2">
                 <button
                   onClick={handleSelectAll}
-                  className="px-3 py-1 text-sm bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
+                  className="btn btn-sm btn-primary"
                 >
                   Select All
                 </button>
                 <button
                   onClick={handleDeselectAll}
-                  className="px-3 py-1 text-sm bg-gray-500 text-white rounded hover:bg-gray-600 transition-colors"
+                  className="btn btn-sm btn-secondary"
                 >
                   Deselect All
                 </button>
@@ -718,7 +718,7 @@ const AddOpExcel = () => {
 
             {/* Operations with Checkboxes */}
             <div className="bg-gray-50 rounded-lg p-4">
-              <h3 className="text-lg font-semibold text-gray-900 mb-3">
+              <h3 className="section-title mb-3">
                 Extracted Operations
               </h3>
 

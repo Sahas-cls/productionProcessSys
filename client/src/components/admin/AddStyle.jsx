@@ -253,7 +253,7 @@ const AddStyle = ({ userRole }) => {
     visible: {
       opacity: 1,
       transition: {
-        staggerChildren: 0.1,
+        staggerChildren: 0.02,
         when: "beforeChildren",
       },
     },
@@ -261,7 +261,7 @@ const AddStyle = ({ userRole }) => {
       opacity: 0,
       transition: {
         when: "afterChildren",
-        staggerChildren: 0.05,
+        staggerChildren: 0.02,
         staggerDirection: -1,
       },
     },
@@ -302,7 +302,7 @@ const AddStyle = ({ userRole }) => {
         stiffness: 120,
         damping: 15,
         when: "beforeChildren",
-        staggerChildren: 0.1,
+        staggerChildren: 0.02,
       },
     },
     exit: {
@@ -564,11 +564,11 @@ const AddStyle = ({ userRole }) => {
       initial="hidden"
       animate="visible"
       variants={containerVariants}
-      className="mx-auto bg-gray-200 md:pt-8 pb-8 md:px-8 px-4 min-h-screen"
+      className="mx-auto px-4 py-6 md:px-8"
     >
       {/* Header Section */}
       <motion.div
-        className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between mb-6 pt-6"
+        className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between mb-6"
         variants={itemVariants}
       >
         {/* Search Input - Full width on mobile, auto on desktop */}
@@ -580,7 +580,7 @@ const AddStyle = ({ userRole }) => {
           <input
             type="text"
             placeholder="Search styles..."
-            className="w-full pl-10 pr-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm text-base"
+            className="form-input pl-10 pr-4"
             onChange={handleSearch}
           />
           <IoSearchSharp className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-xl" />
@@ -590,7 +590,7 @@ const AddStyle = ({ userRole }) => {
         <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
           <motion.button
             type="button"
-            className="bg-green-600 py-3 px-6 rounded-lg text-white font-medium shadow-sm hover:shadow-md transition-all duration-200 hover:bg-green-700 min-w-[120px]"
+            className="btn btn-success min-w-[120px]"
             variants={buttonVariants}
             whileHover="hover"
             whileTap="tap"
@@ -602,7 +602,7 @@ const AddStyle = ({ userRole }) => {
           {(userRole === "Admin" || userRole === "SuperAdmin") && (
             <motion.button
               type="button"
-              className="bg-blue-600 py-3 px-6 rounded-lg text-white font-medium shadow-sm hover:shadow-md transition-all duration-200 hover:bg-blue-700 min-w-[120px]"
+              className="btn btn-primary min-w-[120px]"
               variants={buttonVariants}
               whileHover="hover"
               whileTap="tap"
@@ -619,7 +619,7 @@ const AddStyle = ({ userRole }) => {
         {isAddStyle && (
           <motion.form
             onSubmit={formik.handleSubmit}
-            className="bg-white p-4 md:p-16 rounded-md shadow-md mb-6"
+            className="card p-4 md:p-16 mb-6"
             variants={formVariants}
             initial="hidden"
             animate="visible"
@@ -628,7 +628,7 @@ const AddStyle = ({ userRole }) => {
           >
             <div className="">
               <motion.h1
-                className="text-xl font-medium text-center md:text-center mb-4 md:mb-10 md:tracking-wider mt-2 md:text-2xl md:-mt-9"
+                className="section-title text-center md:text-center mb-4 md:mb-10 mt-2 md:-mt-9"
                 variants={itemVariants}
               >
                 {editingStyle ? "Edit Style" : "Add New Style"}
@@ -645,7 +645,7 @@ const AddStyle = ({ userRole }) => {
                   onChange={formik.handleChange}
                   value={formik.values.styleFactory}
                   onBlur={formik.handleBlur}
-                  className="form-input-base w-full"
+                  className="form-input"
                 >
                   <option value="">Select factory</option>
                   {factories?.map((f) => (
@@ -679,7 +679,7 @@ const AddStyle = ({ userRole }) => {
                   }}
                   value={formik.values.styleCustomer}
                   onBlur={formik.handleBlur}
-                  className="form-input-base w-full"
+                  className="form-input"
                 >
                   <option value="">Select customer</option>
                   {customerList?.map((c) => (
@@ -712,7 +712,7 @@ const AddStyle = ({ userRole }) => {
                   value={formik.values.styleSeason}
                   onBlur={formik.handleBlur}
                   disabled={!currentCustomer}
-                  className="form-input-base w-full"
+                  className="form-input"
                 >
                   <option value="">Select season</option>
                   {filteredSeasons.map((s) => (
@@ -744,7 +744,7 @@ const AddStyle = ({ userRole }) => {
                   value={formik.values.styleNo}
                   onChange={formik.handleChange}
                   onBlur={formik.handleBlur}
-                  className="form-input-base w-full"
+                  className="form-input"
                   placeholder="ST-2023-001"
                 />
                 {formik.touched.styleNo && formik.errors.styleNo && (
@@ -771,7 +771,7 @@ const AddStyle = ({ userRole }) => {
                 value={formik.values.styleName}
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
-                className="form-input-base w-full"
+                className="form-input"
                 placeholder="T-Shirt"
               />
               {formik.touched.styleName && formik.errors.styleName && (
@@ -795,7 +795,7 @@ const AddStyle = ({ userRole }) => {
                 name="styleDescription"
                 rows={3}
                 placeholder="Enter style description..."
-                className="form-input-base w-full"
+                className="form-input"
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
                 value={formik.values.styleDescription}
@@ -826,7 +826,7 @@ const AddStyle = ({ userRole }) => {
                       </span>{" "}
                       or drag and drop
                     </p>
-                    <p className="text-xs text-gray-400">
+                    <p className="text-xs text-gray-500">
                       PNG, JPG, GIF up to 5MB
                     </p>
                     <input
@@ -888,7 +888,7 @@ const AddStyle = ({ userRole }) => {
                       </span>{" "}
                       or drag and drop
                     </p>
-                    <p className="text-xs text-gray-400">
+                    <p className="text-xs text-gray-500">
                       PNG, JPG, GIF up to 5MB
                     </p>
                     <input
@@ -939,7 +939,7 @@ const AddStyle = ({ userRole }) => {
             >
               <motion.button
                 type="button"
-                className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 text-sm md:text-base"
+                className="btn btn-secondary"
                 variants={buttonVariants}
                 whileHover="hover"
                 whileTap="tap"
@@ -949,7 +949,7 @@ const AddStyle = ({ userRole }) => {
               </motion.button>
               <motion.button
                 type="submit"
-                className="px-6 py-2 bg-blue-600 rounded-md text-white hover:bg-blue-700 disabled:bg-blue-400 text-sm md:text-base"
+                className="btn btn-primary"
                 variants={buttonVariants}
                 whileHover="hover"
                 whileTap="tap"
@@ -992,34 +992,34 @@ const AddStyle = ({ userRole }) => {
 
       {/* Styles Table */}
       <motion.div
-        className="bg-white rounded-xl shadow-md max-h-[30rem] overflow-x-auto overflow-y-auto w-full block"
+        className="card max-h-[30rem] overflow-x-auto overflow-y-auto w-full block"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.2 }}
+        transition={{ duration: 0.2, delay: 0.2 }}
       >
         <table className="min-w-max divide-y w-full divide-gray-200">
-          <thead className="bg-gradient-to-r from-blue-600 to-blue-500 sticky top-0 text-xs md:text-base">
+          <thead className="table-head sticky top-0">
             <tr>
-              <th className="px-6 py-3 text-left font-medium text-white uppercase tracking-wider">
+              <th className="px-4 py-3 text-left">
                 Factory
               </th>
-              <th className="px-6 py-3 text-left font-medium text-white uppercase tracking-wider">
+              <th className="px-4 py-3 text-left">
                 Customer
               </th>
-              <th className="px-6 py-3 text-left font-medium text-white uppercase tracking-wider">
+              <th className="px-4 py-3 text-left">
                 Season
               </th>
-              <th className="px-6 py-3 text-left font-medium text-white uppercase tracking-wider">
+              <th className="px-4 py-3 text-left">
                 Style No
               </th>
-              <th className="px-6 py-3 text-left font-medium text-white uppercase tracking-wider">
+              <th className="px-4 py-3 text-left">
                 Style Name
               </th>
-              <th className="px-6 py-3 text-left font-medium text-white uppercase tracking-wider">
+              <th className="px-4 py-3 text-left">
                 Description
               </th>
               {userRole === "Admin" || userRole === "SuperAdmin" ? (
-                <th className="px-6 py-3 text-center font-medium text-white uppercase tracking-wider">
+                <th className="text-center px-4 py-3">
                   Actions
                 </th>
               ) : (
@@ -1028,7 +1028,7 @@ const AddStyle = ({ userRole }) => {
             </tr>
           </thead>
           {styleLoading ? (
-            <tbody className="bg-white divide-y divide-gray-200 text-xs md:text-base overflow-x-hidden">
+            <tbody className="bg-white divide-y divide-gray-200 text-sm overflow-x-hidden">
               <tr className="overflow-x-hidden">
                 <td colSpan={7} className="py-2">
                   <div className="flex flex-col items-center">
@@ -1039,7 +1039,7 @@ const AddStyle = ({ userRole }) => {
               </tr>
             </tbody>
           ) : (
-            <tbody className="bg-white divide-y divide-gray-200 text-xs md:text-base">
+            <tbody className="bg-white divide-y divide-gray-200 text-sm">
               {Array.isArray(filteredStyles) && filteredStyles.length > 0 ? (
                 filteredStyles.map((style) => (
                   <motion.tr
@@ -1047,9 +1047,9 @@ const AddStyle = ({ userRole }) => {
                     className="hover:bg-gray-50 transition-colors duration-150"
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.3 }}
+                    transition={{ duration: 0.2 }}
                   >
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <div className="font-medium text-gray-900 flex items-center gap-x-6">
                         {style.style_medias?.[0]?.media_url && (
                           <img
@@ -1090,49 +1090,49 @@ const AddStyle = ({ userRole }) => {
                         {style.factory?.factory_name || "N/A"}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <div className="text-sm text-gray-700">
                         {style.customer?.customer_name || "N/A"}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <div className="text-sm text-gray-700">
                         {style.season?.season || "N/A"}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <div className="text-sm font-semibold text-blue-600">
                         {style.style_no || "N/A"}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <div className="text-sm text-gray-700">
                         {style.style_name || "N/A"}
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3">
                       <div className="text-sm text-gray-700 max-w-xs truncate">
                         {style.style_description || "N/A"}
                       </div>
                     </td>
                     {userRole === "Admin" || userRole === "SuperAdmin" ? (
-                      <td className="px-6 py-4 whitespace-nowrap text-center">
+                      <td className="px-4 py-3 whitespace-nowrap text-center">
                         <div className="flex justify-center space-x-4">
                           <motion.button
-                            className="text-blue-600 hover:text-blue-800 transition-colors duration-200"
-                            whileHover={{ scale: 1.2 }}
+                            className="icon-btn"
+                            whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.9 }}
                             onClick={() => handleEditStyle(style)}
                           >
-                            <MdModeEditOutline className="text-2xl" />
+                            <MdModeEditOutline className="text-lg" />
                           </motion.button>
                           <motion.button
-                            className="text-red-600 hover:text-red-800 transition-colors duration-200"
-                            whileHover={{ scale: 1.2 }}
+                            className="icon-btn icon-btn-danger"
+                            whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.9 }}
                             onClick={() => handleDeleteStyle(style.style_id)}
                           >
-                            <MdDeleteForever className="text-2xl" />
+                            <MdDeleteForever className="text-lg" />
                           </motion.button>
                         </div>
                       </td>
@@ -1143,7 +1143,7 @@ const AddStyle = ({ userRole }) => {
                 ))
               ) : (
                 <motion.tr>
-                  <td colSpan={7} className="py-4 text-center text-gray-400">
+                  <td colSpan={7} className="py-4 text-center text-gray-500">
                     {searchTerm
                       ? "No matching styles found"
                       : "No styles available"}

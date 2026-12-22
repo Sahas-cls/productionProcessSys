@@ -140,7 +140,7 @@ const NewNotifications = ({ notifications = [] }) => {
         <div className="bg-blue-50 rounded-full p-6 mb-4">
           <FiCheckCircle className="text-blue-500" size={48} />
         </div>
-        <h3 className="text-xl font-semibold text-gray-700 mb-2">
+        <h3 className="section-title mb-2">
           No New Notifications
         </h3>
         <p className="text-gray-500 text-center max-w-md">
@@ -163,7 +163,7 @@ const NewNotifications = ({ notifications = [] }) => {
             <span className="font-medium">Back</span>
           </button>
           <div>
-            <h3 className="text-xl font-semibold text-gray-900">New Notifications</h3>
+            <h3 className="section-title">New Notifications</h3>
             <p className="text-sm text-gray-500">
               {unreadNotifications.length} unread notification{unreadNotifications.length !== 1 ? 's' : ''}
             </p>
@@ -173,7 +173,7 @@ const NewNotifications = ({ notifications = [] }) => {
         {/* {unreadNotifications.length > 0 && (
           <button
             onClick={handleMarkAllAsRead}
-            className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 self-start"
+            className="btn btn-primary self-start"
           >
             <FiCheckCircle size={16} />
             Mark All as Read
@@ -287,10 +287,10 @@ const NewNotifications = ({ notifications = [] }) => {
                           </div>
                           <div className="bg-white rounded-lg border overflow-hidden">
                             <table className="w-full">
-                              <thead className="bg-blue-50">
+                              <thead className="table-head">
                                 <tr>
-                                  <th className="text-left p-3 text-sm font-semibold text-gray-700 border-b">Field</th>
-                                  <th className="text-left p-3 text-sm font-semibold text-gray-700 border-b">Value</th>
+                                  <th className="text-left p-3">Field</th>
+                                  <th className="text-left p-3">Value</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -349,10 +349,10 @@ const NewNotifications = ({ notifications = [] }) => {
                           </div>
                           <div className="bg-white rounded-lg border overflow-hidden">
                             <table className="w-full">
-                              <thead className="bg-gray-50">
+                              <thead className="table-head">
                                 <tr>
-                                  <th className="text-left p-3 text-sm font-semibold text-gray-700 border-b">Field</th>
-                                  <th className="text-left p-3 text-sm font-semibold text-gray-700 border-b">Value</th>
+                                  <th className="text-left p-3">Field</th>
+                                  <th className="text-left p-3">Value</th>
                                 </tr>
                               </thead>
                               <tbody>

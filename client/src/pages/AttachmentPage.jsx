@@ -10,12 +10,12 @@ import {
   FaFolder,
 } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
-import { MdDelete, MdOutlineArrowBack } from "react-icons/md";
+import { MdDelete } from "react-icons/md";
 import Swal from "sweetalert2";
 import AttachmentPopup from "../components/AttachmentPopup";
 import GetFolderName from "../components/GetFolderName";
 import axios from "axios";
-import { FcFolder } from "react-icons/fc";
+import { LuFolder } from "react-icons/lu";
 import { MdOutlineDriveFileRenameOutline } from "react-icons/md";
 import { FastField } from "formik";
 
@@ -216,45 +216,31 @@ const AttachmentPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="">
       {isLoading && (
         <div className="absolute inset-0 backdrop-blur-[1px] bg-gray-200/40 z-50 flex items-center justify-center flex-col gap-y-4">
           <div className="w-16 h-16 rounded-full bg-transparent border-2 border-blue-400 border-b-0 animate-spin"></div>
           <div className="text-xl font-semibold">Loading</div>
         </div>
       )}
-      <header className="bg-white shadow-sm p-4 sticky top-0 z-10">
+      <header className="sticky top-16 z-10 bg-gray-50/95 backdrop-blur px-4 py-4 md:px-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <button title="Go Back" onClick={() => navigate(-1)}>
-              <div className="group">
-                <MdOutlineArrowBack className="text-4xl text-blue-500 group-hover:scale-110 transition-transform" />
-              </div>
-            </button>
-            <div>
-              <h2 className="text-3xl font-bold text-blue-500">Attachments</h2>
-              <p className="text-sm text-gray-500">
-                Manage your files and folders
-              </p>
-            </div>
-          </div>
-
           {/* Header actions */}
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex w-full flex-wrap items-center gap-4">
             {/* Search */}
-            <div className="relative">
+            <div className="relative mr-auto">
               <input
                 type="text"
                 placeholder="Search attachments..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="px-4 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-48 sm:w-64"
+                className="form-input w-48 sm:w-64"
               />
             </div>
 
             {/* Create Folder Button */}
             <div
-              className="border py-3 px-5 shadow font-medium text-gray-500 hover:shadow-md duration-300 cursor-pointer"
+              className="btn btn-secondary group"
               onClick={handleCreateFolder}
             >
               <div className="flex items-center gap-x-2">
@@ -270,7 +256,7 @@ const AttachmentPage = () => {
             <div className="relative" ref={uploadRef}>
               <button
                 onClick={() => setIsUploadExp(!isUploadExp)}
-                className="w-[140px] h-[48px] bg-blue-600 text-white flex items-center justify-center gap-3 font-medium shadow-md hover:bg-blue-700 hover:shadow-lg active:scale-95 transition-all duration-200"
+                className="btn btn-primary"
               >
                 <FaUpload size={18} />
                 <span>Upload</span>
@@ -278,35 +264,27 @@ const AttachmentPage = () => {
               <AnimatePresence>
                 {isUploadExp && (
                   <motion.div
-                    className="absolute z-10 overflow-hidden right-0"
-                    initial={{ height: 0, opacity: 1 }}
-                    animate={{ height: 100, opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.35, ease: "easeInOut" }}
+                    className="menu origin-top-right"
+                  initial={{ opacity: 0, scale: 0.95, y: -6 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: -6 }}
+                  transition={{ duration: 0.15 }}
                   >
-                    <motion.button
+                    <button
                       onClick={handleVideoUpload}
-                      initial={{ y: -20, scale: 0.8, opacity: 0 }}
-                      animate={{ y: 0, scale: 1, opacity: 1 }}
-                      exit={{ y: -20, scale: 0.8, opacity: 0 }}
-                      transition={{ duration: 0.3, ease: "backOut" }}
-                      className="w-[140px] h-[48px] bg-green-600 text-white flex items-center justify-center gap-3 font-medium shadow-md hover:bg-green-700 hover:shadow-lg active:scale-95 transition-all duration-200"
+                      className="menu-item"
                     >
                       <FaVideo size={18} />
                       <span>Video</span>
-                    </motion.button>
+                    </button>
 
-                    <motion.button
+                    <button
                       onClick={handleImageUpload}
-                      initial={{ y: -20, scale: 0.8, opacity: 0 }}
-                      animate={{ y: 0, scale: 1, opacity: 1 }}
-                      exit={{ y: -20, scale: 0.8, opacity: 0 }}
-                      transition={{ duration: 0.3, ease: "backOut" }}
-                      className="w-[140px] h-[48px] bg-green-600 text-white flex items-center justify-center gap-3 font-medium shadow-md hover:bg-green-700 hover:shadow-lg active:scale-95 transition-all duration-200"
+                      className="menu-item"
                     >
                       <FaImage size={18} />
                       <span>Image</span>
-                    </motion.button>
+                    </button>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -316,22 +294,23 @@ const AttachmentPage = () => {
       </header>
 
       {/* Main Content */}
-      <div className="p-6 max-w-7xl mx-auto">
+      <div className="px-4 py-6 md:px-8">
         <div className="">
           {Array.isArray(folders) && folders.length > 0 ? (
-            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 cursor-pointer relative z-40">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {folders.map((folder) => (
                 <div
-                  className="flex items-center flex-col relative p-4 hover:bg-blue-200/20"
+                  key={folder.folder_id}
+                  className="card group relative flex cursor-pointer items-center gap-3 p-4 pr-12 transition duration-200 hover:border-gray-300 hover:shadow-raised"
                   onClick={() =>
                     navigate(`/innovations/attachments/${folder.folder_id}`)
                   }
                 >
-                  <div className="absolute -right-4  md:right-2">
+                  <div className="absolute right-2 top-2">
                     <button
                       title="Options"
                       onClick={(e) => handleShowOptions(e, folder.folder_id)}
-                      className="z-50 p-4"
+                      className="rounded-full p-2 transition-colors hover:bg-gray-100"
                     >
                       <TbDotsVertical />
                     </button>
@@ -346,7 +325,7 @@ const AttachmentPage = () => {
                         transition={{
                           duration: 0.4,
                         }}
-                        className="absolute z-50 -right-24 top-12 mt-2 mr-2 bg-white rounded-lg shadow-lg border border-gray-200 min-w-[160px] overflow-hidden"
+                        className="absolute right-0 top-12 z-10 mt-1 bg-white rounded-lg shadow-lg border border-gray-200 min-w-[160px] overflow-hidden"
                       >
                         <ul className="py-1" ref={showOptionRef}>
                           <li>
@@ -387,14 +366,11 @@ const AttachmentPage = () => {
                       </motion.div>
                     )}
                   </AnimatePresence>
-                  <div className="relative">
-                    <FcFolder
-                      size={90}
-                      className="group-hover:scale-110 transition-transform duration-200"
-                    />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-tone-soft text-tone">
+                    <LuFolder size={20} />
                   </div>
-                  <div className="text-center">
-                    <p className="font-medium text-sm text-balance line-clamp-2 -mt-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-gray-900">
                       {folder.folder_name}
                     </p>
                     {/* <div className="flex items-center justify-center gap-2 mt-1">
@@ -404,7 +380,7 @@ const AttachmentPage = () => {
                         </span>
                       )}
                       {operation.media_types.video > 0 && (
-                        <span className="text-xs text-purple-500 flex items-center gap-0.5">
+                        <span className="text-xs text-blue-500 flex items-center gap-0.5">
                           🎬 {operation.media_types.video}
                         </span>
                       )}
@@ -414,7 +390,11 @@ const AttachmentPage = () => {
               ))}
             </div>
           ) : (
-            <div></div>
+            <div className="py-12 text-center text-gray-500">
+              <LuFolder size={32} className="mx-auto mb-3 text-gray-400" />
+              <p className="font-medium">No folders found</p>
+              <p className="mt-1 text-sm">Create a folder to get started</p>
+            </div>
           )}
         </div>
       </div>

@@ -888,7 +888,7 @@ const ImageCaptureorBrows = ({
             {isMobile && (
               <button
                 onClick={switchCamera}
-                className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 px-4 py-3 rounded-lg font-medium transition min-w-[100px] justify-center text-sm"
+                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-lg font-medium transition min-w-[100px] justify-center text-sm"
                 disabled={uploading || !videoReady}
               >
                 <FaSyncAlt /> Flip

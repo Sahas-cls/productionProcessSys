@@ -347,7 +347,7 @@ const ViewStyleDetails = () => {
       title: "Delete Sub-Operation?",
       text: "This will also delete related machine settings",
       showCancelButton: true,
-      confirmButtonColor: "red",
+      confirmButtonColor: "#dc2626",
     });
 
     if (!confirmation.isConfirmed) return;
@@ -459,12 +459,12 @@ const ViewStyleDetails = () => {
   if (!style) {
     return (
       <div className="p-4 sm:p-8 text-center">
-        <p className="text-red-500 text-sm sm:text-base">
+        <p className="text-red-500 text-sm">
           No style data available
         </p>
         <button
           onClick={handleBack}
-          className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm sm:text-base"
+          className="btn btn-primary mt-4"
         >
           Back to List
         </button>
@@ -494,7 +494,7 @@ const ViewStyleDetails = () => {
       {/* Modal for Adding Main Operation */}
       <AnimatePresence>
         {isAddingMO && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3 sm:p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3 sm:p-4 overlay">
             <motion.div
               initial={{ scale: 0, opacity: 0, rotate: "90deg" }}
               animate={{ scale: 1, opacity: 1, rotate: 0 }}
@@ -515,19 +515,19 @@ const ViewStyleDetails = () => {
       {/* Modal for Adding Sub-Operation */}
       <AnimatePresence>
         {isAddingSubOP && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4">
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4 overlay">
             <motion.div
               initial={{ scale: 0, opacity: 0, rotate: "90deg" }}
               animate={{ scale: 1, opacity: 1, rotate: 0 }}
               exit={{ scale: 0, opacity: 0, rotate: "90deg" }}
               transition={{ duration: 0.4 }}
-              className="bg-white rounded-xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-hidden mx-2 sm:mx-4"
+              className="modal-panel w-full max-w-3xl max-h-[90vh] overflow-hidden mx-2 sm:mx-4"
             >
               <div
                 ref={isAddingSubRef}
                 className="flex justify-between items-center p-3 sm:p-4 border-b border-gray-200"
               >
-                <h3 className="font-semibold text-gray-800 text-sm sm:text-base">
+                <h3 className="section-title">
                   Add Sub-Operation
                 </h3>
                 <button
@@ -555,7 +555,7 @@ const ViewStyleDetails = () => {
       <header className="mb-6 sm:mb-8">
         <button
           onClick={handleBack}
-          className="flex items-center text-blue-600 hover:text-blue-800 mb-4 sm:mb-6 text-sm sm:text-base font-medium transition-colors duration-200"
+          className="flex items-center text-blue-600 hover:text-blue-800 mb-4 sm:mb-6 text-sm font-medium transition-colors duration-200"
         >
           <svg
             className="h-4 w-4 sm:h-5 sm:w-5 mr-1 sm:mr-2"
@@ -571,29 +571,21 @@ const ViewStyleDetails = () => {
           Back to Styles
         </button>
 
-        <div className="text-center">
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 mb-0 sm:mb-0">
-            {style.style_no || "Unnamed Style"}
+        <div>
+          <h1 className="page-title mb-0 sm:mb-0">
+            Style {style.style_no || "(no number)"}
           </h1>
-          <div className="flex flex-col sm:flex-row justify-center items-center">
-            <span className="text-lg sm:text-xl text-teal-600 font-semibold">
-              {/* PO: {style.po_number} */}
-            </span>
-            <span className="text-sm sm:text-base text-gray-500 bg-gray-200 px-2 py-1 rounded min-w-10 border">
-              {/* Style ID: {style.style_id} */}
-            </span>
-          </div>
         </div>
       </header>
 
       {/* Main Content Card */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-6 sm:mb-8">
+      <div className="card overflow-hidden mb-6 sm:mb-8">
         {/* Style Details Section */}
         <section className="p-4 sm:p-6 border-b border-gray-200">
-          <h2 className="text-lg sm:text-xl font-semibold text-gray-800 mb-3 sm:mb-4">
+          <h2 className="section-title mb-3 sm:mb-4">
             Style Details
           </h2>
-          <div className="grid grid-cols-2 lg:grid-cols-2 gap-4 sm:gap-6 text-sm sm:text-base">
+          <div className="grid grid-cols-2 lg:grid-cols-2 gap-4 sm:gap-6 text-sm">
             <div className="space-y-2 sm:space-y-3 justify-self-start">
               <p className="text-gray-600">
                 <span className="font-medium text-gray-700">Name:</span>{" "}
@@ -612,7 +604,7 @@ const ViewStyleDetails = () => {
                     <div className="justify-self-end">
                       <button
                         type="button "
-                        className="py-2 px-2 bg-blue-400 text-white rounded-md flex gap-x-2 items-center group shadow-md"
+                        className="btn btn-primary group"
                         onClick={() =>
                           navigate(
                             `/layout/create-new-layout/${location?.state}`,
@@ -637,7 +629,7 @@ const ViewStyleDetails = () => {
                           <FaChevronRight className="group-hover:text-5xl text-white" />
                         </div>
                         <div className="">
-                          <h1 className="font-semibold text-black text-center">
+                          <h1 className="section-title text-center">
                             Layout
                           </h1>
                           <hr className="border-1 border-black/20 my-1" />
@@ -657,7 +649,7 @@ const ViewStyleDetails = () => {
                               `/workstation/list-view/${layoutData?.layout_id}/${layoutData?.style_id}/${style?.style_no}`,
                             )
                           }
-                          className="flex py-2 md:hidden justify-self-end items-self-start items-center justify-center gap-x-2 bg-blue-500 hover:bg-blue-600 text-white px-2 rounded-md font-semibold"
+                          className="btn btn-primary flex md:hidden justify-self-end items-self-start"
                         >
                           Layouts <FaArrowRight />
                         </button>
@@ -669,7 +661,7 @@ const ViewStyleDetails = () => {
             )}
           </div>
           <div className="mt-4 sm:mt-6 pt-4 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <p className="text-gray-600 text-sm sm:text-base">
+            <p className="text-gray-600 text-sm">
               <span className="font-medium text-gray-700">Description:</span>{" "}
               {style.style_description || "No description provided"}
             </p>
@@ -683,7 +675,7 @@ const ViewStyleDetails = () => {
                   onFocus={() =>
                     searchQuery.trim() !== "" && setShowSearchResults(true)
                   }
-                  className="flex-1 py-2.5 px-4 border border-gray-300 max-h-12 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                  className="form-input flex-1 max-h-12"
                   placeholder="Search by sub-operation name"
                   aria-label="Search by sub-operation name"
                 />
@@ -736,7 +728,7 @@ const ViewStyleDetails = () => {
                                 )}
                               </p>
                             </div>
-                            <span className="text-xs text-gray-400">
+                            <span className="text-xs text-gray-500">
                               ID: {result.sub_operation_id}
                             </span>
                           </div>
@@ -748,7 +740,7 @@ const ViewStyleDetails = () => {
                       <p className="text-gray-500 mb-1">
                         No sub-operations found
                       </p>
-                      <p className="text-xs text-gray-400">
+                      <p className="text-xs text-gray-500">
                         Try searching with a different keyword
                       </p>
                     </div>
@@ -762,13 +754,13 @@ const ViewStyleDetails = () => {
         {/* Operations Section */}
         <section className="p-4 sm:p-6">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
-            <h2 className="text-lg sm:text-xl font-semibold text-gray-800">
+            <h2 className="section-title">
               Operations ({style.operations?.length || 0})
             </h2>
             {(userRole === "Admin" || userRole === "SuperAdmin") && (
               <button
                 onClick={() => setIsAddingMO(true)}
-                className="px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm sm:text-base font-medium transition-colors duration-200 shadow-sm"
+                className="btn btn-primary"
               >
                 Add Operation
               </button>
@@ -795,36 +787,38 @@ const ViewStyleDetails = () => {
                         <div className="">
                           <button
                             type="button"
+                            title="Delete operation"
+                            className="icon-btn icon-btn-danger"
                             onClick={(e) => {
                               e.stopPropagation();
                               handleDeleteMainOP(operation);
                             }}
                           >
-                            <MdDeleteForever className="text-2xl hover:scale-125 duration-300 text-red-600" />
+                            <MdDeleteForever className="text-lg" />
                           </button>
                         </div>
-                        <h3 className="font-semibold text-gray-800 text-base sm:text-lg mb-1 sm:mb-2">
+                        <h3 className="section-title mb-1 sm:mb-2">
                           {operation.operation_name}
                         </h3>
                       </div>
                       <div className="flex flex-wrap gap-2 sm:gap-3 text-xs sm:text-sm text-gray-600">
-                        <span className="bg-blue-50 text-blue-700 px-2 py-1 rounded">
+                        <span className="badge">
                           ID: {operation.operation_id}
                         </span>
-                        <span className="bg-green-50 text-green-700 px-2 py-1 rounded">
+                        <span data-tone="teal" className="badge">
                           Type:{" "}
                           {operation.operation_type_id === 1
                             ? "Main"
                             : "Helper"}
                         </span>
-                        <span className="bg-gray-50 text-gray-600 px-2 py-1 rounded">
+                        <span className="py-0.5 text-gray-500">
                           Created: {formatDate(operation.createdAt)}
                         </span>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 sm:gap-3 self-end sm:self-auto">
                       <div className="">
-                        <span className="text-xs sm:text-sm bg-blue-100 text-blue-800 px-2 sm:px-3 py-1 rounded-full font-medium">
+                        <span className="badge" data-tone="violet">
                           {operation.subOperations?.length || 0} Sub-Op
                         </span>
                       </div>
@@ -852,7 +846,7 @@ const ViewStyleDetails = () => {
                     String(operation.operation_id) && (
                     <div className="p-3 sm:p-4 space-y-4 bg-white">
                       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                        <h4 className="font-semibold text-gray-700 text-sm sm:text-base">
+                        <h4 className="font-semibold text-gray-700 text-sm">
                           Sub-Operations ({operation.subOperations?.length || 0}
                           )
                         </h4>
@@ -864,7 +858,7 @@ const ViewStyleDetails = () => {
                               setMainOperationId(operation);
                               setIsAddingSubOP(true);
                             }}
-                            className="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-xs sm:text-sm font-medium transition-colors duration-200"
+                            className="btn btn-sm btn-primary"
                           >
                             Add Sub-Operation
                           </button>
@@ -885,7 +879,7 @@ const ViewStyleDetails = () => {
                             >
                               <div className="flex flex-col lg:flex-row justify-between items-start lg:items-start gap-3 relative">
                                 <div className="flex-1 min-w-0">
-                                  <h5 className="font-semibold text-gray-800 text-sm sm:text-base mb-2">
+                                  <h5 className="font-semibold text-gray-800 text-sm mb-2">
                                     {subOp.sub_operation_name} (
                                     {subOp.sub_operation_number})
                                   </h5>
@@ -916,7 +910,7 @@ const ViewStyleDetails = () => {
                                   userRole === "SuperAdmin") && (
                                   <div className="flex gap-2 self-end lg:self-auto relative">
                                     <button
-                                      className="bg-orange-400 px-4 rounded-md text-white hover:bg-orange-500/90 hover:text-black"
+                                      className="btn btn-sm btn-secondary"
                                       title="Add Technical Data"
                                       onClick={(e) => {
                                         e.stopPropagation();
@@ -950,7 +944,7 @@ const ViewStyleDetails = () => {
                                           },
                                         );
                                       }}
-                                      className="px-3 py-1 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-xs font-medium transition-colors duration-200"
+                                      className="btn btn-sm btn-secondary"
                                     >
                                       Edit
                                     </button>
@@ -967,7 +961,7 @@ const ViewStyleDetails = () => {
                                           operation.operation_id,
                                         );
                                       }}
-                                      className="px-3 py-1 bg-red-600 text-white rounded-md hover:bg-red-700 text-xs font-medium transition-colors duration-200"
+                                      className="btn btn-sm btn-secondary hover:border-red-300 hover:text-red-600"
                                     >
                                       Delete
                                     </button>
@@ -978,7 +972,7 @@ const ViewStyleDetails = () => {
                               {/* Machines and Configurations */}
                               {subOp.machines?.length > 0 && (
                                 <div className="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-gray-100">
-                                  <h6 className="font-semibold text-gray-700 text-sm sm:text-base mb-2 sm:mb-3">
+                                  <h6 className="font-semibold text-gray-700 text-sm mb-2 sm:mb-3">
                                     Machine Configurations
                                   </h6>
                                   <div className="space-y-3 sm:space-y-4">
@@ -1114,16 +1108,16 @@ const ViewStyleDetails = () => {
                               {/* Remarks */}
                               {subOp.remark && (
                                 <div className="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-gray-100">
-                                  <h2 className="font-medium mt-4">
+                                  <h2 className="section-title mt-4">
                                     Needle thread configurations
                                   </h2>
-                                  <div className="bg-green-50/80 border-l-4 border-green-500 rounded-r-lg w-full mt-3 p-4 shadow-sm">
+                                  <div className="mt-3 w-full rounded-lg border border-gray-200 bg-gray-50 p-4">
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                       {/* Needle 1 & Bobbin Section */}
                                       <div className="space-y-4">
                                         <div className="space-y-2">
                                           <div className="flex items-center space-x-2">
-                                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                                            <div className="h-1.5 w-1.5 rounded-full bg-gray-400"></div>
                                             <p className="font-medium text-gray-700">
                                               Needle 1
                                             </p>
@@ -1135,7 +1129,7 @@ const ViewStyleDetails = () => {
                                               </span>{" "}
                                               {subOp?.needles[0]?.thread
                                                 ?.thread_category || (
-                                                <span className="text-gray-400 italic">
+                                                <span className="text-gray-500 italic">
                                                   Not specified
                                                 </span>
                                               )}
@@ -1145,7 +1139,7 @@ const ViewStyleDetails = () => {
 
                                         <div className="space-y-2">
                                           <div className="flex items-center space-x-2">
-                                            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                                            <div className="h-1.5 w-1.5 rounded-full bg-gray-400"></div>
                                             <p className="font-medium text-gray-700">
                                               Bobbin
                                             </p>
@@ -1154,7 +1148,7 @@ const ViewStyleDetails = () => {
                                             <p className="text-sm text-gray-600">
                                               {subOp?.bobbin
                                                 ?.thread_category || (
-                                                <span className="text-gray-400 italic">
+                                                <span className="text-gray-500 italic">
                                                   Not specified
                                                 </span>
                                               )}
@@ -1167,7 +1161,7 @@ const ViewStyleDetails = () => {
                                       <div className="space-y-4">
                                         <div className="space-y-2">
                                           <div className="flex items-center space-x-2">
-                                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                                            <div className="h-1.5 w-1.5 rounded-full bg-gray-400"></div>
                                             <p className="font-medium text-gray-700">
                                               Needle 2
                                             </p>
@@ -1179,7 +1173,7 @@ const ViewStyleDetails = () => {
                                               </span>{" "}
                                               {subOp?.needles[1]?.thread
                                                 ?.thread_category || (
-                                                <span className="text-gray-400 italic">
+                                                <span className="text-gray-500 italic">
                                                   Not specified
                                                 </span>
                                               )}
@@ -1189,7 +1183,7 @@ const ViewStyleDetails = () => {
 
                                         <div className="space-y-2">
                                           <div className="flex items-center space-x-2">
-                                            <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                                            <div className="h-1.5 w-1.5 rounded-full bg-gray-400"></div>
                                             <p className="font-medium text-gray-700">
                                               Looper
                                             </p>
@@ -1198,7 +1192,7 @@ const ViewStyleDetails = () => {
                                             <p className="text-sm text-gray-600">
                                               {subOp?.looper
                                                 ?.thread_category || (
-                                                <span className="text-gray-400 italic">
+                                                <span className="text-gray-500 italic">
                                                   Not specified
                                                 </span>
                                               )}
@@ -1220,7 +1214,7 @@ const ViewStyleDetails = () => {
                           ))}
                         </div>
                       ) : (
-                        <div className="text-center py-4 sm:py-6 text-gray-500 text-sm sm:text-base">
+                        <div className="text-center py-4 sm:py-6 text-gray-500 text-sm">
                           No sub-operations found
                         </div>
                       )}
@@ -1230,7 +1224,7 @@ const ViewStyleDetails = () => {
               ))}
             </div>
           ) : (
-            <div className="text-center py-6 sm:py-8 text-gray-500 text-sm sm:text-base">
+            <div className="text-center py-6 sm:py-8 text-gray-500 text-sm">
               No operations found for this style
             </div>
           )}
@@ -1239,7 +1233,7 @@ const ViewStyleDetails = () => {
         {/* helper operation section */}
         <section className="p-4 sm:p-6">
           <div className="flex justify-between">
-            <h2 className="text-lg sm:text-xl font-semibold text-gray-800">
+            <h2 className="section-title">
               Helper Operations ({helperOp?.length || 0})
             </h2>
             <div className="">
@@ -1269,17 +1263,17 @@ const ViewStyleDetails = () => {
                         className="bg-gray-50 p-3 mt-2 mb-3 border rounded-md sm:p-4 sm:flex-row justify-between items-start sm:items-center gap-3 cursor-pointer hover:bg-gray-100 hover:shadow-md transition-colors duration-200"
                       >
                         <div className="">
-                          <h3 className="font-semibold uppercase text-lg">
+                          <h3 className="section-title">
                             {hOp.operation_name || "N/A"}
                           </h3>
                         </div>
 
                         <div className="">
                           <div className="mt-2 relative">
-                            <span className="bg-blue-50 text-blue-700 px-2 py-1 rounded">
+                            <span className="badge">
                               {`ID: ${hOp.helper_id}` || "N/A"}
                             </span>
-                            <span className="bg-green-50 text-green-700 px-2 py-1 rounded ml-2">
+                            <span data-tone="teal" className="badge ml-2">
                               Type: Helper
                             </span>
                             <span className="text-sm ml-3">{`Created: ${formatDate(

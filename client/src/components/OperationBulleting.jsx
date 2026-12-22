@@ -454,8 +454,8 @@ const OperationBulleting = () => {
       text: "You won't be able to revert this!",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
+      confirmButtonColor: "#2563eb",
+      cancelButtonColor: "#64748b",
       confirmButtonText: "Yes, delete it!",
     }).then((result) => {
       if (result.isConfirmed) {
@@ -532,7 +532,7 @@ const OperationBulleting = () => {
                       <Field
                         as="select"
                         name="mainOperation"
-                        className={`form-input-base ${
+                        className={`form-input ${
                           errors.mainOperation && touched.mainOperation
                             ? "border-red-500"
                             : ""
@@ -571,7 +571,7 @@ const OperationBulleting = () => {
                         <Field
                           name="mainOperationName"
                           type="text"
-                          className={`form-input-base ${
+                          className={`form-input ${
                             errors.mainOperationName &&
                             touched.mainOperationName
                               ? "border-red-500"
@@ -609,7 +609,7 @@ const OperationBulleting = () => {
                           type="text"
                           name="styleNumber"
                           value={styleSearchTerm}
-                          className={`form-input-base w-full ${
+                          className={`form-input ${
                             errors.styleNumber && touched.styleNumber
                               ? "border-red-500"
                               : ""
@@ -696,7 +696,7 @@ const OperationBulleting = () => {
                           setEditingOperation(null);
                           setEditingIndex(null);
                         }}
-                        className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
+                        className="btn btn-secondary"
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                       >
@@ -705,7 +705,7 @@ const OperationBulleting = () => {
                       <motion.button
                         type="submit"
                         disabled={isSubmitting}
-                        className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-blue-300"
+                        className="btn btn-primary"
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                       >
@@ -726,11 +726,11 @@ const OperationBulleting = () => {
 
       {pendingOperations.length > 0 && (
         <div className="mt-8">
-          <h2 className="text-xl font-semibold mb-4 flex justify-between items-center">
+          <h2 className="section-title mb-4 flex justify-between items-center">
             Pending Operations
             <motion.button
               onClick={handleBulkSave}
-              className="px-4 py-2 text-sm bg-green-600 text-white rounded-lg shadow-md hover:bg-green-700 transition-colors flex items-center"
+              className="btn btn-primary"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
             >
@@ -742,13 +742,13 @@ const OperationBulleting = () => {
           </h2>
           <div className="overflow-x-auto">
             <table className="min-w-full bg-white border border-gray-200">
-              <thead>
-                <tr className="bg-gray-100">
-                  <th className="py-2 px-4 border">#</th>
-                  <th className="py-2 px-4 border">Operation</th>
-                  <th className="py-2 px-4 border">Machine</th>
-                  <th className="py-2 px-4 border">SMV</th>
-                  <th className="py-2 px-4 border">Actions</th>
+              <thead className="table-head">
+                <tr className="">
+                  <th className="py-2 px-4">#</th>
+                  <th className="py-2 px-4">Operation</th>
+                  <th className="py-2 px-4">Machine</th>
+                  <th className="py-2 px-4">SMV</th>
+                  <th className="py-2 px-4">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -990,7 +990,7 @@ const FullForm = ({
           transition={{ delay: 0.1 }}
         >
           <fieldset className="border rounded-md shadow-md p-4 grid md:grid-cols-4 md:gap-x-8">
-            <legend className="italic font-bold text-blue-950">
+            <legend className="italic font-semibold text-blue-950">
               Sub Operation
             </legend>
             <div className="mt-4">
@@ -998,7 +998,7 @@ const FullForm = ({
               <Field
                 name="operationNumber"
                 type="text"
-                className={`form-input-base ${
+                className={`form-input ${
                   errors.operationNumber && touched.operationNumber
                     ? "border-red-500"
                     : ""
@@ -1017,7 +1017,7 @@ const FullForm = ({
               <Field
                 name="operationName"
                 type="text"
-                className={`form-input-base ${
+                className={`form-input ${
                   errors.operationName && touched.operationName
                     ? "border-red-500"
                     : ""
@@ -1037,7 +1037,7 @@ const FullForm = ({
               <Field
                 name="smv"
                 type="text"
-                className={`form-input-base ${
+                className={`form-input ${
                   errors.smv && touched.smv ? "border-red-500" : ""
                 }`}
                 onBlur={handleBlur}
@@ -1054,7 +1054,7 @@ const FullForm = ({
               <Field
                 name="remarks"
                 type="text"
-                className={`form-input-base ${
+                className={`form-input ${
                   errors.remarks && touched.remarks ? "border-red-500" : ""
                 }`}
                 onBlur={handleBlur}
@@ -1075,7 +1075,7 @@ const FullForm = ({
           transition={{ delay: 0.2 }}
         >
           <fieldset className="border rounded-lg md:rounded-md shadow-sm md:shadow-md p-3 md:p-4 lg:p-6 grid grid-cols-1 gap-4 md:gap-6 lg:gap-8">
-            <legend className="italic font-bold text-blue-950 text-sm md:text-base px-2 md:px-3">
+            <legend className="italic font-semibold text-blue-950 text-sm md:text-base px-2 md:px-3">
               Machine Details
             </legend>
 
@@ -1102,13 +1102,11 @@ const FullForm = ({
                     setFieldValue("machineType", e.target.value);
                     setSelectedMachineT(e.target.value);
                   }}
-                  className={`w-full text-sm md:text-base border rounded-md px-3 py-2 appearance-none focus:outline-none focus:ring-2
-                    ${
+                  className={`form-input appearance-none ${
                       errors.machineType && touched.machineType
                         ? "border-red-500 focus:ring-red-300"
                         : "border-gray-300 focus:ring-blue-300"
-                    }
-                  `}
+                    }`}
                   placeholder="Type to search machine types..."
                 />
 
@@ -1149,7 +1147,7 @@ const FullForm = ({
               <Field
                 name="machineNo"
                 as="select"
-                className={`form-input-base w-full text-sm md:text-base ${
+                className={`form-input ${
                   errors.machineNo && touched.machineNo
                     ? "border-red-500"
                     : "border-gray-300"
@@ -1195,7 +1193,7 @@ const FullForm = ({
               <Field
                 name="machineName"
                 type="text"
-                className={`form-input-base w-full text-sm md:text-base ${
+                className={`form-input ${
                   errors.machineName && touched.machineName
                     ? "border-red-500"
                     : "border-gray-300"
@@ -1221,7 +1219,7 @@ const FullForm = ({
               <Field
                 name="machineBrand"
                 type="text"
-                className={`form-input-base w-full text-sm md:text-base ${
+                className={`form-input ${
                   errors.machineBrand && touched.machineBrand
                     ? "border-red-500"
                     : "border-gray-300"
@@ -1247,7 +1245,7 @@ const FullForm = ({
               <Field
                 name="machineLocation"
                 type="text"
-                className={`form-input-base w-full text-sm md:text-base ${
+                className={`form-input ${
                   errors.machineLocation && touched.machineLocation
                     ? "border-red-500"
                     : "border-gray-300"
@@ -1271,7 +1269,7 @@ const FullForm = ({
           transition={{ delay: 0.3 }}
         >
           <fieldset className="border rounded-md shadow-md p-4">
-            <legend className="italic font-bold text-blue-950">
+            <legend className="italic font-semibold text-blue-950">
               Needle Configuration
             </legend>
 
@@ -1287,7 +1285,7 @@ const FullForm = ({
                       type="number"
                       step="any"
                       min="1"
-                      className={`form-input-base ${
+                      className={`form-input ${
                         errors.needleCount && touched.needleCount
                           ? "border-red-500"
                           : ""
@@ -1318,7 +1316,7 @@ const FullForm = ({
                           200
                         )
                       }
-                      className={`form-input-base w-full ${
+                      className={`form-input ${
                         errors.needleTypeId && touched.needleTypeId
                           ? "border-red-500"
                           : ""
@@ -1377,7 +1375,7 @@ const FullForm = ({
                               200
                             )
                           }
-                          className={`form-input-base w-full ${
+                          className={`form-input ${
                             errors.needleTreads && touched.needleTreads
                               ? "border-red-500"
                               : ""
@@ -1426,7 +1424,7 @@ const FullForm = ({
                       name="spi"
                       type="number"
                       min="1"
-                      className={`form-input-base ${
+                      className={`form-input ${
                         errors.needleCount && touched.needleCount
                           ? "border-red-500"
                           : ""
@@ -1466,7 +1464,7 @@ const FullForm = ({
                               200
                             )
                           }
-                          className={`form-input-base w-full ${
+                          className={`form-input ${
                             errors.bobbinTreadLoopers &&
                             touched.bobbinTreadLoopers
                               ? "border-red-500"
@@ -1527,7 +1525,7 @@ const HelperForm = ({ values, errors, touched, handleBlur, setFieldValue }) => {
         <Field
           name="operationNumber"
           type="text"
-          className={`form-input-base ${
+          className={`form-input ${
             errors.operationNumber && touched.operationNumber
               ? "border-red-500"
               : ""
@@ -1546,7 +1544,7 @@ const HelperForm = ({ values, errors, touched, handleBlur, setFieldValue }) => {
         <Field
           name="operationName"
           type="text"
-          className={`form-input-base ${
+          className={`form-input ${
             errors.operationName && touched.operationName
               ? "border-red-500"
               : ""
@@ -1565,7 +1563,7 @@ const HelperForm = ({ values, errors, touched, handleBlur, setFieldValue }) => {
         <Field
           name="smv"
           type="text"
-          className={`form-input-base ${
+          className={`form-input ${
             errors.smv && touched.smv ? "border-red-500" : ""
           }`}
           placeholder="SMV"
@@ -1582,7 +1580,7 @@ const HelperForm = ({ values, errors, touched, handleBlur, setFieldValue }) => {
         <Field
           name="remarks"
           as="textarea"
-          className={`form-input-base ${
+          className={`form-input ${
             errors.remarks && touched.remarks ? "border-red-500" : ""
           }`}
           rows={3}

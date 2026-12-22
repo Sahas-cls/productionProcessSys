@@ -377,7 +377,7 @@ const Report = () => {
           <Field
             as="select"
             name="styleNo"
-            className="form-input border border-gray-300 rounded px-3 py-2 text-sm md:text-base transition-colors focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            className="form-input"
             onChange={(e) => handleStyleChange(e, setFieldValue)}
           >
             <option value="">Select a style</option>
@@ -403,7 +403,7 @@ const Report = () => {
           <Field
             as="select"
             name="poNo"
-            className="form-input border border-gray-300 rounded px-3 py-2 text-sm md:text-base transition-colors focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="form-input disabled:opacity-50 disabled:cursor-not-allowed"
             disabled={!selectedStyle}
           >
             <option value="">Select PO Number</option>
@@ -422,7 +422,7 @@ const Report = () => {
         <div className="flex items-end gap-x-4">
           <button
             type="submit"
-            className="bg-blue-600 text-white px-4 md:px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm md:text-base disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn btn-primary"
             disabled={!values.styleNo || loading}
           >
             {loading ? (
@@ -438,7 +438,7 @@ const Report = () => {
             onClick={() => {
               getTechnicalDataSheet(values.styleNo);
             }}
-            className="bg-blue-600 flex gap-x-2 text-white px-4 md:px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm md:text-base disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn btn-primary"
           >
             <BsFillFileEarmarkSpreadsheetFill className="text-xl" />
             Get Technical Sheet
@@ -450,9 +450,9 @@ const Report = () => {
   );
 
   return (
-    <div className="p-4 md:p-6">
+    <div className="px-4 py-6 md:px-8">
       <div className="mb-4 md:mb-6 flex  justify-between items-center">
-        <h1 className="text-lg md:text-xl font-semibold italic">
+        <h1 className="section-title">
           Generate a Report
         </h1>
       </div>
@@ -474,14 +474,14 @@ const Report = () => {
       )}
 
       {operations && !loading && (
-        <div className="bg-white p-4 md:p-6 rounded-lg shadow-md">
+        <div className="card p-4 md:p-6">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-            <h2 className="text-xl md:text-2xl font-bold">
+            <h2 className="page-title">
               Style Summary Report
             </h2>
             <button
               onClick={downloadPDF}
-              className="bg-green-600 text-white px-3 py-2 md:px-4 md:py-2 rounded-lg flex items-center hover:bg-green-700 transition-colors text-sm md:text-base w-full sm:w-auto justify-center"
+              className="btn btn-success w-full sm:w-auto"
               disabled={loading}
             >
               <svg
@@ -505,7 +505,7 @@ const Report = () => {
           <div className="p-4 md:p-6 border border-gray-200 rounded-lg">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
               <div>
-                <h3 className="text-base md:text-lg font-semibold mb-2">
+                <h3 className="section-title mb-2">
                   Style Information
                 </h3>
                 <p className="text-sm md:text-base">
@@ -522,7 +522,7 @@ const Report = () => {
                 </p>
               </div>
               <div>
-                <h3 className="text-base md:text-lg font-semibold mb-2">
+                <h3 className="section-title mb-2">
                   Order Information
                 </h3>
                 <p className="text-sm md:text-base">
@@ -532,7 +532,7 @@ const Report = () => {
               </div>
             </div>
 
-            <h3 className="text-lg md:text-xl font-semibold mb-4 border-b pb-2">
+            <h3 className="section-title mb-4">
               Operations
             </h3>
 
@@ -546,7 +546,7 @@ const Report = () => {
                     className="flex justify-between items-center cursor-pointer"
                     onClick={() => toggleOperation(opIndex)}
                   >
-                    <h4 className="text-base md:text-lg font-medium">
+                    <h4 className="section-title">
                       {opIndex + 1}. {operation.operation_name}
                     </h4>
                     <svg
@@ -674,7 +674,7 @@ const Report = () => {
                                               {/* Videos Button - User */}
                                               <button
                                                 type="button"
-                                                className="bg-blue-200 p-1 text-black/60 rounded"
+                                                className="icon-btn"
                                                 title="Watch videos"
                                                 onClick={() =>
                                                   navigate(

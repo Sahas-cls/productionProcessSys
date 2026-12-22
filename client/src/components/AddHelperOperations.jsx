@@ -144,14 +144,14 @@ const AddHelperOperations = ({
   };
 
   return (
-    <div className="bg-black/30 fixed inset-0 flex items-center justify-center z-50 p-4">
+    <div className="bg-black/30 fixed inset-0 flex items-center justify-center z-50 p-4 overlay">
       <AnimatePresence>
         <motion.div
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.9, opacity: 0 }}
           transition={{ duration: 0.3 }}
-          className="w-[90%] max-w-sm sm:max-w-md bg-white rounded-lg shadow-lg max-h-[90vh] overflow-y-auto"
+          className="card w-[90%] max-w-sm sm:max-w-md max-h-[90vh] overflow-y-auto"
         >
           <Formik
             initialValues={initialValues}
@@ -164,7 +164,7 @@ const AddHelperOperations = ({
                 <div className="p-5 sm:p-7 w-full">
                   <div className="flex justify-between items-center mb-4">
                     <div>
-                      <h2 className="text-lg sm:text-xl font-bold">
+                      <h2 className="section-title">
                         Add Operation to Workstation
                       </h2>
                       {workstationId && (
@@ -176,7 +176,7 @@ const AddHelperOperations = ({
                     <button
                       type="button"
                       onClick={onClose}
-                      className="text-white hover:text-gray-700 text-xl bg-red-500 px-3 rounded-md py-2 flex items-center justify-center hover:bg-red-600"
+                      className="btn btn-danger"
                     >
                       <IoMdClose className="text-xl" />
                     </button>
@@ -207,7 +207,7 @@ const AddHelperOperations = ({
                   {/* Display selected operation details */}
                   {/* {values.sub_operation_id && (
                     <div className="mb-4 p-3 bg-gray-50 rounded-md border">
-                      <h3 className="font-medium text-gray-700 mb-2">
+                      <h3 className="section-title mb-2">
                         Selected Operation:
                       </h3>
                       <div className="grid grid-cols-2 gap-2 text-sm">
@@ -235,7 +235,7 @@ const AddHelperOperations = ({
                   <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
                       type="submit"
-                      className="bg-green-500 px-4 py-2 rounded-md text-white font-semibold w-full disabled:bg-green-300 hover:bg-green-600 transition-colors"
+                      className="btn btn-primary w-full"
                       disabled={isSubmitting || !values.sub_operation_id}
                     >
                       {isSubmitting ? "Adding..." : "Add Operation"}
@@ -244,7 +244,7 @@ const AddHelperOperations = ({
                     <button
                       type="button"
                       onClick={onClose}
-                      className="bg-red-500 px-4 py-2 rounded-md text-white font-semibold w-full hover:bg-red-600 transition-colors"
+                      className="btn btn-secondary w-full"
                     >
                       Cancel
                     </button>
@@ -335,7 +335,7 @@ const SearchInputWithSuggestions = ({
           placeholder={
             isLoading ? "Loading operations..." : "Search operations..."
           }
-          className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+          className="form-input disabled:bg-gray-100"
           autoComplete="off"
           disabled={isLoading}
         />

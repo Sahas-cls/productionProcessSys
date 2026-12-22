@@ -113,8 +113,8 @@ const AddThread = () => {
       text: "You won't be able to revert this!",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#64748b",
       confirmButtonText: "Yes, delete it!",
     }).then(async (result) => {
       if (result.isConfirmed) {
@@ -148,17 +148,17 @@ const AddThread = () => {
   };
 
   return (
-    <div className="w-full min-h-screen px-4 py-4 sm:px-6 lg:px-8">
+    <div className="w-full px-4 py-4 sm:px-6 lg:px-8">
       {/* header section */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h2 className="section-title">
             Thread Categories
-          </h1>
-          <p className="text-gray-600 mt-1">Manage all thread categories</p>
+          </h2>
+          <p className="mt-0.5 text-sm text-gray-500">Manage all thread categories</p>
         </div>
         <button
-          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center space-x-2 transition duration-150 w-full sm:w-auto justify-center"
+          className="btn btn-primary w-full sm:w-auto"
           onClick={() => setIsAdding(true)}
         >
           <GrAdd className="text-sm" />
@@ -173,10 +173,10 @@ const AddThread = () => {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="my-4 bg-white rounded-md shadow-md px-4 py-6 relative"
+            className="card my-4 px-4 py-6 relative"
           >
             <div className="flex items-center justify-between">
-              <h1 className="mb-2 top-1 font-bold">Add New Thread</h1>
+              <h1 className="section-title mb-2 top-1">Add New Thread</h1>
               <button
                 className="p-2 rounded-full hover:bg-red-500/20 hover:text-black"
                 onClick={() => {
@@ -205,7 +205,7 @@ const AddThread = () => {
                       </label>
                       <Field
                         name="threadCategory"
-                        className={`border rounded-md py-2 px-3 w-full focus:outline-none focus:ring-2 ${
+                        className={`form-input ${
                           errors.threadCategory && touched.threadCategory
                             ? "border-red-500 focus:ring-red-200"
                             : "border-gray-300 focus:ring-blue-200"
@@ -228,7 +228,7 @@ const AddThread = () => {
                         as="textarea"
                         name="description"
                         rows={3}
-                        className={`border rounded-md py-2 px-3 w-full focus:outline-none focus:ring-2 ${
+                        className={`form-input ${
                           errors.description && touched.description
                             ? "border-red-500 focus:ring-red-200"
                             : "border-gray-300 focus:ring-blue-200"
@@ -263,14 +263,14 @@ const AddThread = () => {
                         setIsAdding(false);
                         setEditingThread(null);
                       }}
-                      className="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 transition duration-150"
+                      className="btn btn-secondary"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="px-4 py-2 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-300 text-white rounded-md transition duration-150 flex items-center space-x-2"
+                      className="btn btn-primary"
                     >
                       {isSubmitting ? (
                         <>
@@ -305,7 +305,7 @@ const AddThread = () => {
           {/* header */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
             <div className="flex-1 min-w-0">
-              {/* <h2 className="text-xl sm:text-2xl font-semibold text-gray-800 truncate">
+              {/* <h2 className="page-title truncate">
                 Existing Thread Categories
               </h2>
               <p className="text-sm text-gray-500 mt-1">
@@ -320,11 +320,7 @@ const AddThread = () => {
                 </div>
                 <input
                   type="text"
-                  className="w-full sm:w-64 pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg 
-                   focus:ring-2 focus:ring-blue-500 focus:border-blue-500 
-                   transition-all duration-200 outline-none
-                   placeholder:text-gray-400 text-gray-700
-                   hover:border-gray-400"
+                  className="form-input sm:w-64 pl-10 pr-4 placeholder:text-gray-400 text-gray-700"
                   placeholder="Search by thread type..."
                   onChange={(e) => setSearchTerm(e.target.value)}
                   aria-label="Search thread categories"
@@ -332,51 +328,61 @@ const AddThread = () => {
               </div>
             </div>
           </div>
-          <div className="space-y-2 rounded-md overflow-auto h-[600px] border shadow-md">
-            <table className="w-full bg-white">
-              <thead className="text-center bg-gradient-to-r from-blue-600 to-blue-500 text-white sticky top-0">
+          <div className="card max-h-[600px] overflow-auto">
+            <table className="w-full text-sm">
+              <thead className="table-head sticky top-0">
                 <tr>
-                  <th className="border-r py-2">Thread Type</th>
-                  <th className="border-r py-2">Description</th>
-                  <th className="border-r py-2">Status</th>
-                  <th className="border-r py-2">CreatedAt</th>
-                  <th className="border-r py-2">Actions</th>
+                  <th className="px-4 py-3 text-left">Thread Type</th>
+                  <th className="px-4 py-3 text-left">Description</th>
+                  <th className="px-4 py-3 text-left">Status</th>
+                  <th className="px-4 py-3 text-left">Created Date</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredThreads.map((threat) => (
                   <tr
                     key={threat.thread_id}
-                    className="bg-gray-200/50 hover:bg-gray-200 border-t border-black/10"
+                    className="border-t border-gray-200 text-gray-700"
                   >
-                    <td className="py-2 px-2 border-r border-black/10">
+                    <td className="px-4 py-2">
                       {threat.thread_category}
                     </td>
-                    <td className="py-2 px-2 border-r border-black/10">
+                    <td className="px-4 py-2">
                       {threat.description}
                     </td>
-                    <td className="py-2 px-2 border-r border-black/10">
-                      {threat.status ? "Active" : "Inactive"}
+                    <td className="px-4 py-2">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                          threat.status
+                            ? "bg-green-100 text-green-800"
+                            : "bg-gray-100 text-gray-700"
+                        }`}
+                      >
+                        {threat.status ? "Active" : "Inactive"}
+                      </span>
                     </td>
-                    <td className="py-2 px-2 border-r border-black/10">
+                    <td className="px-4 py-2">
                       {formatDate(threat.createdAt)}
                     </td>
-                    <td className="py-2 px-2 border-r border-black/10">
-                      <div className="flex justify-center space-x-8">
+                    <td className="px-4 py-2">
+                      <div className="flex justify-end gap-2">
                         <button
-                          className=" rounded-full p-1 hover:bg-blue-100 duration-200"
+                          className="icon-btn"
+                          title="Edit"
                           onClick={() => {
                             setEditingThread(threat);
                             setIsAdding(true);
                           }}
                         >
-                          <MdEdit className="text-xl text-blue-600" />
+                          <MdEdit className="text-lg" />
                         </button>
                         <button
-                          className=" rounded-full p-1 hover:bg-red-100 duration-200"
+                          className="icon-btn icon-btn-danger"
+                          title="Delete"
                           onClick={() => handleDeleteThreat(threat.thread_id)}
                         >
-                          <MdDelete className="text-xl text-red-500" />
+                          <MdDelete className="text-lg" />
                         </button>
                       </div>
                     </td>

@@ -389,7 +389,7 @@ const JigOperationsMediaPage = () => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -20 }}
-        className="bg-white rounded-lg shadow-md overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow group"
+        className="card overflow-hidden hover:shadow-lg transition-shadow group"
       >
         {/* Media Preview */}
         <div className="relative bg-gradient-to-br from-gray-100 to-gray-200 aspect-video">
@@ -416,13 +416,13 @@ const JigOperationsMediaPage = () => {
 
               {!isActive && !error && (
                 <div
-                  className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer bg-gradient-to-br from-purple-50/50 to-gray-100/50 hover:from-purple-100/50 hover:to-gray-200/50"
+                  className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer bg-gradient-to-br from-blue-50/50 to-gray-100/50 hover:from-blue-100/50 hover:to-gray-200/50"
                   onClick={() => handlePlayVideo(mediaId)}
                 >
-                  <div className="bg-purple-600/20 hover:bg-purple-600/30 rounded-full p-4 transition-colors">
-                    <FaPlay className="text-purple-600 text-3xl" />
+                  <div className="bg-blue-600/20 hover:bg-blue-600/30 rounded-full p-4 transition-colors">
+                    <FaPlay className="text-blue-600 text-3xl" />
                   </div>
-                  <p className="text-purple-700 text-sm mt-3 font-medium">
+                  <p className="text-blue-700 text-sm mt-3 font-medium">
                     Click to play video
                   </p>
                   <p className="text-gray-600 text-xs mt-1">
@@ -483,7 +483,7 @@ const JigOperationsMediaPage = () => {
           <div className="absolute top-2 right-2 flex gap-2">
             <span
               className={`text-xs px-2 py-1 rounded-full text-white ${
-                isImage ? "bg-blue-500" : "bg-purple-500"
+                isImage ? "bg-blue-500" : "bg-blue-500"
               }`}
             >
               {isImage ? "Image" : "Video"}
@@ -503,7 +503,7 @@ const JigOperationsMediaPage = () => {
         {/* Media Info */}
         <div className="p-4">
           <h3
-            className="font-medium text-sm truncate"
+            className="section-title truncate"
             title={media.file_name || "N/A"}
           >
             {media.file_name}
@@ -533,7 +533,7 @@ const JigOperationsMediaPage = () => {
                   className={`px-3 py-1 rounded text-sm font-medium flex items-center gap-2 ${
                     isActive
                       ? "bg-red-100 text-red-700 hover:bg-red-200"
-                      : "bg-purple-100 text-purple-700 hover:bg-purple-200"
+                      : "bg-blue-100 text-blue-700 hover:bg-blue-200"
                   }`}
                 >
                   {isActive ? (
@@ -562,7 +562,7 @@ const JigOperationsMediaPage = () => {
             {/* Delete button */}
             <button
               onClick={() => handleDeleteMedia(media)}
-              className="p-2 text-red-600 hover:text-red-800 hover:bg-red-50 rounded transition-colors"
+              className="icon-btn icon-btn-danger"
               title="Delete media"
             >
               <FaTrash size={14} />
@@ -602,7 +602,7 @@ const JigOperationsMediaPage = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen">
+      <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
           <p className="mt-4 text-gray-600">Loading media...</p>
@@ -613,13 +613,13 @@ const JigOperationsMediaPage = () => {
 
   if (error || !mediaData) {
     return (
-      <div className="flex items-center justify-center h-screen">
+      <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center text-red-500">
           <FaFileAlt size={48} className="mx-auto mb-4" />
           <p>{error || "No media found"}</p>
           <button
             onClick={() => navigate(-1)}
-            className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
+            className="btn btn-primary mt-4"
           >
             Go Back
           </button>
@@ -632,9 +632,9 @@ const JigOperationsMediaPage = () => {
   const totalMedia = images.length + videos.length;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="">
       {/* Header */}
-      <header className="bg-white shadow-sm p-4 sticky top-0 z-10">
+      <header className="sticky top-16 z-10 bg-gray-50/95 backdrop-blur px-4 py-4 md:px-8">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <button
@@ -644,8 +644,8 @@ const JigOperationsMediaPage = () => {
               <MdOutlineArrowBack size={24} className="text-blue-500" />
             </button>
             <div>
-              <h2 className="text-3xl font-bold text-blue-500 flex items-center gap-2">
-                <FaFolder className="text-yellow-500" />
+              <h2 className="page-title flex items-center gap-2">
+                <FaFolder className="text-blue-600" />
                 {folderData?.folder_name || "Folder"}
               </h2>
 
@@ -660,7 +660,7 @@ const JigOperationsMediaPage = () => {
           <div className="relative" ref={uploadRef}>
             <button
               onClick={() => setIsUploadExp(!isUploadExp)}
-              className="w-[140px] h-[48px] bg-blue-600 text-white flex items-center justify-center gap-3 font-medium shadow-md hover:bg-blue-700 hover:shadow-lg active:scale-95 transition-all duration-200 rounded-md"
+              className="btn btn-primary"
             >
               <FaUpload size={18} />
               <span>Upload</span>
@@ -668,35 +668,27 @@ const JigOperationsMediaPage = () => {
             <AnimatePresence>
               {isUploadExp && (
                 <motion.div
-                  className="absolute z-10 overflow-hidden right-0"
-                  initial={{ height: 0, opacity: 1 }}
-                  animate={{ height: 100, opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.35, ease: "easeInOut" }}
+                  className="menu origin-top-right"
+                  initial={{ opacity: 0, scale: 0.95, y: -6 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: -6 }}
+                  transition={{ duration: 0.15 }}
                 >
-                  <motion.button
+                  <button
                     onClick={handleVideoUpload}
-                    initial={{ y: -20, scale: 0.8, opacity: 0 }}
-                    animate={{ y: 0, scale: 1, opacity: 1 }}
-                    exit={{ y: -20, scale: 0.8, opacity: 0 }}
-                    transition={{ duration: 0.3, ease: "backOut" }}
-                    className="w-[140px] h-[48px] bg-green-600 text-white flex items-center justify-center gap-3 font-medium shadow-md hover:bg-green-700 hover:shadow-lg active:scale-95 transition-all duration-200 rounded-b-none"
+                    className="menu-item"
                   >
                     <FaVideo size={18} />
                     <span>Video</span>
-                  </motion.button>
+                  </button>
 
-                  <motion.button
+                  <button
                     onClick={handleImageUpload}
-                    initial={{ y: -20, scale: 0.8, opacity: 0 }}
-                    animate={{ y: 0, scale: 1, opacity: 1 }}
-                    exit={{ y: -20, scale: 0.8, opacity: 0 }}
-                    transition={{ duration: 0.3, ease: "backOut" }}
-                    className="w-[140px] h-[48px] bg-green-600 text-white flex items-center justify-center gap-3 font-medium shadow-md hover:bg-green-700 hover:shadow-lg active:scale-95 transition-all duration-200 rounded-t-none"
+                    className="menu-item"
                   >
                     <FaImage size={18} />
                     <span>Image</span>
-                  </motion.button>
+                  </button>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -714,7 +706,7 @@ const JigOperationsMediaPage = () => {
           >
             <div className="flex items-center gap-3">
               <FaImage className="text-blue-500" size={24} />
-              <h2 className="text-xl font-semibold text-gray-800">
+              <h2 className="section-title">
                 Images ({images.length})
               </h2>
             </div>
@@ -763,8 +755,8 @@ const JigOperationsMediaPage = () => {
             className="flex items-center justify-between w-full p-4 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow border border-gray-200"
           >
             <div className="flex items-center gap-3">
-              <FaVideo className="text-purple-500" size={24} />
-              <h2 className="text-xl font-semibold text-gray-800">
+              <FaVideo className="text-blue-500" size={24} />
+              <h2 className="section-title">
                 Videos ({videos.length})
               </h2>
             </div>
@@ -813,7 +805,7 @@ const JigOperationsMediaPage = () => {
             <p className="text-gray-500 text-lg">
               No media found in this folder
             </p>
-            <p className="text-sm text-gray-400 mt-2">
+            <p className="text-sm text-gray-500 mt-2">
               Upload some media to get started
             </p>
           </div>

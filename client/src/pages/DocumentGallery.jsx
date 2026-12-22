@@ -161,7 +161,7 @@ const DocumentGallery = () => {
       fileName.includes(".png") ||
       fileName.includes(".gif")
     ) {
-      return <FaFileImage className="text-purple-600 text-2xl" />;
+      return <FaFileImage className="text-blue-600 text-2xl" />;
     } else if (
       fileName.includes(".zip") ||
       fileName.includes(".rar") ||
@@ -263,8 +263,8 @@ const DocumentGallery = () => {
       text: `Are you sure you want to delete "${fileName}"?`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#64748b",
       confirmButtonText: "Yes, delete it!",
       cancelButtonText: "Cancel",
     });
@@ -344,7 +344,7 @@ const DocumentGallery = () => {
   };
 
   return (
-    <div className="px-4 md:px-8 lg:px-16 xl:px-32 min-h-screen bg-gray-50 py-8">
+    <div className="px-4 md:px-8 py-8">
       {/* Page header */}
       <div className="mb-8 flex items-center justify-between">
         <button
@@ -356,11 +356,11 @@ const DocumentGallery = () => {
         </button>
 
         <div className="flex items-center gap-4">
-          <div className="text-sm text-gray-600 bg-white px-3 py-1 rounded-full shadow-sm flex items-center gap-2">
+          <div className="card text-sm text-gray-600 px-3 py-1 flex items-center gap-2">
             <FaCloud className="text-blue-500" />
             <span>Total Documents: {documents.length}</span>
             {documents.length > 0 && (
-              <span className="text-xs text-gray-400">
+              <span className="text-xs text-gray-500">
                 (
                 {formatFileSize(
                   documents.reduce((sum, doc) => sum + (doc.file_size || 0), 0),
@@ -385,7 +385,7 @@ const DocumentGallery = () => {
         <div className="w-full flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
             <FaFolder className="text-orange-500 text-2xl" />
-            <h1 className="text-2xl font-bold">Document Gallery</h1>
+            <h1 className="page-title">Document Gallery</h1>
             <span className="bg-orange-100 text-orange-800 text-sm px-3 py-1 rounded-full">
               {documents.length} {documents.length === 1 ? "file" : "files"}
             </span>
@@ -407,11 +407,11 @@ const DocumentGallery = () => {
             </div>
           </div>
         ) : !documents || documents.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-white rounded-xl shadow-sm">
-            <div className="text-gray-400 mb-4 text-6xl flex">
+          <div className="card flex flex-col items-center justify-center py-16 px-4 text-center">
+            <div className="text-gray-500 mb-4 text-6xl flex">
               <FaCloud />
             </div>
-            <h3 className="text-xl font-medium text-gray-600 mb-2">
+            <h3 className="section-title mb-2">
               No documents found
             </h3>
             <p className="text-gray-500 max-w-md mb-4">
@@ -439,7 +439,7 @@ const DocumentGallery = () => {
                   key={item.so_folder_id}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="bg-white rounded-xl overflow-hidden shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300"
+                  className="modal-panel overflow-hidden hover:shadow-xl transition-all duration-300"
                 >
                   <div className="relative w-full aspect-video bg-gradient-to-br from-gray-50 to-gray-100 group">
                     <button
@@ -484,7 +484,7 @@ const DocumentGallery = () => {
                   </div>
 
                   <div className="p-4">
-                    <h3 className="font-semibold text-lg mb-2 line-clamp-1">
+                    <h3 className="section-title mb-2 line-clamp-1">
                       {item.original_filename || "Document"}
                     </h3>
 
@@ -517,7 +517,7 @@ const DocumentGallery = () => {
                       <div className="flex gap-2">
                         <button
                           onClick={() => handleDownload(item)}
-                          className="flex items-center gap-1 text-green-600 hover:text-green-800 transition-colors text-sm px-2 py-1 rounded hover:bg-green-50"
+                          className="icon-btn flex items-center gap-1 text-sm"
                           title="Download"
                         >
                           <FaDownload className="text-sm" />
@@ -529,7 +529,7 @@ const DocumentGallery = () => {
                               handleDelete(item.so_folder_id, fileName)
                             }
                             disabled={deletingId === item.so_folder_id}
-                            className="flex items-center gap-1 text-red-600 hover:text-red-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm px-2 py-1 rounded hover:bg-red-50"
+                            className="icon-btn icon-btn-danger flex items-center gap-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                             title="Delete"
                           >
                             <FaTrash size={12} />

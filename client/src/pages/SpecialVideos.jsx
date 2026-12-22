@@ -346,7 +346,7 @@ const SpecialVideos = () => {
       showCancelButton: true,
       confirmButtonText: "Delete",
       cancelButtonText: "Cancel",
-      confirmButtonColor: "#d33",
+      confirmButtonColor: "#dc2626",
     });
 
     if (result.isConfirmed) {
@@ -470,7 +470,7 @@ const SpecialVideos = () => {
   };
 
   return (
-    <div className="px-4 md:px-6 min-h-screen bg-gray-50 py-6">
+    <div className="px-4 md:px-6 py-6">
       {/* Header */}
       <div className="mb-6">
         <button
@@ -484,7 +484,7 @@ const SpecialVideos = () => {
         <div className="flex justify-between">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
             <div>
-              <h1 className="text-2xl font-bold text-gray-800">
+              <h1 className="page-title">
                 Special Videos Library
               </h1>
               <p className="text-gray-600">
@@ -495,7 +495,7 @@ const SpecialVideos = () => {
             {videos.length > 0 && (
               <button
                 onClick={fetchVideos}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                className="btn btn-primary"
               >
                 Refresh
               </button>
@@ -508,7 +508,7 @@ const SpecialVideos = () => {
               <div className="col-span-9 flex-grow">
                 <input
                   type="text"
-                  className="px-2 py-2 rounded-md border w-full"
+                  className="form-input"
                   placeholder="Search..."
                 />
               </div>
@@ -528,15 +528,15 @@ const SpecialVideos = () => {
           <p className="mt-2 text-gray-600">Loading video list...</p>
         </div>
       ) : videos.length === 0 ? (
-        <div className="text-center py-20 bg-white rounded-lg shadow">
+        <div className="card text-center py-20">
           <div className="text-6xl mb-4">🎥</div>
-          <h3 className="text-xl text-gray-600 mb-2">No videos available</h3>
+          <h3 className="section-title mb-2">No videos available</h3>
           <p className="text-gray-500">
             You haven't uploaded any special videos yet.
           </p>
           <button
             onClick={() => navigate("/special-video-upload")}
-            className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="btn btn-primary mt-4"
           >
             Upload Your First Video
           </button>
@@ -562,7 +562,7 @@ const SpecialVideos = () => {
                 key={videoId}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 border border-gray-200"
+                className="modal-panel overflow-hidden hover:shadow-xl transition-all duration-300"
               >
                 {/* Video Container */}
                 <div className="relative bg-gradient-to-br from-gray-900 to-gray-800 aspect-video">
@@ -576,7 +576,7 @@ const SpecialVideos = () => {
 
                   {!isActive && !error && (
                     <div
-                      className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer bg-gradient-to-br from-blue-900/80 to-purple-900/80 hover:from-blue-900/90 hover:to-purple-900/90 transition-all"
+                      className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer bg-gradient-to-br from-blue-900/80 to-blue-900/80 hover:from-blue-900/90 hover:to-blue-900/90 transition-all"
                       onClick={() => handlePlayVideo(videoId)}
                     >
                       <div className="bg-white/20 hover:bg-white/30 rounded-full p-4 transition-all transform hover:scale-110">
@@ -653,7 +653,7 @@ const SpecialVideos = () => {
                 {/* Video Info */}
                 <div className="p-2">
                   <h3
-                    className="font-semibold text-gray-800 mb-1 line-clamp-1"
+                    className="section-title mb-1 line-clamp-1"
                     title={video.video_name}
                   >
                     {video.video_name}

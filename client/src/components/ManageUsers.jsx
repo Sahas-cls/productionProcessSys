@@ -216,14 +216,14 @@ const ManageUsers = ({ userRole }) => {
     const roleLower = role?.toLowerCase();
     if (roleLower === "admin") {
       return (
-        <span className="px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800 text-center">
+        <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 text-center">
           Admin
         </span>
       );
     }
     if (roleLower === "superadmin") {
       return (
-        <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 text-center">
+        <span className="px-2 py-1 rounded-full text-xs font-medium bg-violet-100 text-violet-800 text-center">
           Super Admin
         </span>
       );
@@ -296,9 +296,9 @@ const ManageUsers = ({ userRole }) => {
     };
 
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-        <div className="bg-white rounded-lg shadow-lg w-[90%] max-w-md p-6">
-          <h2 className="text-lg font-semibold mb-4">Reset Password</h2>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 overlay">
+        <div className="card w-[90%] max-w-md p-6">
+          <h2 className="section-title mb-4">Reset Password</h2>
 
           <p className="text-sm text-gray-600 mb-6">
             Enter new password for{" "}
@@ -310,7 +310,7 @@ const ManageUsers = ({ userRole }) => {
               placeholder="Enter new password (min. 5 characters)"
               value={password}
               onChange={handlePasswordChange}
-              className="px-3 py-2 w-full border rounded-md outline-blue-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="form-input outline-blue-400"
             />
           </div>
           {localMessage.message && (
@@ -337,14 +337,14 @@ const ManageUsers = ({ userRole }) => {
                 setLocalMessage({ status: null, message: null });
                 handleRPWOnClose();
               }}
-              className="px-4 py-2 rounded border border-gray-300 hover:bg-gray-100 transition-colors"
+              className="btn btn-secondary"
             >
               Cancel
             </button>
 
             <button
               onClick={handleSubmit}
-              className="px-4 py-2 rounded bg-red-600 text-white hover:bg-red-700 transition-colors"
+              className="btn btn-primary"
             >
               Reset Password
             </button>
@@ -356,9 +356,9 @@ const ManageUsers = ({ userRole }) => {
 
   // Block Modal Component
   const BlockModal = ({ onClose }) => (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white rounded-lg shadow-lg w-[90%] max-w-md p-6">
-        <h2 className="text-lg font-semibold mb-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 overlay">
+      <div className="card w-[90%] max-w-md p-6">
+        <h2 className="section-title mb-4">
           {selectedUser?.status === "Active" ? "Block User" : "Unblock User"}
         </h2>
 
@@ -389,7 +389,7 @@ const ManageUsers = ({ userRole }) => {
         <div className="flex justify-end gap-3">
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded border border-gray-300 hover:bg-gray-100 transition-colors"
+            className="btn btn-secondary"
           >
             Cancel
           </button>
@@ -410,9 +410,9 @@ const ManageUsers = ({ userRole }) => {
 
   // Role Modal Component
   const RoleModal = ({ onClose }) => (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white rounded-lg shadow-lg w-[90%] max-w-md p-6">
-        <h2 className="text-lg font-semibold mb-4">Change User Role</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 overlay">
+      <div className="card w-[90%] max-w-md p-6">
+        <h2 className="section-title mb-4">Change User Role</h2>
 
         <p className="text-sm text-gray-600 mb-4">
           Select new role for{" "}
@@ -462,7 +462,7 @@ const ManageUsers = ({ userRole }) => {
         <div className="flex justify-end gap-3">
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded border border-gray-300 hover:bg-gray-100 transition-colors"
+            className="btn btn-secondary"
           >
             Cancel
           </button>
@@ -473,13 +473,13 @@ const ManageUsers = ({ userRole }) => {
 
   // Delete Modal Component
   const DeleteModal = ({ onClose }) => (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white rounded-lg shadow-lg w-[90%] max-w-md p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 overlay">
+      <div className="card w-[90%] max-w-md p-6">
         <div className="text-red-600 mb-4 flex justify-center">
           <MdDeleteForever className="text-5xl" />
         </div>
 
-        <h2 className="text-lg font-semibold mb-2 text-center">Delete User</h2>
+        <h2 className="section-title mb-2 text-center">Delete User</h2>
 
         <p className="text-sm text-gray-600 mb-6 text-center">
           Are you sure you want to permanently delete{" "}
@@ -509,13 +509,13 @@ const ManageUsers = ({ userRole }) => {
         <div className="flex justify-end gap-3">
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded border border-gray-300 hover:bg-gray-100 transition-colors"
+            className="btn btn-secondary"
           >
             Cancel
           </button>
           <button
             onClick={confirmDeleteUser}
-            className="px-4 py-2 rounded bg-red-600 text-white hover:bg-red-700 transition-colors"
+            className="btn btn-danger"
           >
             Delete User
           </button>
@@ -525,7 +525,7 @@ const ManageUsers = ({ userRole }) => {
   );
 
   return (
-    <div className="w-full p-4 md:p-6 relative">
+    <div className="px-4 py-6 md:px-8">
       {/* Modals */}
       {showResetPW && <ResetPassword handleRPWOnClose={handleRPWOnClose} />}
       {showBlockModal && (
@@ -557,9 +557,7 @@ const ManageUsers = ({ userRole }) => {
       <div className="mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
-            <FaUsersCog className="text-3xl text-blue-600" />
             <div>
-              <h1 className="text-2xl font-bold text-gray-800">Manage Users</h1>
               <p className="text-gray-600 text-sm">
                 Total Users:{" "}
                 <span className="font-semibold">{usersList?.length || 0}</span>
@@ -582,7 +580,7 @@ const ManageUsers = ({ userRole }) => {
             <input
               type="text"
               placeholder="Search users by name, email, department..."
-              className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent w-full sm:w-80"
+              className="form-input pl-10 pr-4 sm:w-80"
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
@@ -593,10 +591,10 @@ const ManageUsers = ({ userRole }) => {
         </div>
 
         {/* Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-4 p-4 bg-transparent rounded-lg">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <button
             onClick={refreshUsers}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+            className="btn btn-secondary"
           >
             Refresh Users
           </button>
@@ -604,24 +602,24 @@ const ManageUsers = ({ userRole }) => {
       </div>
 
       {/* Users Table */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+      <div className="card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
+            <thead className="table-head">
               <tr>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                <th className="px-6 py-4 text-left">
                   User
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                <th className="px-6 py-4 text-left">
                   Role
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                <th className="px-6 py-4 text-left">
                   Department
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                <th className="px-6 py-4 text-left">
                   Status
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                <th className="px-6 py-4 text-left">
                   Actions
                 </th>
               </tr>
@@ -676,7 +674,7 @@ const ManageUsers = ({ userRole }) => {
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
                         <button
-                          className="p-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
+                          className="icon-btn"
                           title="Reset Password"
                           onClick={() => handleResetPassword(user)}
                         >
@@ -685,8 +683,8 @@ const ManageUsers = ({ userRole }) => {
                         <button
                           className={`p-2 rounded-lg transition-colors ${
                             user?.status === "Active"
-                              ? "text-red-600 hover:text-red-800 hover:bg-red-50"
-                              : "text-green-600 hover:text-green-800 hover:bg-green-50"
+                              ? "text-gray-400 hover:text-red-600 hover:bg-red-50"
+                              : "text-gray-400 hover:text-green-700 hover:bg-green-50"
                           }`}
                           title={
                             user?.status === "Active"
@@ -698,14 +696,14 @@ const ManageUsers = ({ userRole }) => {
                           <ImBlocked size={25} />
                         </button>
                         <button
-                          className="p-2 text-yellow-600 hover:text-yellow-800 hover:bg-yellow-50 rounded-lg transition-colors"
+                          className="icon-btn"
                           title="Change Role"
                           onClick={() => handleChangeRole(user)}
                         >
                           <AiOutlineUserSwitch size={25} />
                         </button>
                         <button
-                          className="p-2 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition-colors"
+                          className="icon-btn icon-btn-danger"
                           title="Delete User"
                           onClick={() => handleDeleteUser(user)}
                         >

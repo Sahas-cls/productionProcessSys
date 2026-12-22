@@ -52,6 +52,8 @@ import AttachmentMediaPage from "./pages/AttachmentMediaPage";
 import JigOperationsMediaPage from "./pages/JigOperationsMediaPage";
 import LayoutPage from "./pages/LayoutPage";
 import { LayoutAttachmentPage } from "./pages/LayoutAttachmentPage";
+import AppLayout from "./components/AppLayout";
+import PageLoader from "./components/PageLoader";
 
 const App = () => {
   const { user, loading } = useAuth(); // ✅ use inside component
@@ -59,155 +61,160 @@ const App = () => {
   // alert(user?.userRole);
 
   if (loading) {
-    return <div>Loading...</div>; // simple loading UI
+    return <PageLoader />;
   }
 
   return (
     <UserProvider>
       <BrowserRouter>
         <Routes>
+          {/* Full-screen pages */}
           <Route path="/" element={<Login />} />
-          {/* <Route path="/admin-panel" element={<AdminPanel />} /> */}
-          <Route path="/factory" element={<FactoryPage />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/customer" element={<CustomerPage />} />
-          <Route path="/season" element={<SeasonPage />} />
-          <Route path="/style" element={<StylePage />} />
-          <Route path="/machine" element={<MachinePage />} />
-          <Route path="/needleThreats" element={<NeedleThreatsPage />} />
           <Route path="/open-camera" element={<CameraOrBrowse />} />
           <Route path="/user/registration" element={<Register />} />
           <Route path="/test" element={<TestUpload />} />
-
-          <Route
-            path="/operation-bulletin/add"
-            element={<AddOperationBulletingPage />}
-          />
-          <Route
-            path="/operation-bulletin/list"
-            element={<ViewOperationBulletingPage />}
-          />
-          <Route path="/Layout" element={<LayoutPage />} />
-
-          {/* layout attachments */}
-          <Route path="/layout/:styleId" element={<LayoutAttachmentPage />} />
-
-          <Route
-            path="/operation-bulletin/operation-details"
-            element={<ViewOperation />}
-          />
-          <Route
-            path="/operation-bulletin/helper-operation-details"
-            element={<ViewHelperOperation />}
-          />
-          <Route path="/view-machine" element={<ViewMachinePage />} />
-
-          <Route path="/technical-data" element={<AddTechnicalDataPage />} />
-
-          {/* edit main operation */}
-          <Route path="/operations/edit/:id" element={<EditMainOperation />} />
-
-          {/* edit sub operation */}
-          <Route
-            path="/operations/edit-sub-operation"
-            element={<EditSubOperationPage />}
-          />
-
-          {/* to create new layout */}
-          <Route
-            path="/layout/create-new-layout/:styleId?"
-            element={<AddLayoutPage userRole={user?.userRole} />}
-          />
-
-          {/* to display all layouts */}
-          <Route path="/bulletin/list-view" element={<ViewLayoutPage />} />
-
-          {/* to display workstations */}
-          <Route
-            path="/workstation/list-view/:layoutId/:styleId/:styleNo"
-            element={<ViewWorkstationPage userRole={user?.userRole} />}
-          />
-          <Route
-            path="/bulletin/:styleId"
-            element={<ViewWorkstationPage userRole={user?.userRole} />}
-          />
-
-          {/* helper workstation list */}
-          <Route
-            path="/helper-workstation/:styId/:layoutId"
-            element={<HelperWorkstationPage />}
-          />
-
-          {/* to edit workstation */}
-          <Route path="/workstation/edit" element={<EditWorkstation />} />
-
-          {/* to upload medias */}
-          <Route path="/sub-Operation/add-media" element={<AddMediaPage />} />
-
-          {/* for display reports */}
-          <Route path="/reports" element={<Reports />} />
-
-          {/* for manage users */}
-          <Route path="/manage-users" element={<ManageUsersPage />} />
-
-          {/* to watch videos on component */}
-          <Route path="/sub-operation/allMedia" element={<WatchVideos />} />
-          <Route path="/sub-operation/videos" element={<VideoGallery />} />
-          <Route path="/sub-operation/images" element={<ImageGallery />} />
-          <Route path="/style/tech-packs" element={<TechPackGallery />} />
-
-          {/* to upload special videos */}
           <Route
             path="/special-videos/upload-new-video"
             element={<SpecialVideoUpload />}
           />
-          {/* to watch uploaded special videos */}
-          <Route path="/special/uploaded-videos" element={<SpecialVideos />} />
 
-          {/* NOTE  INNOVATION SEC NAV */}
-          {/* attachments */}
-          <Route path="/innovations/attachments" element={<AttachmentPage />} />
-          <Route
-            path="/innovations/attachments/:folderId"
-            element={<AttachmentMediaPage />}
-          />
+          {/* Pages with the sidebar and header */}
+          <Route element={<AppLayout />}>
+            {/* <Route path="/admin-panel" element={<AdminPanel />} /> */}
+            <Route path="/factory" element={<FactoryPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/customer" element={<CustomerPage />} />
+            <Route path="/season" element={<SeasonPage />} />
+            <Route path="/style" element={<StylePage />} />
+            <Route path="/machine" element={<MachinePage />} />
+            <Route path="/needleThreats" element={<NeedleThreatsPage />} />
 
-          {/* Git operations */}
-          {/* <Route
-            path="/innovations/jig-operations"
-            element={<JigOperationsPage />}
-          />
+            <Route
+              path="/operation-bulletin/add"
+              element={<AddOperationBulletingPage />}
+            />
+            <Route
+              path="/operation-bulletin/list"
+              element={<ViewOperationBulletingPage />}
+            />
+            <Route path="/Layout" element={<LayoutPage />} />
 
-          <Route
-            path="/innovations/jig-operations/:opId"
-            element={<JigOperationsMediaPage />}
-          /> */}
+            {/* layout attachments */}
+            <Route path="/layout/:styleId" element={<LayoutAttachmentPage />} />
 
-          <Route
-            path="/innovations/jig-operations"
-            element={<JigOperationsPage />}
-          />
-          <Route
-            path="/innovations/jig-operations/:folderId"
-            element={<JigOperationsMediaPage />}
-          />
+            <Route
+              path="/operation-bulletin/operation-details"
+              element={<ViewOperation />}
+            />
+            <Route
+              path="/operation-bulletin/helper-operation-details"
+              element={<ViewHelperOperation />}
+            />
+            <Route path="/view-machine" element={<ViewMachinePage />} />
 
-          <Route
-            path="/sub-operation/tech_packs"
-            element={<TechPackGallery />}
-          />
-          {/* to watch helper operation videos and images */}
-          <Route
-            path="/helper/videos/:hOpId"
-            element={<HelperVideoGallery />}
-          />
-          <Route
-            path="/helper/images/:hOpId"
-            element={<HelperImageGallery />}
-          />
-          <Route path="/style/documents" element={<DocumentGallery />} />
+            <Route path="/technical-data" element={<AddTechnicalDataPage />} />
 
-          <Route path="/user/notifications" element={<NotificationPage />} />
+            {/* edit main operation */}
+            <Route path="/operations/edit/:id" element={<EditMainOperation />} />
+
+            {/* edit sub operation */}
+            <Route
+              path="/operations/edit-sub-operation"
+              element={<EditSubOperationPage />}
+            />
+
+            {/* to create new layout */}
+            <Route
+              path="/layout/create-new-layout/:styleId?"
+              element={<AddLayoutPage userRole={user?.userRole} />}
+            />
+
+            {/* to display all layouts */}
+            <Route path="/bulletin/list-view" element={<ViewLayoutPage />} />
+
+            {/* to display workstations */}
+            <Route
+              path="/workstation/list-view/:layoutId/:styleId/:styleNo"
+              element={<ViewWorkstationPage userRole={user?.userRole} />}
+            />
+            <Route
+              path="/bulletin/:styleId"
+              element={<ViewWorkstationPage userRole={user?.userRole} />}
+            />
+
+            {/* helper workstation list */}
+            <Route
+              path="/helper-workstation/:styId/:layoutId"
+              element={<HelperWorkstationPage />}
+            />
+
+            {/* to edit workstation */}
+            <Route path="/workstation/edit" element={<EditWorkstation />} />
+
+            {/* to upload medias */}
+            <Route path="/sub-Operation/add-media" element={<AddMediaPage />} />
+
+            {/* for display reports */}
+            <Route path="/reports" element={<Reports />} />
+
+            {/* for manage users */}
+            <Route path="/manage-users" element={<ManageUsersPage />} />
+
+            {/* to watch videos on component */}
+            <Route path="/sub-operation/allMedia" element={<WatchVideos />} />
+            <Route path="/sub-operation/videos" element={<VideoGallery />} />
+            <Route path="/sub-operation/images" element={<ImageGallery />} />
+            <Route path="/style/tech-packs" element={<TechPackGallery />} />
+
+            {/* to upload special videos */}
+            {/* to watch uploaded special videos */}
+            <Route path="/special/uploaded-videos" element={<SpecialVideos />} />
+
+            {/* NOTE  INNOVATION SEC NAV */}
+            {/* attachments */}
+            <Route path="/innovations/attachments" element={<AttachmentPage />} />
+            <Route
+              path="/innovations/attachments/:folderId"
+              element={<AttachmentMediaPage />}
+            />
+
+            {/* Git operations */}
+            {/* <Route
+              path="/innovations/jig-operations"
+              element={<JigOperationsPage />}
+            />
+
+            <Route
+              path="/innovations/jig-operations/:opId"
+              element={<JigOperationsMediaPage />}
+            /> */}
+
+            <Route
+              path="/innovations/jig-operations"
+              element={<JigOperationsPage />}
+            />
+            <Route
+              path="/innovations/jig-operations/:folderId"
+              element={<JigOperationsMediaPage />}
+            />
+
+            <Route
+              path="/sub-operation/tech_packs"
+              element={<TechPackGallery />}
+            />
+            {/* to watch helper operation videos and images */}
+            <Route
+              path="/helper/videos/:hOpId"
+              element={<HelperVideoGallery />}
+            />
+            <Route
+              path="/helper/images/:hOpId"
+              element={<HelperImageGallery />}
+            />
+            <Route path="/style/documents" element={<DocumentGallery />} />
+
+            <Route path="/user/notifications" element={<NotificationPage />} />
+          </Route>
         </Routes>
       </BrowserRouter>
     </UserProvider>
