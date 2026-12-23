@@ -173,7 +173,7 @@ const Register = () => {
   } = useDepartments(formik.values.userFactory || 0);
 
   return (
-    <div className="relative min-h-screen bg-gray-50 flex items-center justify-center p-4">
+    <div className="relative min-h-screen flex items-center justify-center p-4">
       <motion.div
         className="card relative w-full max-w-2xl overflow-hidden"
         initial={{ opacity: 0, scale: 0.95 }}
@@ -608,7 +608,7 @@ const Register = () => {
               <motion.button
                 type="submit"
                 className="btn btn-primary w-full"
-                whileHover={{ scale: 1.02, backgroundColor: "#1d4ed8" }}
+                whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 transition={{ duration: 0.2 }}
               >

@@ -269,8 +269,8 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
       text: `Are you sure you want to delete workstation #${workstationNo}?`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#64748b",
+      confirmButtonColor: "#ca3f56",
+      cancelButtonColor: "#716c8e",
       confirmButtonText: "Yes, delete it!",
     });
 
@@ -310,8 +310,8 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
       text: "Are you sure you want to delete this sub operation?",
       icon: "question",
       showCancelButton: true,
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#64748b",
+      confirmButtonColor: "#ca3f56",
+      cancelButtonColor: "#716c8e",
       confirmButtonText: "Yes, delete it!",
     });
 
@@ -482,8 +482,8 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
       text: "This will update the sequence numbers for all helper workstations.",
       icon: "question",
       showCancelButton: true,
-      confirmButtonColor: "#2563eb",
-      cancelButtonColor: "#64748b",
+      confirmButtonColor: "#6354df",
+      cancelButtonColor: "#716c8e",
       confirmButtonText: "Yes, save it!",
       cancelButtonText: "Cancel",
     });
@@ -546,8 +546,8 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
       text: "This will discard all unsaved changes and restore the original order.",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#2563eb",
-      cancelButtonColor: "#64748b",
+      confirmButtonColor: "#6354df",
+      cancelButtonColor: "#716c8e",
       confirmButtonText: "Yes, reset!",
       cancelButtonText: "Cancel",
     });
@@ -879,7 +879,7 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
   if (isLoading) {
     return (
       <div className="flex justify-center items-center h-64">
-        <ClipLoader size={50} color="#2563EB" />
+        <ClipLoader size={50} color="#6354df" />
       </div>
     );
   }

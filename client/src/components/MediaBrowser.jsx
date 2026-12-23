@@ -221,7 +221,7 @@ const MediaBrowser = ({ kind }) => {
   return (
     <div
       {...getRootProps()}
-      className="relative min-h-[calc(100vh-4rem)] px-4 py-6 md:px-8"
+      className="relative min-h-[calc(100vh-72px)] px-4 py-6 md:px-8"
     >
       <input {...getInputProps()} />
       {isDragActive && (

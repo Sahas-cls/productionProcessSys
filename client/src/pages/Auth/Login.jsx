@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import concordLogo from "../../assets/Sidebar-a/concord_logo.png";
 import { motion, AnimatePresence } from "framer-motion";
 import { loginData } from "../../data/loginData.js";
+import GeoShapes from "../../components/GeoShapes";
 import LineArt from "../../components/LineArt";
 import { useFormik } from "formik";
 import * as yup from "yup";
@@ -181,8 +182,8 @@ const Login = () => {
             className="mb-8"
             variants={itemVariants}
           >
-            <img src={concordLogo} alt="" className="mb-8 h-10 w-10 rounded-lg bg-primary object-contain p-1.5" />
-            <h1 className="text-2xl font-semibold tracking-tight text-gray-900">
+            <img src={concordLogo} alt="" className="mb-8 h-10 w-10 rounded-xl bg-sidebar object-contain p-1.5" />
+            <h1 className="page-title">
               Log in to Operation Bulletin
             </h1>
             <p className="mt-2 text-gray-500"> Enter your user name and password to continue. </p>
@@ -334,9 +335,9 @@ const Login = () => {
 
               <motion.a
                 href="/user/registration"
-                style={{ color: "#2563eb" }}
+                style={{ color: "#6354df" }}
                 className="text-center mt-4 font-semibold tracking-wide"
-                whileHover={{ color: "#1e3a8a" }}
+                whileHover={{ color: "#43369f" }}
                 transition={{ duration: 0.5 }}
               >
                 Register from here
@@ -346,7 +347,8 @@ const Login = () => {
         </motion.section>
 
         {/* Image Carousel Section */}
-        <section className="relative hidden w-1/2 overflow-hidden bg-primary md:block">
+        <section className="relative isolate hidden w-1/2 overflow-hidden bg-sidebar md:block">
+          <GeoShapes />
           <LineArt className="absolute -right-[20%] top-[-15%] w-[110%] text-blue-300/50" />
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-primary via-primary/90 to-transparent p-10 pt-24 lg:p-14 lg:pt-32">
             <AnimatePresence mode="wait" initial={false}>
@@ -359,7 +361,7 @@ const Login = () => {
                 exit="exit"
                 transition={{ duration: 0.35 }}
               >
-                <p className="max-w-md text-xl font-medium leading-snug text-white lg:text-2xl">
+                <p className="max-w-md text-xl font-display font-medium leading-snug text-white lg:text-2xl">
                   {loginData[currentSlide].body}
                 </p>
               </motion.div>

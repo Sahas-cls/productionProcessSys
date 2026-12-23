@@ -131,7 +131,7 @@ const AddLineLayout = () => {
           icon: "success",
           timer: 3000,
           showConfirmButton: false,
-          background: "#f0f9ff",
+          background: "#f4f1ff",
           timerProgressBar: true,
         });
         setIsEditing(false);
@@ -154,8 +154,8 @@ const AddLineLayout = () => {
       text: "This action cannot be undone",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#64748b",
+      confirmButtonColor: "#ca3f56",
+      cancelButtonColor: "#716c8e",
       confirmButtonText: "Yes, delete it!",
       cancelButtonText: "Cancel",
     });
@@ -173,7 +173,7 @@ const AddLineLayout = () => {
             icon: "success",
             timer: 3000,
             showConfirmButton: false,
-            background: "#f0f9ff",
+            background: "#f4f1ff",
           });
 
           setWorkstations(
@@ -290,7 +290,7 @@ const AddLineLayout = () => {
           icon: "success",
           timer: 3000,
           showConfirmButton: false,
-          background: "#f0f9ff",
+          background: "#f4f1ff",
           timerProgressBar: true,
         });
       }
@@ -389,7 +389,7 @@ const AddLineLayout = () => {
                     icon: "success",
                     timer: 3000,
                     showConfirmButton: false,
-                    background: "#f0f9ff",
+                    background: "#f4f1ff",
                     timerProgressBar: true,
                   });
                   setWorkstations(response.data.data.workStations);

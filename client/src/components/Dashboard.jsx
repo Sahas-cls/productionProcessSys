@@ -46,15 +46,15 @@ const StatCard = ({ title, value, icon: Icon, onClick }) => (
   <button
     type="button"
     onClick={onClick}
-    className="card group flex items-center justify-between p-5 text-left transition duration-150 hover:border-gray-300 hover:shadow-raised"
+    className="card group flex items-center justify-between p-5 text-left transition duration-150 hover:border-blue-300 hover:shadow-raised"
   >
     <span>
       <span className="block text-[13px] font-medium text-gray-500">{title}</span>
-      <span className="mt-1.5 block text-2xl font-semibold tabular-nums tracking-tight text-gray-900">
+      <span className="stat-value mt-1.5 block">
         <CountUp start={0} end={value ?? 0} duration={0.8} separator="," />
       </span>
     </span>
-    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-tint text-blue-600">
       <Icon size={20} />
     </span>
   </button>
@@ -133,8 +133,18 @@ const Dashboard = () => {
   });
 
   // Fixed order, checked for colour-blind separation
-  const CHART_COLORS = ["#2563eb", "#ea580c", "#7c3aed", "#0d9488"];
-  const AXIS_TICK = { fontSize: 12, fill: "#4b5563" };
+  const CHART_COLORS = [
+    "#6354df",
+    "#c97f16",
+    "#b05fd0",
+    "#0f9d8a",
+    "#8a4fc4",
+    "#d1495f",
+    "#3f8fd6",
+    "#b5651d",
+  ];
+  const OTHER_COLOR = "#a39dbd";
+  const AXIS_TICK = { fontSize: 12, fill: "#575274" };
 
   // Fetch all styles on component mount
   const getStyles = async () => {
@@ -663,14 +673,14 @@ const Dashboard = () => {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={seasonData.barChartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#ece8f6" />
                   <XAxis dataKey="name" tick={AXIS_TICK} />
                   <YAxis tick={AXIS_TICK} allowDecimals={false} width={32} />
                   <Tooltip content={<SeasonTooltip />} />
                   <Bar
                     dataKey="styles"
                     name="Styles Count"
-                    fill="#2563eb"
+                    fill="#6354df"
                     maxBarSize={24}
                     radius={[4, 4, 0, 0]}
                     animationDuration={1500}
@@ -704,7 +714,7 @@ const Dashboard = () => {
                   data={customerDistribution.data.slice(0, 8)}
                   layout="vertical"
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#ece8f6" />
                   <XAxis type="number" tick={AXIS_TICK} allowDecimals={false} />
                   <YAxis
                     type="category"
@@ -716,7 +726,7 @@ const Dashboard = () => {
                   <Bar
                     dataKey="total_styles"
                     name="Styles"
-                    fill="#2563eb"
+                    fill="#6354df"
                     maxBarSize={20}
                     radius={[0, 4, 4, 0]}
                   />
@@ -843,13 +853,13 @@ const Dashboard = () => {
           <div className="grid grid-cols-2 gap-4">
             <div className="rounded-lg border border-gray-200 p-4">
               <p className="text-sm text-gray-600 mb-1">Main Operations</p>
-              <p className="text-2xl font-semibold tabular-nums text-gray-900">
+              <p className="stat-value">
                 {subCounts.features}
               </p>
             </div>
             <div className="rounded-lg border border-gray-200 p-4">
               <p className="text-sm text-gray-600 mb-1">Sub Operations</p>
-              <p className="text-2xl font-semibold tabular-nums text-gray-900">
+              <p className="stat-value">
                 {subCounts.operations}
               </p>
             </div>
@@ -920,7 +930,11 @@ const Dashboard = () => {
                             (entry, index) => (
                               <Cell
                                 key={`cell-${index}`}
-                                fill={entry.color}
+                                fill={
+                                  entry.isOther
+                                    ? OTHER_COLOR
+                                    : CHART_COLORS[index % CHART_COLORS.length]
+                                }
                                 stroke="#fff"
                                 strokeWidth={2}
                               />
@@ -931,7 +945,7 @@ const Dashboard = () => {
                           formatter={(value, name) => [value, name]}
                           contentStyle={{
                             backgroundColor: "white",
-                            border: "1px solid #e5e7eb",
+                            border: "1px solid #e6e1f2",
                             borderRadius: "8px",
                           }}
                         />

@@ -356,8 +356,8 @@ const AddSeason = ({ userRole }) => {
         text: "You won't be able to revert this!",
         icon: "warning",
         showCancelButton: true,
-        confirmButtonColor: "#2563eb",
-        cancelButtonColor: "#64748b",
+        confirmButtonColor: "#6354df",
+        cancelButtonColor: "#716c8e",
         confirmButtonText: "Yes, delete it!",
       });
 

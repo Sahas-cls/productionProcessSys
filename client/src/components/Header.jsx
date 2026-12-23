@@ -71,7 +71,7 @@ const Header = ({
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-gray-200 bg-white/95 px-4 backdrop-blur md:px-8">
+    <header className="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-4 border-b border-gray-200 bg-white/85 px-4 backdrop-blur-lg md:px-8">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
@@ -102,7 +102,7 @@ const Header = ({
                     aria-current={isLast ? "page" : undefined}
                     className={
                       isLast
-                        ? "truncate font-medium text-gray-900"
+                        ? "truncate font-bold text-gray-900"
                         : `shrink-0 ${isHidden ? "hidden sm:block" : ""}`
                     }
                   >
@@ -158,7 +158,7 @@ const Header = ({
             className="flex items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-gray-100"
             onClick={() => setShowOptions(!showOptions)}
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold uppercase text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-blue-200 bg-gradient-to-br from-blue-100 to-[#f3dfff] text-xs font-extrabold uppercase text-blue-700">
               {firstName[0]}
             </span>
             <span className="hidden text-left leading-tight sm:block">

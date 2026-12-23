@@ -11,6 +11,10 @@ input:-webkit-autofill {
 @layer base {
   body {
     @apply bg-gray-50 font-sans text-gray-900 antialiased;
+    background-image:
+      radial-gradient(ellipse at 95% -8%, #e9e0ff 0, transparent 30%),
+      radial-gradient(ellipse at 30% 100%, #f0eaff 0, transparent 25%);
+    background-attachment: fixed;
   }
 
   button:not(:disabled),
@@ -19,7 +23,7 @@ input:-webkit-autofill {
   }
 
   :focus-visible {
-    @apply outline-none ring-2 ring-blue-500 ring-offset-2;
+    @apply outline-none ring-2 ring-blue-400 ring-offset-2;
   }
 }
 
@@ -29,32 +33,32 @@ input:-webkit-autofill {
      success for exports and downloads (neutral, so it does not compete
      with the primary action), danger for destructive actions. */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium
-      transition duration-150 active:scale-[0.98]
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold
+      transition duration-150 hover:-translate-y-0.5 active:translate-y-0
       disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-sm {
     @apply px-3 py-1.5 text-[13px];
   }
   .btn-primary {
-    @apply bg-blue-600 text-white shadow-sm hover:bg-blue-700;
+    @apply bg-blue-600 bg-brand text-white shadow-brand hover:brightness-95;
   }
   .btn-success {
-    @apply border border-gray-300 bg-white text-gray-700 shadow-sm hover:border-gray-400 hover:bg-gray-50;
+    @apply border border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:shadow-md hover:shadow-blue-900/10;
   }
   .btn-danger {
     @apply bg-red-600 text-white shadow-sm hover:bg-red-700;
   }
   .btn-secondary {
-    @apply border border-gray-300 bg-white text-gray-700 shadow-sm hover:border-gray-400 hover:bg-gray-50;
+    @apply border border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:shadow-md hover:shadow-blue-900/10;
   }
 
   /* Form controls */
   .form-input,
   .form-input-base {
-    @apply w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm
-      transition placeholder:text-gray-500 hover:border-gray-400
-      focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/15
+    @apply w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900
+      transition placeholder:text-gray-500 hover:border-blue-300
+      focus:border-blue-400 focus:outline-none focus:ring-[3px] focus:ring-blue-400/20
       disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500;
   }
   .form-input-sm {
@@ -63,10 +67,10 @@ input:-webkit-autofill {
 
   /* Surfaces */
   .card {
-    @apply rounded-xl border border-gray-200 bg-white shadow-card;
+    @apply rounded-2xl border border-gray-200 bg-white shadow-card;
   }
   .modal-panel {
-    @apply rounded-xl bg-white shadow-2xl;
+    @apply rounded-2xl border border-blue-200 bg-white shadow-2xl shadow-blue-950/30;
   }
   .overlay {
     @apply animate-fade-in backdrop-blur-sm;
@@ -77,22 +81,28 @@ input:-webkit-autofill {
 
   /* Headings */
   .page-title {
-    @apply text-xl font-semibold tracking-tight text-gray-900 md:text-2xl;
+    @apply font-display text-2xl font-bold tracking-tight text-gray-900 md:text-[28px] md:leading-9;
+  }
+  .eyebrow {
+    @apply text-[11px] font-extrabold uppercase tracking-[0.16em] text-blue-600;
+  }
+  .stat-value {
+    @apply font-display text-3xl font-bold tracking-tight text-gray-900;
   }
   .section-title {
-    @apply text-base font-semibold text-gray-900;
+    @apply text-base font-bold text-gray-900;
   }
 
   /* Tables */
   .table-head {
-    @apply z-[1] bg-blue-50 text-xs text-blue-900;
+    @apply z-[1] bg-[#faf8ff] text-[11px] text-gray-500;
   }
   .table-head th {
-    @apply font-medium normal-case tracking-normal;
+    @apply font-bold uppercase tracking-wide;
   }
 
   .card tbody tr {
-    @apply transition-colors duration-150 hover:bg-gray-50;
+    @apply transition-colors duration-150 hover:bg-[#f9f6ff];
   }
   .icon-btn {
     @apply rounded-md p-1.5 text-gray-500 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-900;
@@ -114,13 +124,16 @@ input:-webkit-autofill {
   :is(.card, .modal-panel) .section-title {
     @apply text-[15px];
   }
-  :is(.card, .modal-panel) :is(.btn-sm, .table-head) {
+  :is(.card, .modal-panel) .btn-sm {
     @apply text-xs;
+  }
+  :is(.card, .modal-panel) .table-head {
+    @apply text-[11px];
   }
 
   /* Small labels */
   .badge {
-    @apply inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700;
+    @apply inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700;
   }
 
   /* Dropdown menus */
@@ -149,14 +162,102 @@ input:-webkit-autofill {
 
   /* Tab switcher */
   .tabs {
-    @apply inline-flex gap-1 rounded-lg bg-gray-200/70 p-1;
+    @apply inline-flex gap-1 rounded-xl bg-[#efebfa] p-1;
   }
   .tab {
-    @apply relative rounded-md px-3 py-1.5 text-[13px] font-medium text-gray-600 transition-colors hover:text-gray-900;
+    @apply relative rounded-md px-3 py-1.5 text-[13px] font-bold text-gray-500 transition-colors hover:text-blue-600;
   }
   .tab-active {
-    @apply text-gray-900;
+    @apply text-blue-700;
   }
+}
+
+/* Outlined shapes behind the sidebar and login panel */
+@keyframes shape-float {
+  from {
+    transform: rotate(25deg) translateY(0);
+  }
+  to {
+    transform: rotate(55deg) translateY(-30px);
+  }
+}
+@keyframes orb-float {
+  to {
+    transform: translateY(-25px);
+  }
+}
+@keyframes diamond-turn {
+  from {
+    transform: rotate(45deg);
+  }
+  to {
+    transform: rotate(405deg);
+  }
+}
+.geo-shapes {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.geo-shapes i {
+  position: absolute;
+  display: block;
+}
+.geo-square {
+  top: 105px;
+  right: -173px;
+  width: 260px;
+  height: 260px;
+  border: 1px solid #b5a0ff47;
+  border-radius: 44px;
+  animation: shape-float 15s ease-in-out infinite alternate;
+}
+.geo-orb {
+  bottom: 95px;
+  left: -143px;
+  width: 205px;
+  height: 205px;
+  border: 1px solid #a898e74f;
+  border-radius: 50%;
+  box-shadow: 0 0 0 26px #9e89e614, 0 0 0 58px #9e89e60c;
+  animation: orb-float 13s ease-in-out infinite alternate;
+}
+.geo-diamond {
+  top: 58px;
+  right: -27px;
+  width: 65px;
+  height: 65px;
+  border: 2px solid #b8a3ff66;
+  animation: diamond-turn 25s linear infinite;
+}
+.geo-tile {
+  top: 46%;
+  left: -54px;
+  width: 95px;
+  height: 95px;
+  border: 1px solid #bdadff50;
+  border-radius: 28%;
+  transform: rotate(32deg);
+}
+.geo-dots {
+  right: 24px;
+  bottom: 90px;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: #b7a0ff90;
+  box-shadow: -28px 32px 0 #ffffff33, 32px -30px 0 #9580fd70;
+  transform: rotate(45deg);
+}
+.geo-ring {
+  right: -65px;
+  bottom: -40px;
+  width: 115px;
+  height: 115px;
+  border: 1px dashed #d7c5ff70;
+  border-radius: 50%;
 }
 
 /* Decorative line art */
@@ -184,18 +285,18 @@ input:-webkit-autofill {
   padding: 0 1.5rem;
   font-size: 1.0625rem;
   font-weight: 600;
-  color: #111827;
+  color: #262344;
 }
 .swal2-popup.swal2-modal .swal2-html-container {
   margin: 0;
   padding: 0.5rem 1.5rem 0;
   font-size: 0.875rem;
-  color: #4b5563;
+  color: #575274;
 }
 .swal2-popup.swal2-modal .swal2-input-label {
   margin-top: 1rem;
   font-size: 0.8125rem;
-  color: #374151;
+  color: #423c61;
 }
 .swal2-popup.swal2-modal .swal2-input {
   height: 2.5rem;
@@ -215,20 +316,20 @@ input:-webkit-autofill {
   font-weight: 500;
 }
 .swal2-popup .swal2-styled.swal2-confirm {
-  --swal2-confirm-button-background-color: #2563eb;
+  --swal2-confirm-button-background-color: #6354df;
 }
 .swal2-popup .swal2-styled.swal2-confirm.swal-danger {
-  background-color: #dc2626 !important;
+  background-color: #ca3f56 !important;
 }
 .swal2-popup .swal2-styled.swal2-cancel {
-  border: 1px solid #d1d5db;
+  border: 1px solid #d3cce6;
   background-color: #fff !important;
-  color: #374151 !important;
+  color: #423c61 !important;
 }
 .swal2-popup.swal2-toast {
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e6e1f2;
   border-radius: 0.75rem;
-  box-shadow: 0 8px 24px -6px rgb(16 24 40 / 0.18);
+  box-shadow: 0 8px 24px -6px rgb(61 41 108 / 0.2);
   font-family: inherit;
 }
 .swal2-popup.swal2-toast .swal2-icon {
@@ -237,11 +338,11 @@ input:-webkit-autofill {
 .swal2-popup.swal2-toast .swal2-title {
   font-size: 0.875rem;
   font-weight: 600;
-  color: #111827;
+  color: #262344;
 }
 .swal2-popup.swal2-toast .swal2-html-container {
   font-size: 0.8125rem;
-  color: #4b5563;
+  color: #575274;
 }
 
 @media (prefers-reduced-motion: reduce) {

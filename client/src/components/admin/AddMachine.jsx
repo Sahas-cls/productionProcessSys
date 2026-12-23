@@ -314,10 +314,10 @@ const AddMachine = ({ onViewMachine, userRole }) => {
       showCancelButton: true,
       confirmButtonText: "Yes, delete it",
       cancelButtonText: "Cancel",
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#64748b",
+      confirmButtonColor: "#ca3f56",
+      cancelButtonColor: "#716c8e",
       reverseButtons: true,
-      background: "#f5f8fa",
+      background: "#f7f6fc",
       showClass: {
         popup: "animate__animated animate__fadeInDown",
       },
@@ -361,9 +361,9 @@ const AddMachine = ({ onViewMachine, userRole }) => {
       text: message,
       icon: "success",
       confirmButtonText: "OK",
-      confirmButtonColor: "#2563eb",
-      background: "#f5f8fa",
-      iconColor: "#28a745",
+      confirmButtonColor: "#6354df",
+      background: "#f7f6fc",
+      iconColor: "#0f7f6d",
       showClass: {
         popup: "animate__animated animate__fadeInDown",
       },
@@ -378,7 +378,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
       title: "Error!",
       text: message,
       icon: "error",
-      confirmButtonColor: "#2563eb",
+      confirmButtonColor: "#6354df",
     });
   };
 

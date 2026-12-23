@@ -116,7 +116,7 @@ export const OperationCard = ({ workstation, rows, canReorder }) => {
       className="card"
     >
       {/* Stays visible while scrolling through a long operation */}
-      <header className="sticky top-16 z-[2] flex items-center gap-2 rounded-t-xl border-b border-gray-200 bg-white px-3 py-3">
+      <header className="sticky top-[72px] z-[2] flex items-center gap-2 rounded-t-xl border-b border-gray-200 bg-white px-3 py-3">
         {canReorder && (
           <button
             type="button"

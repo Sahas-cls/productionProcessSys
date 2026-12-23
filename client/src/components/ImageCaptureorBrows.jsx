@@ -757,7 +757,7 @@ const ImageCaptureorBrows = ({
         <div className="relative w-full" style={{ paddingTop: "75%" }}>
           {status === "loading" && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/80">
-              <ClipLoader size={40} color="#3B82F6" />
+              <ClipLoader size={40} color="#7a68ea" />
               <p className="mt-2 text-sm text-gray-300">Loading camera...</p>
             </div>
           )}

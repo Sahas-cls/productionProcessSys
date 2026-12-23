@@ -3,28 +3,28 @@ import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { LuChevronDown, LuX } from "react-icons/lu";
 import concordLogo from "../assets/Sidebar-a/concord_logo.png";
-import { adminSidebarData } from "../data/sidebarData";
+import { adminSidebarData, SECTION_LABELS } from "../data/sidebarData";
 import { getRouteMeta } from "../data/routeMeta";
+import GeoShapes from "./GeoShapes";
 
 const itemClass = (active) =>
-  `relative flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium transition-colors duration-150 focus-visible:ring-offset-0 ${
-    active ? "text-blue-700" : "text-blue-100 hover:bg-white/10 hover:text-white"
+  `relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition duration-200 focus-visible:ring-offset-0 ${
+    active ? "text-white" : "text-[#c4bce9] hover:translate-x-[3px] hover:bg-white/10 hover:text-white"
   }`;
-
-// Label shown above the item with this id
-const SECTION_LABELS = { 1: "Master data", 7: "Production", 12: "Administration" };
 
 const SectionLabel = ({ itemId, isCollapsed }) =>
   SECTION_LABELS[itemId] ? (
     <>
       <p
-        className={`px-3 pb-1.5 pt-5 text-xs font-medium text-blue-200 ${
+        className={`px-3 pb-2 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#a89dd4] ${
+          itemId === 0 ? "" : "pt-5"
+        } ${
           isCollapsed ? "lg:hidden" : ""
         }`}
       >
         {SECTION_LABELS[itemId]}
       </p>
-      {isCollapsed && (
+      {isCollapsed && itemId !== 0 && (
         <div className="mx-3 my-3 hidden border-t border-white/10 lg:block" />
       )}
     </>
@@ -34,7 +34,7 @@ const SectionLabel = ({ itemId, isCollapsed }) =>
 const ActivePill = () => (
   <motion.span
     layoutId="sidebar-active"
-    className="absolute inset-0 rounded-md bg-white shadow-sm"
+    className="absolute inset-0 rounded-xl border border-[#cbbcff44] bg-nav-active shadow-nav-active"
     transition={{ type: "spring", stiffness: 420, damping: 36 }}
   />
 );
@@ -80,17 +80,18 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onCollapsedChange }) => {
       </AnimatePresence>
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 shrink-0 flex-col bg-sidebar transition-[transform,visibility,width] duration-200 ease-out lg:visible lg:sticky lg:top-0 lg:z-30 lg:translate-x-0 ${isCollapsed ? "lg:w-[68px]" : ""} ${
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-[248px] shrink-0 isolate flex-col border-r border-[#6255a04d] bg-sidebar transition-[transform,visibility,width] duration-200 ease-out lg:visible lg:sticky lg:top-0 lg:z-30 lg:translate-x-0 ${isCollapsed ? "lg:w-[68px]" : ""} ${
           isOpen ? "visible translate-x-0" : "invisible -translate-x-full"
         }`}
       >
-        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-5">
+        <GeoShapes />
+        <div className="flex h-[72px] shrink-0 items-center gap-3 border-b border-white/10 px-5">
           <img src={concordLogo} alt="" className="h-8 w-8 object-contain" />
           <div className={`min-w-0 flex-1 ${hideText}`}>
-            <p className="truncate text-sm font-semibold text-white">
+            <p className="truncate font-display text-lg font-bold leading-tight tracking-tight text-white">
               Concord Group
             </p>
-            <p className="truncate text-xs text-blue-200">Operation Bulletin</p>
+            <p className="truncate text-[10px] uppercase tracking-[0.12em] text-[#c5baf2]">Operation Bulletin</p>
           </div>
           <button
             type="button"
@@ -121,7 +122,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onCollapsedChange }) => {
                     >
                       {isActive && <ActivePill />}
                       <item.icon
-                        className={`relative shrink-0 text-[18px] ${isActive ? "text-blue-600" : "text-blue-200"}`}
+                        className={`relative shrink-0 text-[18px] ${isActive ? "text-white" : "text-blue-200"}`}
                       />
                       <span className={`relative truncate ${hideText}`}>{item.title}</span>
                     </Link>
@@ -177,7 +178,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onCollapsedChange }) => {
                               >
                                 {isActive && <ActivePill />}
                                 <subItem.icon
-                                  className={`relative shrink-0 text-base ${isActive ? "text-blue-600" : "text-blue-200"}`}
+                                  className={`relative shrink-0 text-base ${isActive ? "text-white" : "text-blue-200"}`}
                                 />
                                 <span className="relative truncate">
                                   {subItem.title}

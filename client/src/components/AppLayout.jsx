@@ -34,7 +34,7 @@ const AppLayout = () => {
   }, [pathname]);
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-screen">
       <Sidebar
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}

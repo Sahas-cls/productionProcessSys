@@ -66,10 +66,10 @@ const ViewLayout = () => {
       showCancelButton: true,
       confirmButtonText: "Yes, delete it",
       cancelButtonText: "Cancel",
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#64748b",
+      confirmButtonColor: "#ca3f56",
+      cancelButtonColor: "#716c8e",
       reverseButtons: true,
-      background: "#f5f8fa",
+      background: "#f7f6fc",
       showClass: {
         popup: "animate__animated animate__fadeInDown",
       },
@@ -94,9 +94,9 @@ const ViewLayout = () => {
           text: "The Layout has been deleted successfully.",
           icon: "success",
           confirmButtonText: "OK",
-          confirmButtonColor: "#dc2626",
-          background: "#f5f8fa",
-          iconColor: "#28a745",
+          confirmButtonColor: "#ca3f56",
+          background: "#f7f6fc",
+          iconColor: "#0f7f6d",
           timer: 3000,
           timerProgressBar: true,
         });
@@ -225,7 +225,7 @@ const ViewLayout = () => {
         {/* Loader */}
         {isLoading ? (
           <div className="flex justify-center items-center h-64">
-            <ClipLoader size={50} color="#2563EB" />
+            <ClipLoader size={50} color="#6354df" />
           </div>
         ) : filteredLayouts?.length === 0 ? (
           <div className="flex flex-col items-center justify-center mt-10 bg-gray-50 rounded-xl p-8 border border-gray-200">

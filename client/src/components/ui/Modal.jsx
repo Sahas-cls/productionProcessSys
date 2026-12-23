@@ -15,7 +15,7 @@ const Modal = ({
   useDialogBehaviour(ref, onClose, canClose);
 
   return createPortal(
-    <div className="overlay fixed inset-0 z-50 flex items-end justify-center bg-gray-900/50 sm:items-center sm:p-4">
+    <div className="overlay fixed inset-0 z-50 flex items-end justify-center bg-primary/50 sm:items-center sm:p-4">
       <div
         ref={ref}
         role="dialog"

@@ -466,7 +466,7 @@ const Layouts = () => {
       </AnimatePresence>
 
       {/* Header */}
-      <header className="sticky top-16 z-10 bg-gray-50/95 backdrop-blur pt-2">
+      <header className="sticky top-[72px] z-10 bg-gray-50/95 backdrop-blur pt-2">
         <div className="px-4 md:px-8">
           <div className="flex flex-col sm:flex-row items-center justify-end py-3 sm:py-2 gap-3 sm:gap-4">
             {/* Search Bar */}

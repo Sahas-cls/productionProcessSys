@@ -95,7 +95,7 @@ const ViewMachine = () => {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
-          <BeatLoader color="#3b82f6" size={15} />
+          <BeatLoader color="#7a68ea" size={15} />
           <p className="mt-4 text-gray-600">Loading machine details...</p>
         </div>
       </div>

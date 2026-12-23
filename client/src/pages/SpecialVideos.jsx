@@ -346,7 +346,7 @@ const SpecialVideos = () => {
       showCancelButton: true,
       confirmButtonText: "Delete",
       cancelButtonText: "Cancel",
-      confirmButtonColor: "#dc2626",
+      confirmButtonColor: "#ca3f56",
     });
 
     if (result.isConfirmed) {

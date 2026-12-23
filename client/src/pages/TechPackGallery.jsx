@@ -213,8 +213,8 @@ const TechPackGallery = () => {
       text: `Are you sure you want to delete "${fileName}"? This will remove it for all operations in this style.`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#64748b",
+      confirmButtonColor: "#ca3f56",
+      cancelButtonColor: "#716c8e",
       confirmButtonText: "Yes, delete it!",
       cancelButtonText: "Cancel",
     });
@@ -332,7 +332,7 @@ const TechPackGallery = () => {
             disabled={loading}
             className="text-sm text-blue-600 hover:text-blue-800 disabled:opacity-50 px-3 py-1 rounded hover:bg-blue-50 flex items-center gap-2"
           >
-            {loading ? <BeatLoader size={5} color="#3b82f6" /> : "Refresh"}
+            {loading ? <BeatLoader size={5} color="#7a68ea" /> : "Refresh"}
           </button>
         </div>
       </div>
@@ -356,7 +356,7 @@ const TechPackGallery = () => {
         {loading ? (
           <div className="flex justify-center items-center py-12">
             <div className="text-center">
-              <BeatLoader color="#3b82f6" size={15} />
+              <BeatLoader color="#7a68ea" size={15} />
               <p className="mt-4 text-gray-600">
                 Loading style tech packs from cloud storage...
               </p>

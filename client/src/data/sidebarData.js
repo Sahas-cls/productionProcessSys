@@ -18,6 +18,14 @@ import {
 import { GiSewingMachine } from "react-icons/gi";
 import { TbNeedleThread } from "react-icons/tb";
 
+// Label shown above the item with this id. It covers the items after it too.
+export const SECTION_LABELS = {
+  0: "Workspace",
+  1: "Master data",
+  7: "Production",
+  12: "Administration",
+};
+
 export const adminSidebarData = [
   {
     id: 0,

@@ -560,8 +560,8 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
       text: "This will update the sequence numbers for all operations.",
       icon: "question",
       showCancelButton: true,
-      confirmButtonColor: "#2563eb",
-      cancelButtonColor: "#64748b",
+      confirmButtonColor: "#6354df",
+      cancelButtonColor: "#716c8e",
       confirmButtonText: "Yes, save it!",
       cancelButtonText: "Cancel",
     });
@@ -623,8 +623,8 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
       text: "This will discard all unsaved changes and restore the original order.",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#2563eb",
-      cancelButtonColor: "#64748b",
+      confirmButtonColor: "#6354df",
+      cancelButtonColor: "#716c8e",
       confirmButtonText: "Yes, reset!",
       cancelButtonText: "Cancel",
     });

@@ -347,7 +347,7 @@ const ViewStyleDetails = () => {
       title: "Delete Sub-Operation?",
       text: "This will also delete related machine settings",
       showCancelButton: true,
-      confirmButtonColor: "#dc2626",
+      confirmButtonColor: "#ca3f56",
     });
 
     if (!confirmation.isConfirmed) return;

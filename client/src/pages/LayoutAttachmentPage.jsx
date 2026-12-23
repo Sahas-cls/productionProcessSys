@@ -227,8 +227,8 @@ export const LayoutAttachmentPage = () => {
       text: `Are you sure you want to delete "${fileName}"?`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#64748b",
+      confirmButtonColor: "#ca3f56",
+      cancelButtonColor: "#716c8e",
       confirmButtonText: "Yes, delete it!",
       cancelButtonText: "Cancel",
     });
@@ -458,7 +458,7 @@ export const LayoutAttachmentPage = () => {
         {loading ? (
           <div className="flex justify-center items-center py-12">
             <div className="text-center">
-              <BeatLoader color="#3b82f6" size={15} />
+              <BeatLoader color="#7a68ea" size={15} />
               <p className="mt-4 text-gray-600">Loading tech packs...</p>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import { matchPath } from "react-router-dom";
-import { adminSidebarData } from "./sidebarData";
+import { adminSidebarData, SECTION_LABELS } from "./sidebarData";
 
 // One entry per screen inside the app layout.
 // nav:   sidebar path to highlight
@@ -44,6 +44,21 @@ export const getRouteMeta = (pathname) =>
     title: "Operation Bulletin",
     nav: null,
   };
+
+// Sidebar section a page belongs to
+export const getSection = (pathname) => {
+  const { nav } = getRouteMeta(pathname);
+  const item = adminSidebarData.find(
+    ({ navigateTo, submenu }) =>
+      nav && (navigateTo === nav || submenu?.some((sub) => sub.navigateTo === nav)),
+  );
+  if (!item) return null;
+  const start = Object.keys(SECTION_LABELS)
+    .map(Number)
+    .filter((id) => id <= item.id)
+    .pop();
+  return SECTION_LABELS[start];
+};
 
 // Steps that lead to a page: menu group, list page, then the page itself.
 // Only pages that can be opened on their own get a path.

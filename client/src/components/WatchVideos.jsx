@@ -436,8 +436,8 @@ const MediaGallery = () => {
       text: `Are you sure you want to delete "${fileName}"?`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#64748b",
+      confirmButtonColor: "#ca3f56",
+      cancelButtonColor: "#716c8e",
       confirmButtonText: "Yes, delete it!",
       cancelButtonText: "Cancel",
     });
@@ -593,7 +593,7 @@ const MediaGallery = () => {
       return (
         <div className="flex justify-center items-center py-12">
           <div className="text-center">
-            <BeatLoader color="#3b82f6" size={15} />
+            <BeatLoader color="#7a68ea" size={15} />
             <p className="mt-4 text-gray-600">
               Loading {type} from cloud storage...
             </p>
@@ -1000,7 +1000,7 @@ const MediaGallery = () => {
               className="text-sm text-blue-600 hover:text-blue-800 disabled:opacity-50 px-3 py-1 rounded hover:bg-blue-50 flex items-center gap-2"
             >
               {loadingStates[config.type] ? (
-                <BeatLoader size={5} color="#3b82f6" />
+                <BeatLoader size={5} color="#7a68ea" />
               ) : (
                 "Refresh"
               )}

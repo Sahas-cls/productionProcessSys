@@ -1061,7 +1061,7 @@ const CameraOrBrowse = ({
                   onChange={handleSeek}
                   className="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer"
                   style={{
-                    background: `linear-gradient(to right, #3b82f6 ${(currentTime / (duration || recordingTime || 1)) * 100}%, #4b5563 ${(currentTime / (duration || recordingTime || 1)) * 100}%)`,
+                    background: `linear-gradient(to right, #7a68ea ${(currentTime / (duration || recordingTime || 1)) * 100}%, #575274 ${(currentTime / (duration || recordingTime || 1)) * 100}%)`,
                   }}
                 />
                 <div className="flex justify-between items-center mt-2">
@@ -1083,7 +1083,7 @@ const CameraOrBrowse = ({
 
         {status === "loading" && (
           <div className="absolute inset-0 bg-black/80 flex items-center justify-center">
-            <ClipLoader size={30} color="#3B82F6" />
+            <ClipLoader size={30} color="#7a68ea" />
             <p className="mt-3 text-sm">Starting camera...</p>
           </div>
         )}

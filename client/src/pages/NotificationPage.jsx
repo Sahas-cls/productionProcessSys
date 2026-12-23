@@ -63,7 +63,7 @@ const NotificationPage = () => {
   return (
     <div className="">
       {/* Header */}
-      <div className="sticky top-16 z-10 bg-white border-b border-gray-200 shadow-sm">
+      <div className="sticky top-[72px] z-10 bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             {/* Back Button - Mobile & Tablet */}
