@@ -4,7 +4,7 @@ import AddStyle from "../components/admin/AddStyle";
 import PageLoader from "../components/PageLoader";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 
 const StylePage = () => {
   const navigate = useNavigate();

@@ -5,7 +5,7 @@ import AddCustomer from "../components/admin/AddCustomer";
 import AddSeason from "../components/admin/AddSeason";
 import { useAuth } from "../hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 
 const SeasonPage = () => {
   const navigate = useNavigate();

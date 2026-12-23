@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import AddLineLayout from "../components/AddLineLayout";
 import { useAuth } from "../hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 
 const AddLayoutPage = () => {
   const { user, loading, error } = useAuth();

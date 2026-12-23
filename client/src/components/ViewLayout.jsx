@@ -7,7 +7,7 @@ import { HiOutlineDotsVertical } from "react-icons/hi";
 import { MdDeleteForever, MdModeEdit, MdSwipeUpAlt } from "react-icons/md";
 import ReactPaginate from "react-paginate";
 import axios from "axios";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 
 const ViewLayout = () => {
   const { layoutList, isLoading, refresh, deleteLayout } = useFetchLayout();
@@ -336,11 +336,11 @@ const ViewLayout = () => {
                         </div>
 
                         <div
-                          className={`flex items-center text-white justify-between h-1.5 rounded-full bg-gradient-to-r ${layout.style_id == lastVisit ? "from-tone to-tone" : "from-tone/20 to-tone/20"}`}
+                          className={`flex items-center text-white justify-between h-1.5 rounded-full bg-gradient-to-r ${layout.style_id == lastVisit ? "from-blue-600 to-blue-600" : "from-gray-200 to-gray-200"}`}
                         />
                       </div>
                     </div>
-                    <div className="bg-tone-soft px-5 py-3 border-t border-tone/10">
+                    <div className="bg-gray-50 px-5 py-3 border-t border-gray-200">
                       <div className="flex justify-between items-center">
                         <p className="text-xs text-gray-500">
                           Created:{" "}

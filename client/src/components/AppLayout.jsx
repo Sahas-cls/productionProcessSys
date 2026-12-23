@@ -4,51 +4,59 @@ import Header from "./Header";
 import PageHeader from "./PageHeader";
 import Sidebar from "./Sidebar";
 import { getRouteMeta } from "../data/routeMeta";
-import { getNavIcon, getTone } from "../data/tones";
+
+const COLLAPSED_KEY = "sidebarCollapsed";
 
 // Keeps the sidebar and header mounted while only the page content changes.
 const AppLayout = () => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(
+    () => localStorage.getItem(COLLAPSED_KEY) === "true",
+  );
+  // Set by pages whose name comes from the server, such as a folder
+  const [pageName, setPageName] = useState(null);
   const { pathname } = useLocation();
   const contentRef = useRef(null);
-  const { title, intro, nav } = getRouteMeta(pathname);
+  const { title, intro } = getRouteMeta(pathname);
+
+  useEffect(() => {
+    localStorage.setItem(COLLAPSED_KEY, isCollapsed);
+  }, [isCollapsed]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
     // Animated here rather than with a keyed wrapper, so pages that change
     // their own URL keep their state.
-    contentRef.current?.animate(
-      [
-        { opacity: 0, transform: "translateY(10px)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 260, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
-    );
+    contentRef.current?.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 150,
+      easing: "ease-out",
+    });
   }, [pathname]);
 
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+      <Sidebar
+        isOpen={isDrawerOpen}
+        onClose={() => setIsDrawerOpen(false)}
+        isCollapsed={isCollapsed}
+        onCollapsedChange={setIsCollapsed}
+      />
 
       <div className="relative flex min-w-0 flex-1 flex-col">
         <Header
-          title={title}
-          onMenuClick={() => setIsSidebarOpen(true)}
+          pageName={pageName}
+          onMenuClick={() => setIsDrawerOpen(true)}
+          isSidebarCollapsed={isCollapsed}
+          onSidebarToggle={() => setIsCollapsed(!isCollapsed)}
         />
 
-        <main
-          ref={contentRef}
-          data-tone={getTone(nav)}
-          className="min-w-0 flex-1"
-        >
+        <main ref={contentRef} className="min-w-0 flex-1">
           {intro && (
             <div className="px-4 pt-6 md:px-8">
-              <PageHeader title={title} intro={intro} icon={getNavIcon(nav)} />
+              <PageHeader title={title} intro={intro} />
             </div>
           )}
-          <Outlet />
+          <Outlet context={setPageName} />
         </main>
       </div>
     </div>

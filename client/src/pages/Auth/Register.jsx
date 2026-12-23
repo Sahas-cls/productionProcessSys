@@ -7,7 +7,7 @@ import axios from "axios";
 import useFactory from "../../hooks/useFactories";
 import useDepartments from "../../hooks/useDepartments";
 import useUserCategory from "../../hooks/useUserCategory";
-import swal from "sweetalert2";
+import swal from "../../utils/dialogs";
 
 const Register = () => {
   const apiUrl = import.meta.env.VITE_API_URL;

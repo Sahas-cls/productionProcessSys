@@ -5,7 +5,7 @@ import { MdOutlineArrowBack } from "react-icons/md";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { BeatLoader } from "react-spinners";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 
 const ViewMachine = () => {
   const location = useLocation();

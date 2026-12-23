@@ -11,7 +11,7 @@ import {
 } from "react-icons/fa";
 import axios from "axios";
 import { useAuth } from "../hooks/useAuth";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 import { motion } from "framer-motion";
 
 const HelperVideoGallery = () => {

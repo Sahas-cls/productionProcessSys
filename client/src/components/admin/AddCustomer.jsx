@@ -8,10 +8,10 @@ import { useFormik } from "formik";
 import * as yup from "yup";
 import axios from "axios";
 import getUserTypes from "../../hooks/useCustomerTypes.js";
-import swal from "sweetalert2";
+import swal from "../../utils/dialogs";
 import useCustomer from "../../hooks/useCustomer.js";
 import { useUser } from "../../contexts/userContext.jsx";
-import Swal from "sweetalert2";
+import Swal from "../../utils/dialogs";
 import { useNavigate } from "react-router-dom";
 
 const AddCustomer = ({ userRole }) => {

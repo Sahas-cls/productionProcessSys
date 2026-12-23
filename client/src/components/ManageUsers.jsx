@@ -8,7 +8,7 @@ import useUsers from "../hooks/useUsers";
 import axios from "axios";
 import { useAuth } from "../hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 
 const ManageUsers = ({ userRole }) => {
   const { usersList, usersLoading, userError, refreshUsers } = useUsers();
@@ -216,14 +216,14 @@ const ManageUsers = ({ userRole }) => {
     const roleLower = role?.toLowerCase();
     if (roleLower === "admin") {
       return (
-        <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 text-center">
+        <span className="px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 text-center">
           Admin
         </span>
       );
     }
     if (roleLower === "superadmin") {
       return (
-        <span className="px-2 py-1 rounded-full text-xs font-medium bg-violet-100 text-violet-800 text-center">
+        <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 text-center">
           Super Admin
         </span>
       );

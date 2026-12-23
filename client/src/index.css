@@ -24,46 +24,6 @@ input:-webkit-autofill {
 }
 
 /* Shared UI styles. Use these instead of restyling each screen by hand. */
-/* Section colours: solid, soft background, dark text, and a light step for
-   the navy sidebar. Set data-tone on an element to colour what is inside. */
-:root,
-[data-tone="blue"] {
-  --tone: 37 99 235;
-  --tone-soft: 239 246 255;
-  --tone-ink: 30 64 175;
-  --tone-bright: 96 165 250;
-}
-[data-tone="teal"] {
-  --tone: 13 148 136;
-  --tone-soft: 240 253 250;
-  --tone-ink: 17 94 89;
-  --tone-bright: 45 212 191;
-}
-[data-tone="orange"] {
-  --tone: 234 88 12;
-  --tone-soft: 255 247 237;
-  --tone-ink: 154 52 18;
-  --tone-bright: 251 146 60;
-}
-[data-tone="violet"] {
-  --tone: 124 58 237;
-  --tone-soft: 245 243 255;
-  --tone-ink: 91 33 182;
-  --tone-bright: 167 139 250;
-}
-[data-tone="pink"] {
-  --tone: 219 39 119;
-  --tone-soft: 253 242 248;
-  --tone-ink: 157 23 77;
-  --tone-bright: 244 114 182;
-}
-[data-tone="sky"] {
-  --tone: 2 132 199;
-  --tone-soft: 240 249 255;
-  --tone-ink: 7 89 133;
-  --tone-bright: 56 189 248;
-}
-
 @layer components {
   /* Buttons: one primary action per area, secondary for cancel/close,
      success for exports and downloads (neutral, so it does not compete
@@ -125,14 +85,14 @@ input:-webkit-autofill {
 
   /* Tables */
   .table-head {
-    @apply z-[1] bg-tone-soft text-xs text-tone-ink;
+    @apply z-[1] bg-blue-50 text-xs text-blue-900;
   }
   .table-head th {
-    @apply font-semibold normal-case tracking-normal;
+    @apply font-medium normal-case tracking-normal;
   }
 
   .card tbody tr {
-    @apply transition-colors duration-150 hover:bg-tone-soft/60;
+    @apply transition-colors duration-150 hover:bg-gray-50;
   }
   .icon-btn {
     @apply rounded-md p-1.5 text-gray-500 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-900;
@@ -160,7 +120,7 @@ input:-webkit-autofill {
 
   /* Small labels */
   .badge {
-    @apply inline-flex items-center rounded-full bg-tone-soft px-2.5 py-0.5 text-xs font-medium text-tone-ink;
+    @apply inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700;
   }
 
   /* Dropdown menus */
@@ -172,15 +132,30 @@ input:-webkit-autofill {
       transition-colors hover:bg-blue-50 hover:text-blue-700;
   }
 
+  .menu-item-danger {
+    @apply text-red-600 hover:bg-red-50 hover:text-red-700;
+  }
+
+  /* Folder and file grids */
+  .folder-grid {
+    @apply grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4;
+  }
+  .file-grid {
+    @apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4;
+  }
+  .skeleton {
+    @apply animate-pulse rounded-md bg-gray-200/80;
+  }
+
   /* Tab switcher */
   .tabs {
-    @apply inline-flex gap-1 rounded-xl bg-gray-200/70 p-1;
+    @apply inline-flex gap-1 rounded-lg bg-gray-200/70 p-1;
   }
   .tab {
-    @apply relative rounded-lg px-4 py-2 text-sm font-semibold text-gray-600 transition-colors hover:text-gray-900;
+    @apply relative rounded-md px-3 py-1.5 text-[13px] font-medium text-gray-600 transition-colors hover:text-gray-900;
   }
   .tab-active {
-    @apply text-tone-ink hover:text-tone-ink;
+    @apply text-gray-900;
   }
 }
 
@@ -194,26 +169,79 @@ input:-webkit-autofill {
   animation: line-art-turn 180s linear infinite;
 }
 
-/* SweetAlert dialogs */
+/* SweetAlert dialogs and toasts */
 .swal2-popup.swal2-modal {
+  width: 26rem;
+  padding: 1.25rem 0 1rem;
   border-radius: 0.75rem;
   font-family: inherit;
 }
-.swal2-popup .swal2-title {
-  font-size: 1.25rem;
+.swal2-popup.swal2-modal .swal2-icon {
+  margin: 0.5rem auto 0.75rem;
+  font-size: 0.7rem;
+}
+.swal2-popup.swal2-modal .swal2-title {
+  padding: 0 1.5rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
   color: #111827;
 }
-.swal2-popup .swal2-html-container {
-  font-size: 0.925rem;
+.swal2-popup.swal2-modal .swal2-html-container {
+  margin: 0;
+  padding: 0.5rem 1.5rem 0;
+  font-size: 0.875rem;
   color: #4b5563;
 }
-.swal2-popup .swal2-styled {
+.swal2-popup.swal2-modal .swal2-input-label {
+  margin-top: 1rem;
+  font-size: 0.8125rem;
+  color: #374151;
+}
+.swal2-popup.swal2-modal .swal2-input {
+  height: 2.5rem;
+  margin: 0.375rem 1.5rem 0;
   border-radius: 0.5rem;
   font-size: 0.875rem;
-  font-weight: 600;
+}
+.swal2-popup.swal2-modal .swal2-actions {
+  gap: 0.5rem;
+  margin: 1.25rem auto 0;
+}
+.swal2-popup .swal2-styled {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 .swal2-popup .swal2-styled.swal2-confirm {
   --swal2-confirm-button-background-color: #2563eb;
+}
+.swal2-popup .swal2-styled.swal2-confirm.swal-danger {
+  background-color: #dc2626 !important;
+}
+.swal2-popup .swal2-styled.swal2-cancel {
+  border: 1px solid #d1d5db;
+  background-color: #fff !important;
+  color: #374151 !important;
+}
+.swal2-popup.swal2-toast {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  box-shadow: 0 8px 24px -6px rgb(16 24 40 / 0.18);
+  font-family: inherit;
+}
+.swal2-popup.swal2-toast .swal2-icon {
+  font-size: 0.65rem;
+}
+.swal2-popup.swal2-toast .swal2-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #111827;
+}
+.swal2-popup.swal2-toast .swal2-html-container {
+  font-size: 0.8125rem;
+  color: #4b5563;
 }
 
 @media (prefers-reduced-motion: reduce) {

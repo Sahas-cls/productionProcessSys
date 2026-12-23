@@ -1,21 +1,36 @@
-import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
-import { GiHamburgerMenu } from "react-icons/gi";
-import { IoChevronDown, IoLogOutOutline } from "react-icons/io5";
-import { MdOutlineNotificationsActive } from "react-icons/md";
+import {
+  LuBell,
+  LuChevronDown,
+  LuChevronRight,
+  LuLogOut,
+  LuMenu,
+  LuPanelLeftClose,
+  LuPanelLeftOpen,
+} from "react-icons/lu";
+import { getBreadcrumbs } from "../data/routeMeta";
 import { useAuth } from "../hooks/useAuth";
 import useNotifications from "../hooks/useNotifications";
 
-const Header = ({ title, onMenuClick }) => {
+const Header = ({
+  pageName,
+  onMenuClick,
+  isSidebarCollapsed,
+  onSidebarToggle,
+}) => {
   const { user: loggedUser } = useAuth();
   const [showOptions, setShowOptions] = useState(false);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const apiUrl = import.meta.env.VITE_API_URL;
-  const firstName = localStorage.getItem("userName")?.split(" ")[0] || "Guest";
+  const fullName = localStorage.getItem("userName") || "Guest";
+  const firstName = fullName.split(" ")[0];
+  const breadcrumbs = getBreadcrumbs(pathname, pageName);
+  const SidebarIcon = isSidebarCollapsed ? LuPanelLeftOpen : LuPanelLeftClose;
   const isAdmin =
     loggedUser?.userRole === "Admin" || loggedUser?.userRole === "SuperAdmin";
 
@@ -64,13 +79,53 @@ const Header = ({ title, onMenuClick }) => {
           className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 lg:hidden"
           onClick={onMenuClick}
         >
-          <GiHamburgerMenu size={20} />
+          <LuMenu size={20} />
         </button>
-        <p className="truncate text-sm text-gray-500">
-          <span className="hidden sm:inline">Operation Bulletin</span>
-          <span className="mx-2 hidden text-gray-300 sm:inline">/</span>
-          <span className="font-medium text-gray-900">{title}</span>
-        </p>
+        <button
+          type="button"
+          aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className="icon-btn -ml-2 hidden lg:block"
+          onClick={onSidebarToggle}
+        >
+          <SidebarIcon size={18} />
+        </button>
+        <nav aria-label="Breadcrumb" className="min-w-0">
+          <ol className="flex items-center gap-1.5 text-[13px] text-gray-500">
+            {breadcrumbs.map(({ title, path }, index) => {
+              const isLast = index === breadcrumbs.length - 1;
+              // Phones only have room for the way back and the current page
+              const isHidden = !isLast && !path;
+              return (
+                <Fragment key={title}>
+                  <li
+                    aria-current={isLast ? "page" : undefined}
+                    className={
+                      isLast
+                        ? "truncate font-medium text-gray-900"
+                        : `shrink-0 ${isHidden ? "hidden sm:block" : ""}`
+                    }
+                  >
+                    {path ? (
+                      <Link to={path} className="rounded hover:text-gray-900 hover:underline">
+                        {title}
+                      </Link>
+                    ) : (
+                      title
+                    )}
+                  </li>
+                  {!isLast && (
+                    <LuChevronRight
+                      aria-hidden="true"
+                      size={14}
+                      className={`shrink-0 text-gray-400 ${isHidden ? "hidden sm:block" : ""}`}
+                    />
+                  )}
+                </Fragment>
+              );
+            })}
+          </ol>
+        </nav>
       </div>
 
       <div className="flex items-center gap-2">
@@ -83,10 +138,7 @@ const Header = ({ title, onMenuClick }) => {
             navigate("/user/notifications", { state: { userId: 1 } });
           }}
         >
-          <MdOutlineNotificationsActive
-            size={22}
-            className="transition-transform duration-200 group-hover:scale-105"
-          />
+          <LuBell size={20} />
           {unreadCount > 0 && (
             <motion.span
               key={unreadCount}
@@ -106,7 +158,7 @@ const Header = ({ title, onMenuClick }) => {
             className="flex items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-gray-100"
             onClick={() => setShowOptions(!showOptions)}
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-900 text-xs font-semibold uppercase text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold uppercase text-white">
               {firstName[0]}
             </span>
             <span className="hidden text-left leading-tight sm:block">
@@ -117,7 +169,7 @@ const Header = ({ title, onMenuClick }) => {
                 {isAdmin ? "Admin" : "User"}
               </span>
             </span>
-            <IoChevronDown
+            <LuChevronDown
               className={`text-gray-400 transition-transform duration-200 ${
                 showOptions ? "rotate-180" : ""
               }`}
@@ -133,12 +185,18 @@ const Header = ({ title, onMenuClick }) => {
                 exit={{ opacity: 0, scale: 0.95, y: -6 }}
                 transition={{ duration: 0.15 }}
               >
+                <div className="mb-1 border-b border-gray-200 px-3 py-2">
+                  <p className="max-w-[200px] truncate text-sm font-medium text-gray-900">
+                    {fullName}
+                  </p>
+                  <p className="text-xs text-gray-500">{isAdmin ? "Admin" : "User"}</p>
+                </div>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="menu-item text-red-600 hover:bg-red-50 hover:text-red-700"
+                  className="menu-item"
                 >
-                  <IoLogOutOutline size={18} />
+                  <LuLogOut size={16} />
                   Log out
                 </button>
               </motion.div>

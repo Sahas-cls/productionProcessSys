@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import useStyles from "../hooks/useStyles";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 
 const AddOpExcel = () => {
   const apiUrl = import.meta.env.VITE_API_URL;

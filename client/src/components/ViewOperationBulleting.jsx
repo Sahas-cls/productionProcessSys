@@ -155,10 +155,10 @@ const StyleCard = ({ style, onViewDetails }) => {
   return (
     <div className="card overflow-hidden transition-all duration-300 hover:border-gray-300 hover:shadow-raised flex flex-col h-full">
       {/* Card Header */}
-      <div className="px-4 py-3 border-b border-tone/10 bg-tone-soft flex flex-col justify-center items-center">
+      <div className="px-4 py-3 border-b border-gray-200 bg-gray-50 flex flex-col justify-center items-center">
         <h3 className="section-title truncate">
           Style No:{" "}
-          <span className="text-tone-ink">
+          <span className="text-blue-700">
             {style.style_no || "N/A"}
           </span>
         </h3>
@@ -239,7 +239,7 @@ const StyleCard = ({ style, onViewDetails }) => {
         </p>
         <button
           onClick={onViewDetails}
-          className="text-blue-600 hover:text-tone-ink hover:scale-110 transition-all duration-200"
+          className="text-blue-600 hover:text-blue-700 hover:scale-110 transition-all duration-200"
           title="View Details"
         >
           <LuCircleArrowRight className="text-xl" />

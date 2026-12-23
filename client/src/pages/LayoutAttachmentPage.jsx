@@ -16,7 +16,7 @@ import {
 import { BeatLoader } from "react-spinners";
 import axios from "axios";
 import { useAuth } from "../hooks/useAuth";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 import { motion, AnimatePresence } from "framer-motion";
 import { BsFillCloudUploadFill } from "react-icons/bs";
 import TechPackUploader from "../components/TechPackUploader";

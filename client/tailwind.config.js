@@ -10,13 +10,23 @@ export default {
         primary: "#09122C",
         secondary: "#1a2238",
         accent: "#F3F4F6",
-        // Colour of the current section, set by data-tone (see index.css)
-        tone: {
-          DEFAULT: "rgb(var(--tone) / <alpha-value>)",
-          soft: "rgb(var(--tone-soft) / <alpha-value>)",
-          ink: "rgb(var(--tone-ink) / <alpha-value>)",
-          bright: "rgb(var(--tone-bright) / <alpha-value>)",
+        // Neutrals with a blue tint, so surfaces look fresh next to the accent
+        gray: {
+          50: "#f4f8ff",
+          100: "#e8f0fd",
+          200: "#d8e3f5",
+          300: "#bccce6",
+          400: "#8c9fc0",
+          500: "#566889",
+          600: "#435474",
+          700: "#304060",
+          800: "#1d2a48",
+          900: "#0f1a36",
+          950: "#070e20",
         },
+      },
+      backgroundImage: {
+        sidebar: "linear-gradient(185deg, #0b1540 0%, #14307c 55%, #1d4fc4 100%)",
       },
       boxShadow: {
         card: "0 1px 2px rgb(16 24 40 / 0.05)",

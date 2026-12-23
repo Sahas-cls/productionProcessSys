@@ -9,7 +9,7 @@ import * as Yup from "yup";
 import axios from "axios";
 import { useReactToPrint } from "react-to-print";
 import PrintableQRCode from "../PrintableQRCode";
-import Swal from "sweetalert2";
+import Swal from "../../utils/dialogs";
 import { FaCheckCircle } from "react-icons/fa";
 import { IoCloseCircle } from "react-icons/io5";
 import { RiFileExcel2Line } from "react-icons/ri";

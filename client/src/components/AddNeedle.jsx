@@ -5,7 +5,7 @@ import { IoMdClose, IoMdCreate, IoMdTrash } from "react-icons/io";
 import { motion, AnimatePresence } from "framer-motion";
 import * as Yup from "yup";
 import axios from "axios";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 import { FaSearch } from "react-icons/fa";
 
 const AddNeedle = () => {

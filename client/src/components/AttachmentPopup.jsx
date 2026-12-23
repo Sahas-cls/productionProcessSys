@@ -12,7 +12,7 @@ import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
 import useFolders from "../hooks/useFolders";
 import axios from "axios";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 
 const formatMB = (bytes) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 

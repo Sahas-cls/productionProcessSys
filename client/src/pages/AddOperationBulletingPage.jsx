@@ -7,7 +7,7 @@ import AddStyle from "../components/admin/AddStyle";
 import OperationBulleting from "../components/OperationBulleting";
 import { useAuth } from "../hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 import AddOpExcel from "../components/AddOpExcel";
 import { RiFileExcel2Fill } from "react-icons/ri";
 import { AiOutlineForm } from "react-icons/ai";

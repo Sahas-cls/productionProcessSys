@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import axios from "axios";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 import AddOperationOB from "./AddOperationOB";
 import AddSubOperationOB from "./AddSubOperationOB";
 import { IoCloseOutline } from "react-icons/io5";
@@ -805,7 +805,7 @@ const ViewStyleDetails = () => {
                         <span className="badge">
                           ID: {operation.operation_id}
                         </span>
-                        <span data-tone="teal" className="badge">
+                        <span className="badge">
                           Type:{" "}
                           {operation.operation_type_id === 1
                             ? "Main"
@@ -818,7 +818,7 @@ const ViewStyleDetails = () => {
                     </div>
                     <div className="flex items-center gap-2 sm:gap-3 self-end sm:self-auto">
                       <div className="">
-                        <span className="badge" data-tone="violet">
+                        <span className="badge">
                           {operation.subOperations?.length || 0} Sub-Op
                         </span>
                       </div>
@@ -1273,7 +1273,7 @@ const ViewStyleDetails = () => {
                             <span className="badge">
                               {`ID: ${hOp.helper_id}` || "N/A"}
                             </span>
-                            <span data-tone="teal" className="badge ml-2">
+                            <span className="badge ml-2">
                               Type: Helper
                             </span>
                             <span className="text-sm ml-3">{`Created: ${formatDate(

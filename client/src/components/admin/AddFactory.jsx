@@ -8,7 +8,7 @@ import { MdDeleteForever } from "react-icons/md";
 import { motion, AnimatePresence } from "framer-motion";
 import { useFormik } from "formik";
 import * as yup from "yup";
-import swal from "sweetalert2";
+import swal from "../../utils/dialogs";
 import axios from "axios";
 import useFactory from "../../hooks/useFactories";
 import { useUser } from "../../contexts/userContext.jsx";

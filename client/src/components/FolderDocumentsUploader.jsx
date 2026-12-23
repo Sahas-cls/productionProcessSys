@@ -10,7 +10,7 @@ import {
 } from "react-icons/fa";
 import { RxCross2 } from "react-icons/rx";
 import { ClipLoader } from "react-spinners";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 
 const FolderDocumentsUploader = ({
   setIsUploading,

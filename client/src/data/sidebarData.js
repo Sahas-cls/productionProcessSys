@@ -1,52 +1,52 @@
-import { MdFactory } from "react-icons/md";
-import { MdGroups } from "react-icons/md";
-import { FiCalendar } from "react-icons/fi";
-import { FaTshirt } from "react-icons/fa";
+import {
+  LuCalendar,
+  LuChartColumn,
+  LuCirclePlus,
+  LuClipboardList,
+  LuFactory,
+  LuLayoutDashboard,
+  LuLayoutGrid,
+  LuLightbulb,
+  LuList,
+  LuPaperclip,
+  LuShirt,
+  LuTable2,
+  LuUserCog,
+  LuUsers,
+  LuWrench,
+} from "react-icons/lu";
 import { GiSewingMachine } from "react-icons/gi";
-import { PiListBulletsFill } from "react-icons/pi";
-import { IoAddCircleSharp } from "react-icons/io5";
-import { FaRegEye } from "react-icons/fa";
-import { RiLayoutMasonryFill } from "react-icons/ri";
-import { TbReport } from "react-icons/tb";
-import { MdSpaceDashboard } from "react-icons/md";
 import { TbNeedleThread } from "react-icons/tb";
-import { FaUsersCog } from "react-icons/fa";
-import { TbToolsOff } from "react-icons/tb";
-import { MdFolderSpecial } from "react-icons/md";
-import { RiVideoUploadFill } from "react-icons/ri";
-import { HiOutlineLightBulb } from "react-icons/hi";
-import { CgAttachment } from "react-icons/cg";
-import { AiTwotoneDatabase } from "react-icons/ai";
 
 export const adminSidebarData = [
   {
     id: 0,
     title: "Dashboard",
-    icon: MdSpaceDashboard,
+    icon: LuLayoutDashboard,
     navigateTo: "/dashboard",
   },
   {
     id: 1,
     title: "Factory",
-    icon: MdFactory,
+    icon: LuFactory,
     navigateTo: "/factory",
   },
   {
     id: 2,
     title: "Customer",
-    icon: MdGroups,
+    icon: LuUsers,
     navigateTo: "/customer",
   },
   {
     id: 3,
     title: "Season",
-    icon: FiCalendar,
+    icon: LuCalendar,
     navigateTo: "/season",
   },
   {
     id: 4,
     title: "Style",
-    icon: FaTshirt,
+    icon: LuShirt,
     navigateTo: "/style",
   },
   {
@@ -64,19 +64,19 @@ export const adminSidebarData = [
   {
     id: 7,
     title: "Operation Details",
-    icon: PiListBulletsFill,
+    icon: LuClipboardList,
     navigateTo: "/operation-details",
     submenu: [
       {
         id: 71,
         title: "Add New",
-        icon: IoAddCircleSharp,
+        icon: LuCirclePlus,
         navigateTo: "/operation-bulletin/add",
       },
       {
         id: 72,
         title: "View Operations",
-        icon: FaRegEye,
+        icon: LuList,
         navigateTo: "/operation-bulletin/list",
       },
     ],
@@ -84,30 +84,30 @@ export const adminSidebarData = [
   {
     id: 8,
     title: "Operation Bulletin",
-    icon: AiTwotoneDatabase,
+    icon: LuTable2,
     navigateTo: "/bulletin/list-view",
   },
   {
     id: 9,
     title: "Layout",
-    icon: RiLayoutMasonryFill,
+    icon: LuLayoutGrid,
     navigateTo: "/Layout",
   },
   {
     id: 10,
     title: "Innovations",
-    icon: HiOutlineLightBulb,
+    icon: LuLightbulb,
     submenu: [
       {
         id: 100,
         title: "Attachments",
-        icon: CgAttachment,
+        icon: LuPaperclip,
         navigateTo: "/innovations/attachments",
       },
       {
         id: 101,
         title: "Jig Operations",
-        icon: FaRegEye,
+        icon: LuWrench,
         navigateTo: "/innovations/jig-operations",
       },
     ],
@@ -115,28 +115,13 @@ export const adminSidebarData = [
   {
     id: 11,
     title: "Report",
-    icon: TbReport,
+    icon: LuChartColumn,
     navigateTo: "/reports",
   },
   {
     id: 12,
     title: "Manage Users",
-    icon: FaUsersCog,
+    icon: LuUserCog,
     navigateTo: "/manage-users",
   },
 ];
-
-// export const userSidebar = [
-//   {
-//     id: 1,
-//     title: "Factory",
-//     icon: MdFactory,
-//     navigateTo: "/factory",
-//   },
-//   {
-//     id: 2,
-//     title: "Customer",
-//     icon: MdGroups,
-//     navigateTo: "/customer",
-//   },
-// ];

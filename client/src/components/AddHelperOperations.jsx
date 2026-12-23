@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Formik, Form } from "formik";
 import * as Yup from "yup";
 import { motion, AnimatePresence } from "framer-motion";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 import axios from "axios";
 import { IoMdClose } from "react-icons/io";
 

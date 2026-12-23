@@ -1,32 +1,34 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation, useParams } from "react-router-dom";
+import {
+  useLocation,
+  useNavigate,
+  useOutletContext,
+  useParams,
+} from "react-router-dom";
 import axios from "axios";
-import { ClipLoader } from "react-spinners";
-import { BsArrowsMove } from "react-icons/bs";
-import { MdEdit } from "react-icons/md";
-import { MdOutlineDeleteForever } from "react-icons/md";
-import { BiPlus } from "react-icons/bi";
 import { IoClose } from "react-icons/io5";
-import Swal from "sweetalert2";
+import {
+  LuArrowLeft,
+  LuChevronDown,
+  LuChevronUp,
+  LuClipboardList,
+  LuGripVertical,
+  LuLoaderCircle,
+  LuSearch,
+} from "react-icons/lu";
+import Swal from "../utils/dialogs";
+import PageHeader from "./PageHeader";
+import SearchInput from "./ui/SearchInput";
+import { EmptyState, ErrorState } from "./ui/States";
+import { HelperOperations, OperationCard } from "./BulletinOperations";
 import AddSubOperation from "./AddSubOperation";
 import { motion, AnimatePresence } from "framer-motion";
-import { LuConstruction } from "react-icons/lu";
-import { FaArrowLeft } from "react-icons/fa6";
-import { BsFillCloudUploadFill } from "react-icons/bs";
 import CameraOrBrowse from "./CameraOrBrowse";
 import { useAuth } from "../hooks/useAuth";
-import { FaPhotoVideo } from "react-icons/fa";
-import { MdOutlineDriveFileRenameOutline } from "react-icons/md";
-import { FaCheck } from "react-icons/fa";
-import { RxCross2 } from "react-icons/rx";
 import UploadMaterial from "./UploadMaterial";
 import ImageCaptureOrBrowse from "./ImageCaptureorBrows";
 import TechPackUploader from "./TechPackUploader";
 import FolderDocumentsUploader from "./FolderDocumentsUploader";
-import { FaPlay, FaImage, FaFileExcel, FaFolder } from "react-icons/fa";
-import { FaUpload, FaFolderOpen } from "react-icons/fa";
-import { MdOutlineSaveAlt } from "react-icons/md";
-import { MdOutlinePersonAddAlt } from "react-icons/md";
 // Import DnD Kit components
 import {
   DndContext,
@@ -42,26 +44,19 @@ import {
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
-  useSortable,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import AddHelperOperations from "./AddHelperOperations";
-import { IoIosArrowDropup, IoIosArrowUp } from "react-icons/io";
 
 // Dragging overlay component
 const DraggingOverlay = ({ activeWorkstation }) => {
   if (!activeWorkstation) return null;
 
   return (
-    <div className="card border-2 border-blue-500 opacity-80">
-      <div className="px-4 py-4 sm:px-6 bg-gray-100">
-        <div className="flex items-center gap-2">
-          <BsArrowsMove className="text-blue-600" />
-          <h5 className="text-base font-semibold text-gray-900">
-            {activeWorkstation.operation_name || "Not assigned yet"}
-          </h5>
-        </div>
-      </div>
+    <div className="card flex items-center gap-2 border-blue-500 px-4 py-3 shadow-raised">
+      <LuGripVertical size={16} className="text-gray-500" />
+      <p className="section-title">
+        {activeWorkstation.operation_name || "Not assigned"}
+      </p>
     </div>
   );
 };
@@ -93,14 +88,12 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
   const apiUrl = import.meta.env.VITE_API_URL;
   const location = useLocation();
   const navigate = useNavigate();
-  const excelUploadRef = useRef();
-  const fileUploadRef = useRef();
   const { state } = location;
   const { layoutId, styleId, styleNo: pStyleNo } = useParams();
   // console.log("state: ", pStyleNo);
   useEffect(() => {
     if (state?.layout) {
-      setLayoutId(state.layout);
+      setLayoutId?.(state.layout);
       setStyleNo(state.style.style.style_no);
     }
   }, [state]);
@@ -110,6 +103,8 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
   const [helperList, setHelperList] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const setPageName = useOutletContext();
   const [isAddingSubM, setIsAddingSubM] = useState(false);
   const [selectedWorkstation, setSelectedWorkstation] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -125,8 +120,6 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
     styleNo: "",
   });
 
-  const [showEUploadOrView, setShowEUploadOrView] = useState(false);
-  const [showFUploadOrView, setShowFUploadOrView] = useState(false);
   const [editingWorkstationId, setEditingWorkstationId] = useState(null);
   const [newWorkstationNo, setNewWorkstationNo] = useState("");
   const [uploadingMaterial, setUploadingMaterial] = useState(null);
@@ -167,36 +160,6 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
     };
   }, [isUploading]);
 
-  // upload excel outside click check
-  useEffect(() => {
-    const isOutsideClick = (e) => {
-      if (
-        excelUploadRef.current &&
-        !excelUploadRef.current.contains(e.target)
-      ) {
-        setShowEUploadOrView(false);
-      }
-    };
-
-    document.addEventListener("mousedown", isOutsideClick);
-    return () => {
-      document.removeEventListener("mousedown", isOutsideClick);
-    };
-  }, [excelUploadRef]);
-
-  // file upload outside click function
-  useEffect(() => {
-    const handleOutsideClick = (e) => {
-      if (fileUploadRef.current && !fileUploadRef.current.contains(e.target)) {
-        setShowFUploadOrView(false);
-      }
-    };
-    document.addEventListener("mousedown", handleOutsideClick);
-    return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-    };
-  }, [fileUploadRef]);
-
   // FIXED: Initialize uploading data with style info - RESTORED from working code
   // console.log("style 👖: ", style);
   useEffect(() => {
@@ -208,36 +171,17 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
     }
   }, [style]);
 
-  const workstatoinVarient = {
-    hidden: {
-      opacity: 0,
-    },
-    visible: {
-      opacity: 1,
-      transition: {
-        duration: 0.5,
-        staggerChildren: 0.2,
-      },
-    },
-    exit: {
-      opacity: 0,
-      x: 5,
-    },
-  };
-
-  const workstationCardVariant = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.3 },
-    },
-  };
+  // Show the style number in the breadcrumb
+  useEffect(() => {
+    if (style?.style_no) setPageName(`Style ${style.style_no}`);
+    return () => setPageName(null);
+  }, [style, setPageName]);
 
   // MODIFIED: Updated to handle new backend response format with helpers
   const getWorkstations = async () => {
     try {
       setIsLoading(true);
+      setError(null);
       const response = await axios.get(
         `${apiUrl}/api/workstations/getWorkstations/${styleId}`,
       );
@@ -506,38 +450,6 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
     }
   }, [styleId, state?.layout, layoutId]);
 
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
-  const handleViewStyleTechPacks = () => {
-    sessionStorage.setItem("listScroll", window.scrollY);
-    navigate("/style/tech-packs", {
-      state: {
-        styleId: state.style?.style?.style_id,
-        styleNo: state.style?.style?.style_no,
-        layoutId: state.layout,
-      },
-    });
-  };
-
-  const handleViewStyleDocuments = () => {
-    sessionStorage.setItem("listScroll", window.scrollY);
-    navigate("/style/documents", {
-      state: {
-        styleId: state.style?.style?.style_id,
-        styleNo: state.style?.style?.style_no,
-        layoutId: state.layout,
-      },
-    });
-  };
-
   // ============= FIXED: CRITICAL FIX - RESTORED FROM WORKING CODE =============
   const handleUploadData = (moId, sopId, soName, subOpId) => {
     setUploadingData((prev) => ({
@@ -563,78 +475,6 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
     }));
   };
   // ============================================================================
-
-  const showExcelUpload = () => {
-    return (
-      <div
-        ref={excelUploadRef}
-        className="relative bg-green-600 rounded-bl-lg rounded-br-lg shadow-xl border border-gray-200"
-      >
-        <div className="py-2">
-          <button
-            className="flex items-center gap-3 w-full px-2 py-2 justify-center text-left text-sm hover:bg-green-500/80 transition-colors"
-            onClick={() => {
-              setUploadingMaterial("techpack");
-              setIsUploading(true);
-              setShowEUploadOrView(false);
-            }}
-          >
-            <FaUpload className="text-white text-lg" />
-            <span className="hidden md:block text-white font-semibold">
-              Upload
-            </span>
-          </button>
-          <div className="h-1 bg-gray-100 mx-2 my-2"></div>
-          <button
-            className="flex items-center gap-3 justify-center w-full px-2 py-2 text-left text-sm hover:bg-green-500/80 transition-colors"
-            onClick={() => {
-              setShowEUploadOrView(false);
-              handleViewStyleTechPacks();
-            }}
-          >
-            <FaFolderOpen className="text-white text-lg" />
-            <span className="hidden md:block text-white font-semibold">
-              View
-            </span>
-          </button>
-        </div>
-      </div>
-    );
-  };
-
-  const showFileUpload = () => {
-    return (
-      <div
-        ref={fileUploadRef}
-        className="relative bg-blue-500 rounded-bl-md rounded-br-md shadow-xl border border-gray-200"
-      >
-        <div className="py-2">
-          <button
-            className="flex items-center gap-3 w-full px-2 justify-center py-2 text-left text-sm hover:bg-blue-400 transition-colors"
-            onClick={() => {
-              setUploadingMaterial("folder");
-              setIsUploading(true);
-              setShowFUploadOrView(false);
-            }}
-          >
-            <FaUpload className="text-white text-lg" />
-            <span className="hidden md:block text-white">Upload</span>
-          </button>
-          <div className="h-1 bg-gray-100 mx-2 my-2"></div>
-          <button
-            className="flex items-center gap-3 w-full px-2 justify-center py-2 text-left text-sm hover:bg-blue-400 transition-colors"
-            onClick={() => {
-              setShowFUploadOrView(false);
-              handleViewStyleDocuments();
-            }}
-          >
-            <FaFolderOpen className="text-white text-lg" />
-            <span className="hidden md:block text-white">View</span>
-          </button>
-        </div>
-      </div>
-    );
-  };
 
   const handleDragStart = (event) => {
     const { active } = event;
@@ -679,7 +519,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
         position: "bottom-end",
         icon: "info",
         title: "Order Changed",
-        text: "Workstation order updated locally. Click 'Save Layout' to save permanently.",
+        text: 'Choose "Save order" to keep it.',
         timer: 2000,
         showConfirmButton: false,
         timerProgressBar: true,
@@ -803,608 +643,182 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
     }
   };
 
-  const SortableWorkstationCard = ({ workstation }) => {
-    const {
-      attributes,
-      listeners,
-      setNodeRef,
-      transform,
-      transition,
-      isDragging,
-    } = useSortable({ id: workstation.workstation_id });
+  const isAdmin = userRole === "Admin" || userRole === "SuperAdmin";
 
-    const style = {
-      transform: CSS.Transform.toString(transform),
-      transition,
-      opacity: isDragging ? 0.5 : 1,
-      cursor: "grab",
-    };
-
-    return (
-      <div
-        ref={setNodeRef}
-        style={style}
-        className="card overflow-hidden divide-y divide-gray-200"
-      >
-        <div className="px-4 py-1 md:py-4 sm:px-6 bg-gray-50">
-          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between md:gap-4">
-            <div className="flex items-center gap-2">
-              {(userRole === "Admin" || userRole === "SuperAdmin") && (
-                <button
-                  className="cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 p-1"
-                  {...attributes}
-                  {...listeners}
-                  title="Drag to reorder"
-                  style={{ touchAction: "none" }}
-                >
-                  <BsArrowsMove className="text-xl" />
-                </button>
-              )}
-
-              <div>
-                <h3 className="section-title leading-6">
-                  <div className="">
-                    <h5 className="mt-2 text-base font-semibold flex flex-wrap items-center gap-x-2 text-gray-900">
-                      {workstation.operation_name || "Not assigned"}
-                      <span className="text-xs text-gray-500 ml-2">
-                        (ID: {workstation.operation_id})
-                      </span>
-                    </h5>
-                    <div className="">
-                      <h4 className="text-xs text-gray-100">
-                        {workstation?.workstation_id}
-                      </h4>
-                    </div>
-                  </div>
-                </h3>
-              </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-2 gap-2">
-              <span className="text-xs text-gray-500">
-                Created: {formatDate(workstation.createdAt)}
-              </span>
-              {/* {(userRole === "Admin" || userRole === "SuperAdmin") && (
-                <div className="flex gap-x-2">
-                  <button
-                    className="icon-btn"
-                    title="Add sub operation"
-                    onClick={() => {
-                      sessionStorage.setItem("listScroll", window.scrollY);
-                      openAddSubOperationModal(workstation);
-                    }}
-                  >
-                    <BiPlus className="text-2xl hover:scale-150" />
-                  </button>
-
-                  <button
-                    className="icon-btn"
-                    title="Add helper operation"
-                    onClick={() => {
-                      sessionStorage.setItem("listScroll", window.scrollY);
-                      openAddHelperOperationModal(workstation);
-                    }}
-                  >
-                    <MdOutlinePersonAddAlt className="text-2xl hover:scale-150" />
-                  </button>
-                </div>
-              )} */}
-            </div>
-          </div>
-        </div>
-
-        <div className="px-4 py-5 sm:p-6">
-          <h4 className="text-sm font-medium text-gray-900 mb-3">
-            Sub-op Count - {workstation.subOperations.length}
-          </h4>
-
-          {workstation.subOperations.length === 0 ? (
-            <p className="text-gray-500 text-sm">No sub-operations assigned</p>
-          ) : (
-            <div className="overflow-y-hidden overflow-x-auto  border border-gray-200 rounded-lg">
-              <table className="min-w-full divide-y divide-gray-200 table-fixed">
-                <thead className="table-head">
-                  <tr>
-                    <th className="px-4 py-3 text-left w-16">
-                      ID
-                    </th>
-                    <th className="px-4 py-3 text-left w-64">
-                      Operation
-                    </th>
-                    <th className="px-4 py-3 text-left w-24">
-                      SMV
-                    </th>
-                    <th className="px-4 py-3 text-left w-24">
-                      Machine Type
-                    </th>
-                    <th className="text-center px-4 py-3 text-left w-40">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y text-sm divide-gray-200">
-                  {workstation.subOperations.map((subOp) => (
-                    <tr
-                      key={`${workstation.workstation_id}-${subOp?.sub_operation_id || subOp?.helper_id}`}
-                    >
-                      <td className="px-4 py-3 font-medium text-gray-900 w-16">
-                        {subOp?.sub_operation_id ||
-                          subOp?.helper?.operation_code}
-                      </td>
-                      <td className="px-4 py-3 text-gray-900 font-medium w-64 truncate">
-                        {subOp.suboperatoin?.sub_operation_name ||
-                          subOp.sub_operation_name ||
-                          subOp?.helper?.operation_name ||
-                          "N/A"}
-                      </td>
-                      <td className="px-4 py-3 text-gray-500 w-24">
-                        {subOp.suboperatoin?.smv ||
-                          subOp?.helper?.mc_smv ||
-                          "0.00"}
-                      </td>
-                      <td className="px-4 py-3 text-gray-500 w-24 whitespace-nowrap">
-                        {subOp.suboperatoin?.machine_type || "N/A"}
-                      </td>
-                      <td className="px-4 py-3 text-gray-500 w-24">
-                        {userRole === "Admin" || userRole === "SuperAdmin" ? (
-                          <div className="flex justify-center gap-2">
-                            {/* <button
-                              className="icon-btn icon-btn-danger"
-                              title="Delete"
-                              onClick={() => {
-                                {
-                                  subOp.sub_operation_id === null
-                                    ? helperOpDelete(
-                                        subOp.helper_id,
-                                        workstation.workstation_id,
-                                      )
-                                    : handleDeleteSubOP(
-                                        subOp.sub_operation_id,
-                                        workstation.workstation_id,
-                                      );
-                                }
-                              }}
-                            >
-                              <MdOutlineDeleteForever className="text-xl hover:scale-150" />
-                            </button> */}
-
-                            {/* ============= FIXED: UPLOAD BUTTON USING WORKING CODE ============= */}
-                            <button
-                              type="button"
-                              title="Upload media"
-                              className="icon-btn"
-                              onClick={() => {
-                                subOp.sub_operation_id !== null
-                                  ? handleUploadData(
-                                      subOp.suboperatoin?.main_operation_id ||
-                                        subOp.main_operation_id,
-                                      subOp.sub_operation_id,
-                                      subOp.suboperatoin?.sub_operation_name ||
-                                        subOp.sub_operation_name ||
-                                        "Untitled Operation",
-                                      subOp.sub_operation_id,
-                                    )
-                                  : handleHWUploadData(
-                                      subOp.helper_id,
-                                      subOp.helper_sub_op_id,
-                                      subOp?.helper?.operation_name ||
-                                        "Untitled Operation",
-                                      subOp.helper_sub_op_id,
-                                    );
-                                setUploadingMaterial(null);
-                                setIsUploading(true);
-                              }}
-                            >
-                              <BsFillCloudUploadFill className="text-lg" />
-                            </button>
-                            {/* ================================================================== */}
-
-                            <div className="relative">
-                              <div className="pointer-events-none absolute -right-1.5 -top-1.5 z-[1] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-tone px-1">
-                                {subOp.sub_operation_id === null ? (
-                                  <p className="text-[11px] font-medium text-white">
-                                    {!subOp?.helper?.videos?.length
-                                      ? "0"
-                                      : subOp.helper?.videos.length > 99
-                                        ? "+99"
-                                        : subOp.helper?.videos.length}
-                                  </p>
-                                ) : (
-                                  <p className="text-[11px] font-medium text-white">
-                                    {!subOp.suboperatoin?.media_count
-                                      ? "0"
-                                      : subOp.suboperatoin.media_count > 100
-                                        ? "+99"
-                                        : subOp.suboperatoin.media_count}
-                                  </p>
-                                )}
-                              </div>
-                              <button
-                                type="button"
-                                className="icon-btn"
-                                title="Watch videos"
-                                onClick={() => {
-                                  sessionStorage.setItem(
-                                    "listScroll",
-                                    window.scrollY,
-                                  );
-                                  if (subOp.sub_operation_id === null) {
-                                    navigate(
-                                      `/helper/videos/${subOp?.helper?.helper_id}`,
-                                      {
-                                        state: {
-                                          subOpId: subOp?.helper?.helper_id,
-                                          isHelper: true,
-                                        },
-                                      },
-                                    );
-                                  } else {
-                                    navigate("/sub-operation/videos", {
-                                      state: {
-                                        subOpId: subOp.sub_operation_id,
-                                      },
-                                    });
-                                  }
-                                }}
-                              >
-                                <FaPlay className="text-lg" />
-                              </button>
-                            </div>
-
-                            <div className="relative">
-                              <div className="pointer-events-none absolute -right-1.5 -top-1.5 z-[1] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-tone px-1">
-                                {subOp.sub_operation_id === null ? (
-                                  <p className="text-[11px] font-medium text-white">
-                                    {!subOp?.helper?.images?.length
-                                      ? "0"
-                                      : subOp.helper?.images.length > 99
-                                        ? "+99"
-                                        : subOp.helper?.images.length}
-                                  </p>
-                                ) : (
-                                  <p className="text-[11px] font-medium text-white">
-                                    {!subOp.suboperatoin?.image_count
-                                      ? "0"
-                                      : subOp.suboperatoin.image_count > 100
-                                        ? "+99"
-                                        : subOp.suboperatoin.image_count}
-                                  </p>
-                                )}
-                              </div>
-                              <button
-                                type="button"
-                                title="Images"
-                                className="icon-btn"
-                                onClick={() => {
-                                  sessionStorage.setItem(
-                                    "listScroll",
-                                    window.scrollY,
-                                  );
-                                  if (subOp.sub_operation_id === null) {
-                                    navigate(
-                                      `/helper/images/${subOp?.helper?.helper_id}`,
-                                    );
-                                  } else {
-                                    navigate("/sub-operation/images", {
-                                      state: {
-                                        subOpId: subOp.sub_operation_id,
-                                      },
-                                    });
-                                  }
-                                }}
-                              >
-                                <FaImage className="text-lg" />
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex justify-center gap-2">
-                            <button
-                              type="button"
-                              title="Watch videos"
-                              className="icon-btn"
-                              onClick={() =>
-                                navigate("/sub-operation/videos", {
-                                  state: {
-                                    subOpId: subOp.sub_operation_id,
-                                  },
-                                })
-                              }
-                            >
-                              <FaPlay className="text-lg" />
-                            </button>
-
-                            <button
-                              type="button"
-                              title="Watch images"
-                              className="icon-btn"
-                              onClick={() =>
-                                navigate("/sub-operation/images", {
-                                  state: {
-                                    subOpId: subOp.sub_operation_id,
-                                  },
-                                })
-                              }
-                            >
-                              <FaImage className="text-lg" />
-                            </button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </div>
-    );
+  const openPage = (path, state) => {
+    sessionStorage.setItem("listScroll", window.scrollY);
+    navigate(path, { state });
   };
 
-  // Helper Operations Component
-  const HelperOperationsSection = () => {
-    if (!helperList || helperList.length === 0) {
-      return null;
-    }
-
-    return (
-      <div className="mt-8">
-        <h2 className="page-title mb-4">
-          Helper Operations
-        </h2>
-        <div className="card overflow-hidden">
-          <div className="px-4 py-5 sm:p-6">
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="table-head">
-                  <tr>
-                    <th className="px-4 py-3 text-left">
-                      ID
-                    </th>
-                    <th className="px-4 py-3 text-left">
-                      Code
-                    </th>
-                    <th className="px-4 py-3 text-left">
-                      Operation Name
-                    </th>
-                    <th className="px-4 py-3 text-left">
-                      Machine Type
-                    </th>
-                    <th className="px-4 py-3 text-left">
-                      SMV
-                    </th>
-                    <th className="text-center px-4 py-3">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {helperList.map((helper) => (
-                    <tr key={helper.helper_id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 text-sm text-gray-900">
-                        {helper.helper_id}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-900 font-medium">
-                        {helper.operation_code}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-900">
-                        {helper.operation_name}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-500">
-                        {helper.mc_type || "N/A"}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-500">
-                        {helper.mc_smv || "0.00"}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-500">
-                        <div className="flex justify-center space-x-2">
-                          {/* Delete Button */}
-                          {(userRole === "Admin" ||
-                            userRole === "SuperAdmin") && (
-                            <button
-                              className="icon-btn icon-btn-danger"
-                              title="Delete"
-                              onClick={() => helperOpDelete(helper.helper_id)}
-                            >
-                              <MdOutlineDeleteForever className="text-xl hover:scale-150" />
-                            </button>
-                          )}
-
-                          {/* Upload Button */}
-                          <button
-                            type="button"
-                            title="Upload media"
-                            className="icon-btn"
-                            onClick={() => {
-                              handleHWUploadData(
-                                helper.helper_id,
-                                null,
-                                helper.operation_name,
-                                null,
-                              );
-                              setUploadingMaterial(null);
-                              setIsUploading(true);
-                            }}
-                          >
-                            <BsFillCloudUploadFill className="text-lg" />
-                          </button>
-
-                          {/* Video Count */}
-                          <div className="relative">
-                            <div className="pointer-events-none absolute -right-1.5 -top-1.5 z-[1] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-tone px-1">
-                              <p className="text-[11px] font-medium text-white">
-                                {!helper.video_count
-                                  ? "0"
-                                  : helper.video_count > 99
-                                    ? "+99"
-                                    : helper.video_count}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              className="icon-btn"
-                              title="Watch videos"
-                              onClick={() => {
-                                sessionStorage.setItem(
-                                  "listScroll",
-                                  window.scrollY,
-                                );
-                                navigate(`/helper/videos/${helper.helper_id}`, {
-                                  state: {
-                                    subOpId: helper.helper_id,
-                                    isHelper: true,
-                                  },
-                                });
-                              }}
-                            >
-                              <FaPlay className="text-lg" />
-                            </button>
-                          </div>
-
-                          {/* Image Count */}
-                          <div className="relative">
-                            <div className="pointer-events-none absolute -right-1.5 -top-1.5 z-[1] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-tone px-1">
-                              <p className="text-[11px] font-medium text-white">
-                                {!helper.image_count
-                                  ? "0"
-                                  : helper.image_count > 99
-                                    ? "+99"
-                                    : helper.image_count}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              title="Images"
-                              className="icon-btn"
-                              onClick={() => {
-                                sessionStorage.setItem(
-                                  "listScroll",
-                                  window.scrollY,
-                                );
-                                navigate(`/helper/images/${helper.helper_id}`);
-                              }}
-                            >
-                              <FaImage className="text-lg" />
-                            </button>
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+  const openUpload = () => {
+    setUploadingMaterial(null);
+    setIsUploading(true);
   };
+
+  const toSubOperationRow = (subOp) => ({
+    id: subOp.sub_operation_id,
+    name: subOp.sub_operation_name,
+    smv: subOp.smv,
+    machine: subOp.machine_type,
+    actions: {
+      videoCount: subOp.media_count,
+      imageCount: subOp.image_count,
+      onVideos: () =>
+        openPage("/sub-operation/videos", { subOpId: subOp.sub_operation_id }),
+      onImages: () =>
+        openPage("/sub-operation/images", { subOpId: subOp.sub_operation_id }),
+      onUpload:
+        isAdmin &&
+        (() => {
+          handleUploadData(
+            subOp.main_operation_id,
+            subOp.sub_operation_id,
+            subOp.sub_operation_name || "Untitled Operation",
+            subOp.sub_operation_id,
+          );
+          openUpload();
+        }),
+    },
+  });
+
+  const toHelperRow = (helper) => ({
+    id: helper.helper_id,
+    code: helper.operation_code,
+    name: helper.operation_name,
+    smv: helper.mc_smv,
+    machine: helper.mc_type,
+    actions: {
+      videoCount: helper.video_count,
+      imageCount: helper.image_count,
+      onVideos: () =>
+        openPage(`/helper/videos/${helper.helper_id}`, {
+          subOpId: helper.helper_id,
+          isHelper: true,
+        }),
+      onImages: () => openPage(`/helper/images/${helper.helper_id}`),
+      onUpload: () => {
+        handleHWUploadData(helper.helper_id, null, helper.operation_name, null);
+        openUpload();
+      },
+      onDelete: isAdmin && (() => helperOpDelete(helper.helper_id)),
+    },
+  });
+
+  // Searching a main operation shows all of it; otherwise only matching rows
+  const keyword = searchTerm.trim().toLowerCase();
+  const isMatch = (...values) =>
+    values.some((value) => String(value ?? "").toLowerCase().includes(keyword));
+  const visibleWorkstations = workstationList
+    .map((workstation) => ({
+      workstation,
+      rows: workstation.subOperations
+        .filter(
+          (subOp) =>
+            isMatch(workstation.operation_name) ||
+            isMatch(
+              subOp.sub_operation_name,
+              subOp.sub_operation_id,
+              subOp.machine_type,
+            ),
+        )
+        .map(toSubOperationRow),
+    }))
+    .filter(
+      ({ workstation, rows }) =>
+        rows.length > 0 || isMatch(workstation.operation_name),
+    );
+  const visibleHelpers = helperList.filter((helper) =>
+    isMatch(
+      helper.operation_name,
+      helper.operation_code,
+      helper.helper_id,
+      helper.mc_type,
+    ),
+  );
+  // Positions are only meaningful when the whole list is on screen
+  const canReorder = isAdmin && !keyword;
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <ClipLoader size={50} color="#2563EB" />
+      <div role="status" aria-label="Loading" className="space-y-4 px-4 py-6 md:px-8">
+        <div className="skeleton h-7 w-56" />
+        <div className="skeleton h-9 w-72" />
+        {[1, 2, 3].map((item) => (
+          <div key={item} className="card space-y-4 p-5">
+            <div className="skeleton h-4 w-1/3" />
+            <div className="skeleton h-3 w-full" />
+            <div className="skeleton h-3 w-5/6" />
+          </div>
+        ))}
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="bg-red-50 border-l-4 border-red-500 p-4 my-6 rounded">
-        <div className="flex">
-          <div className="flex-shrink-0">
-            <svg
-              className="h-5 w-5 text-red-500"
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-            >
-              <path
-                fillRule="evenodd"
-                d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </div>
-          <div className="ml-3">
-            <p className="text-sm text-red-700">{error}</p>
-            <button
-              onClick={getWorkstations}
-              className="mt-2 text-sm text-red-600 hover:text-red-500 font-medium"
-            >
-              Retry
-            </button>
-          </div>
-        </div>
+      <div className="px-4 py-6 md:px-8">
+        <ErrorState
+          title="Operations could not be loaded"
+          text="Check your connection and try again."
+          onRetry={getWorkstations}
+        />
       </div>
     );
   }
 
   return (
-    <div className="px-4 py-6 sm:px-6 lg:px-8 relative">
-      {(userRole === "Admin" || userRole === "SuperAdmin") &&
-        hasUnsavedChanges && (
-          <div className="fixed bottom-16 right-6 z-40 flex flex-col items-end gap-2">
-            <button
-              onClick={resetToOriginalOrder}
-              className="btn btn-secondary"
-              title="Reset to original order"
-            >
-              <RxCross2 className="text-xl" />
-              <span className="hidden sm:inline">Reset</span>
-            </button>
-
-            <button
-              onClick={saveLayoutOrder}
-              disabled={isSavingOrder}
-              className={`${
-                isSavingOrder
-                  ? "bg-blue-300 cursor-not-allowed"
-                  : "bg-blue-500 hover:bg-blue-600"
-              } text-white px-4 py-3 rounded-lg shadow-lg flex items-center justify-center gap-2 transition-all duration-200`}
-              title="Save operation order"
-            >
-              {isSavingOrder ? (
-                <>
-                  <ClipLoader size={20} color="#ffffff" />
-                  <span className="hidden sm:inline">Saving...</span>
-                </>
-              ) : (
-                <>
-                  <MdOutlineSaveAlt className="text-xl" />
-                  <span className="hidden sm:inline">Save Layout Order</span>
-                  <span className="sm:hidden">Save</span>
-                </>
-              )}
-            </button>
-          </div>
-        )}
-
-      <div className="fixed right-6 bottom-4">
-        <div className="flex gap-x-4">
+    <div className="px-4 py-6 md:px-8">
+      {isAdmin && hasUnsavedChanges && (
+        <div className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md animate-pop-in items-center gap-2 rounded-xl border border-gray-200 bg-white p-3 shadow-raised">
+          <p className="mr-auto pl-1 text-[13px] font-medium text-gray-900">
+            Order not saved
+          </p>
           <button
-            title="Go Top of the page"
-            className="p-2 bg-gray-500/40 hover:bg-gray-500/70 rounded-full duration-200"
-            onClick={() => {
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
+            type="button"
+            className="btn btn-secondary"
+            disabled={isSavingOrder}
+            onClick={resetToOriginalOrder}
           >
-            <IoIosArrowUp className="text-xl text-white" />
+            Reset
           </button>
           <button
-            title="Go Bottom of the page"
-            onClick={() => {
-              window.scrollTo({
-                top: document.documentElement.scrollHeight,
-                behavior: "smooth",
-              });
-            }}
-            className="p-2 bg-gray-500/40 hover:bg-gray-500/70 rounded-full duration-200"
+            type="button"
+            className="btn btn-primary"
+            disabled={isSavingOrder}
+            onClick={saveLayoutOrder}
           >
-            <IoIosArrowUp className="text-xl text-white rotate-180" />
+            {isSavingOrder && (
+              <LuLoaderCircle size={16} className="animate-spin" />
+            )}
+            {isSavingOrder ? "Saving" : "Save order"}
           </button>
         </div>
+      )}
+
+      <div className="fixed bottom-4 right-4 z-30 hidden flex-col rounded-lg border border-gray-200 bg-white p-0.5 shadow-raised sm:flex">
+        <button
+          type="button"
+          title="Go to top"
+          aria-label="Go to top"
+          className="icon-btn"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        >
+          <LuChevronUp size={18} />
+        </button>
+        <button
+          type="button"
+          title="Go to bottom"
+          aria-label="Go to bottom"
+          className="icon-btn"
+          onClick={() =>
+            window.scrollTo({
+              top: document.documentElement.scrollHeight,
+              behavior: "smooth",
+            })
+          }
+        >
+          <LuChevronDown size={18} />
+        </button>
       </div>
 
       {/* ============= FIXED: UPLOAD MODAL - EXACTLY LIKE WORKING CODE ============= */}
@@ -1540,133 +954,96 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
         </div>
       )}
 
-      <div className="mx-auto">
-        <div className="flex items-start justify-between">
-          <div className="mb-8">
-            <h1 className="page-title">
-              Operations Details
-            </h1>
-            <p className="mt-0 md:mt-2 text-gray-600">
-              <span className="hidden md:inline">Viewing operations</span>{" "}
-              information for style{" "}
-              <span className="text-blue-600 font-semibold">
-                #{style.style_no || "N/A"}
-              </span>
-            </p>
-          </div>
+      <button
+        type="button"
+        className="mb-3 inline-flex items-center gap-1.5 rounded text-[13px] font-medium text-gray-500 transition-colors hover:text-gray-900"
+        onClick={() => navigate(-1)}
+      >
+        <LuArrowLeft size={16} />
+        Back
+      </button>
+      <PageHeader
+        title={`Style ${style.style_no || "N/A"}`}
+        intro={[
+          style.style_name,
+          `${workstationList.length} ${workstationList.length === 1 ? "operation" : "operations"}`,
+          helperList.length > 0 &&
+            `${helperList.length} helper ${helperList.length === 1 ? "operation" : "operations"}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      >
+        <SearchInput
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Search operations"
+        />
+      </PageHeader>
 
-          <div className="flex items-center space-x-4">
-            <div className="relative">
-              {/* <button
-                type="button"
-                title="Style Tech Packs"
-                className="btn btn-primary"
-                onClick={() => setShowEUploadOrView(!showEUploadOrView)}
-              >
-                <FaFileExcel className="text-2xl" />
-                <p className="hidden md:block">Upload Layout</p>
-              </button> */}
-              <div className="absolute inset-x-0">
-                {showEUploadOrView && showExcelUpload()}
-              </div>
-            </div>
-
-            <div className="relative">
-              {/* <button
-                type="button"
-                title="Style Documents"
-                className="btn btn-primary"
-                onClick={() => setShowFUploadOrView(!showFUploadOrView)}
-              >
-                <FaFolder className="text-2xl hover:scale-125" />
-                <p className="hidden md:block">Documents</p>
-              </button> */}
-              <div className="absolute inset-x-0">
-                {showFUploadOrView && showFileUpload()}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="text-blue-600 hover:underline duration-150">
-          <button
-            type="button"
-            className="flex items-center gap-2"
-            onClick={() => navigate(-1)}
+      <div className="mt-6">
+        {keyword && visibleWorkstations.length + visibleHelpers.length === 0 && (
+          <EmptyState
+            icon={<LuSearch size={22} />}
+            title="No matching operations"
+            text={`Nothing matches "${searchTerm.trim()}".`}
           >
-            <FaArrowLeft /> Go back
-          </button>
-        </div>
-
-        {Array.isArray(workstationList) && workstationList.length === 0 ? (
-          <div className="bg-gray-50 rounded-lg p-8 text-center border border-gray-200">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-12 w-12 mx-auto text-gray-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1}
-                d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-            <h3 className="section-title mt-4">
-              No Operations Found
-            </h3>
-            <p className="mt-2 text-gray-500">
-              There are no operations configured for this style.
-            </p>
             <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setSearchTerm("")}
+            >
+              Clear search
+            </button>
+          </EmptyState>
+        )}
+        {!keyword && workstationList.length === 0 && (
+          <EmptyState
+            icon={<LuClipboardList size={22} />}
+            title="No operations yet"
+            text="There are no operations set up for this style."
+          >
+            <button
+              type="button"
+              className="btn btn-secondary"
               onClick={getWorkstations}
-              className="btn btn-primary mt-4"
             >
               Refresh
             </button>
-          </div>
-        ) : (
-          <AnimatePresence>
-            <motion.div
-              variants={workstatoinVarient}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              className="space-y-6"
-            >
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragStart={handleDragStart}
-                onDragEnd={handleDragEnd}
-                onDragCancel={handleDragCancel}
-              >
-                <SortableContext
-                  items={workstationList.map((ws) =>
-                    ws.workstation_id.toString(),
-                  )}
-                  strategy={verticalListSortingStrategy}
-                >
-                  {workstationList.map((workstation) => (
-                    <SortableWorkstationCard
-                      key={workstation.workstation_id}
-                      workstation={workstation}
-                    />
-                  ))}
-                </SortableContext>
-
-                <DragOverlay>
-                  <DraggingOverlay activeWorkstation={activeWorkstation} />
-                </DragOverlay>
-              </DndContext>
-            </motion.div>
-          </AnimatePresence>
+          </EmptyState>
         )}
 
-        {/* Helper Operations Section */}
-        <HelperOperationsSection />
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+          onDragCancel={handleDragCancel}
+        >
+          <SortableContext
+            items={visibleWorkstations.map(({ workstation }) =>
+              workstation.workstation_id.toString(),
+            )}
+            strategy={verticalListSortingStrategy}
+          >
+            <div className="space-y-4">
+              {visibleWorkstations.map(({ workstation, rows }) => (
+                <OperationCard
+                  key={workstation.workstation_id}
+                  workstation={workstation}
+                  rows={rows}
+                  canReorder={canReorder}
+                />
+              ))}
+            </div>
+          </SortableContext>
+          <DragOverlay>
+            <DraggingOverlay activeWorkstation={activeWorkstation} />
+          </DragOverlay>
+        </DndContext>
+
+        {visibleHelpers.length > 0 && (
+          <HelperOperations rows={visibleHelpers.map(toHelperRow)} />
+        )}
       </div>
     </div>
   );

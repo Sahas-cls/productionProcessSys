@@ -6,7 +6,7 @@ import axios from "axios";
 import useThreads from "../../hooks/useTreads";
 import useNeedles from "../../hooks/useNeedles";
 import useMachineTypes from "../../hooks/useMachineTypes";
-import Swal from "sweetalert2";
+import Swal from "../../utils/dialogs";
 
 const EditSubOperationPage = () => {
   const location = useLocation();

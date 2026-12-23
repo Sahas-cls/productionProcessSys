@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import {
   MdGroups2,
-  MdSpaceDashboard,
   MdOutlineRefresh,
   MdInfoOutline,
   MdCalendarToday,
@@ -43,21 +42,20 @@ import {
 
 // Kept outside Dashboard so the cards are not re-created on every render,
 // which restarts the count animation and can crash it.
-const StatCard = ({ title, value, icon: Icon, tone, onClick }) => (
+const StatCard = ({ title, value, icon: Icon, onClick }) => (
   <button
     type="button"
-    data-tone={tone}
     onClick={onClick}
-    className="group flex items-center gap-4 rounded-xl border border-tone/20 bg-tone-soft p-5 text-left transition duration-200 hover:border-tone/50 hover:shadow-raised"
+    className="card group flex items-center justify-between p-5 text-left transition duration-150 hover:border-gray-300 hover:shadow-raised"
   >
-    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-tone text-white">
-      <Icon size={24} />
-    </span>
     <span>
-      <span className="block text-2xl font-semibold tabular-nums tracking-tight text-gray-900">
-        <CountUp start={0} end={value ?? 0} duration={1} separator="," />
+      <span className="block text-[13px] font-medium text-gray-500">{title}</span>
+      <span className="mt-1.5 block text-2xl font-semibold tabular-nums tracking-tight text-gray-900">
+        <CountUp start={0} end={value ?? 0} duration={0.8} separator="," />
       </span>
-      <span className="block text-[13px] font-medium text-tone-ink">{title}</span>
+    </span>
+    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+      <Icon size={20} />
     </span>
   </button>
 );
@@ -531,7 +529,6 @@ const Dashboard = () => {
       <div className="mb-6">
         <PageHeader
           title="Dashboard"
-          icon={MdSpaceDashboard}
           intro="Production totals across customers, machines and styles"
         >
           <button
@@ -548,7 +545,6 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <StatCard
           title="Total Customers"
-          tone="violet"
           value={baseCounts.customers}
           icon={MdGroups2}
           onClick={() => {
@@ -557,7 +553,6 @@ const Dashboard = () => {
         />
         <StatCard
           title="Total Machines"
-          tone="teal"
           value={baseCounts.machines}
           icon={GiSewingMachine}
           onClick={() => {
@@ -566,7 +561,6 @@ const Dashboard = () => {
         />
         <StatCard
           title="Total Styles"
-          tone="pink"
           value={baseCounts.styles}
           icon={FaTshirt}
           onClick={() => {
@@ -676,7 +670,7 @@ const Dashboard = () => {
                   <Bar
                     dataKey="styles"
                     name="Styles Count"
-                    fill="#ea580c"
+                    fill="#2563eb"
                     maxBarSize={24}
                     radius={[4, 4, 0, 0]}
                     animationDuration={1500}
@@ -722,7 +716,7 @@ const Dashboard = () => {
                   <Bar
                     dataKey="total_styles"
                     name="Styles"
-                    fill="#7c3aed"
+                    fill="#2563eb"
                     maxBarSize={20}
                     radius={[0, 4, 4, 0]}
                   />

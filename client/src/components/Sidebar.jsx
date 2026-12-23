@@ -1,37 +1,45 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { IoChevronDown, IoClose } from "react-icons/io5";
+import { LuChevronDown, LuX } from "react-icons/lu";
 import concordLogo from "../assets/Sidebar-a/concord_logo.png";
 import { adminSidebarData } from "../data/sidebarData";
 import { getRouteMeta } from "../data/routeMeta";
-import { getTone } from "../data/tones";
 
 const itemClass = (active) =>
   `relative flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium transition-colors duration-150 focus-visible:ring-offset-0 ${
-    active ? "text-white" : "text-gray-300 hover:bg-white/5 hover:text-white"
+    active ? "text-blue-700" : "text-blue-100 hover:bg-white/10 hover:text-white"
   }`;
 
 // Label shown above the item with this id
 const SECTION_LABELS = { 1: "Master data", 7: "Production", 12: "Administration" };
 
-const SectionLabel = ({ itemId }) =>
+const SectionLabel = ({ itemId, isCollapsed }) =>
   SECTION_LABELS[itemId] ? (
-    <p className="px-3 pb-1.5 pt-5 text-xs font-medium text-gray-500">
-      {SECTION_LABELS[itemId]}
-    </p>
+    <>
+      <p
+        className={`px-3 pb-1.5 pt-5 text-xs font-medium text-blue-200 ${
+          isCollapsed ? "lg:hidden" : ""
+        }`}
+      >
+        {SECTION_LABELS[itemId]}
+      </p>
+      {isCollapsed && (
+        <div className="mx-3 my-3 hidden border-t border-white/10 lg:block" />
+      )}
+    </>
   ) : null;
 
 // Slides between items when the active page changes
 const ActivePill = () => (
   <motion.span
     layoutId="sidebar-active"
-    className="absolute inset-0 rounded-md bg-tone"
+    className="absolute inset-0 rounded-md bg-white shadow-sm"
     transition={{ type: "spring", stiffness: 420, damping: 36 }}
   />
 );
 
-const Sidebar = ({ isOpen, onClose }) => {
+const Sidebar = ({ isOpen, onClose, isCollapsed, onCollapsedChange }) => {
   const { pathname } = useLocation();
   const activePath = getRouteMeta(pathname).nav;
   const activeParentId = adminSidebarData.find((item) =>
@@ -54,6 +62,9 @@ const Sidebar = ({ isOpen, onClose }) => {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
+  // Collapsing only applies to the desktop sidebar, never to the mobile drawer
+  const hideText = isCollapsed ? "lg:hidden" : "";
+
   return (
     <>
       <AnimatePresence>
@@ -69,29 +80,29 @@ const Sidebar = ({ isOpen, onClose }) => {
       </AnimatePresence>
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 shrink-0 flex-col bg-primary transition-[transform,visibility] duration-300 ease-out lg:visible lg:sticky lg:top-0 lg:z-30 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 shrink-0 flex-col bg-sidebar transition-[transform,visibility,width] duration-200 ease-out lg:visible lg:sticky lg:top-0 lg:z-30 lg:translate-x-0 ${isCollapsed ? "lg:w-[68px]" : ""} ${
           isOpen ? "visible translate-x-0" : "invisible -translate-x-full"
         }`}
       >
         <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-5">
           <img src={concordLogo} alt="" className="h-8 w-8 object-contain" />
-          <div className="min-w-0 flex-1">
+          <div className={`min-w-0 flex-1 ${hideText}`}>
             <p className="truncate text-sm font-semibold text-white">
               Concord Group
             </p>
-            <p className="truncate text-xs text-gray-500">Operation Bulletin</p>
+            <p className="truncate text-xs text-blue-200">Operation Bulletin</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="rounded-lg p-1.5 text-gray-300 hover:bg-white/10 lg:hidden"
+            className="rounded-lg p-1.5 text-blue-100 hover:bg-white/10 lg:hidden"
           >
-            <IoClose size={20} />
+            <LuX size={18} />
           </button>
         </div>
 
-        <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 py-4">
+        <nav aria-label="Main" className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4">
           <ul className="space-y-0.5">
             {adminSidebarData.map((item) => {
               const isExpanded = expandedMenu === item.id;
@@ -99,37 +110,47 @@ const Sidebar = ({ isOpen, onClose }) => {
               if (!item.submenu) {
                 const isActive = item.navigateTo === activePath;
                 return (
-                  <li key={item.id} data-tone={getTone(item.navigateTo ?? item.title)}>
-                    <SectionLabel itemId={item.id} />
+                  <li key={item.id}>
+                    <SectionLabel itemId={item.id} isCollapsed={isCollapsed} />
                     <Link
                       to={item.navigateTo}
                       onClick={onClose}
                       aria-current={isActive ? "page" : undefined}
+                      title={isCollapsed ? item.title : undefined}
                       className={itemClass(isActive)}
                     >
                       {isActive && <ActivePill />}
                       <item.icon
-                        className={`relative shrink-0 text-lg ${isActive ? "text-white" : "text-tone-bright"}`}
+                        className={`relative shrink-0 text-[18px] ${isActive ? "text-blue-600" : "text-blue-200"}`}
                       />
-                      <span className="relative truncate">{item.title}</span>
+                      <span className={`relative truncate ${hideText}`}>{item.title}</span>
                     </Link>
                   </li>
                 );
               }
 
               return (
-                <li key={item.id} data-tone={getTone(item.navigateTo ?? item.title)}>
-                  <SectionLabel itemId={item.id} />
+                <li key={item.id}>
+                  <SectionLabel itemId={item.id} isCollapsed={isCollapsed} />
                   <button
                     type="button"
                     aria-expanded={isExpanded}
-                    onClick={() => setExpandedMenu(isExpanded ? null : item.id)}
-                    className={itemClass(false)}
+                    title={isCollapsed ? item.title : undefined}
+                    onClick={() => {
+                      // The group needs room for its links
+                      onCollapsedChange(false);
+                      setExpandedMenu(isExpanded && !isCollapsed ? null : item.id);
+                    }}
+                    className={
+                      isCollapsed && item.id === activeParentId
+                        ? `${itemClass(false)} lg:bg-white/10 lg:text-white`
+                        : itemClass(false)
+                    }
                   >
-                    <item.icon className="shrink-0 text-lg text-tone-bright" />
-                    <span className="flex-1 truncate">{item.title}</span>
-                    <IoChevronDown
-                      className={`transition-transform duration-200 ${
+                    <item.icon className="shrink-0 text-[18px] text-blue-200" />
+                    <span className={`flex-1 truncate ${hideText}`}>{item.title}</span>
+                    <LuChevronDown
+                      className={`transition-transform duration-200 ${hideText} ${
                         isExpanded ? "rotate-180" : ""
                       }`}
                     />
@@ -138,7 +159,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                   <AnimatePresence initial={false}>
                     {isExpanded && (
                       <motion.ul
-                        className="ml-5 space-y-1 overflow-hidden border-l border-white/10 pl-3"
+                        className={`ml-5 space-y-1 overflow-hidden border-l border-white/10 pl-3 ${hideText}`}
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: "auto", opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
@@ -156,7 +177,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                               >
                                 {isActive && <ActivePill />}
                                 <subItem.icon
-                                  className={`relative shrink-0 text-base ${isActive ? "text-white" : "text-tone-bright"}`}
+                                  className={`relative shrink-0 text-base ${isActive ? "text-blue-600" : "text-blue-200"}`}
                                 />
                                 <span className="relative truncate">
                                   {subItem.title}

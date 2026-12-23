@@ -3,7 +3,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Formik, Form, Field, useFormikContext } from "formik";
 import * as Yup from "yup";
 import { motion, AnimatePresence } from "framer-motion";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 
 // Custom component to handle field updates
 const SearchInputWithSuggestions = ({

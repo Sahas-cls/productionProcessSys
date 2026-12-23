@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { IoClose, IoAdd, IoTrash, IoPencil } from "react-icons/io5";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
-import swal from "sweetalert2";
+import swal from "../utils/dialogs";
 
 const ManageDepartments = ({ isOpen, onClose, factoryId, factoryName }) => {
   const [departments, setDepartments] = useState([]);

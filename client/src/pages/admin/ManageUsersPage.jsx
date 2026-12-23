@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import AddCustomer from "../../components/admin/AddCustomer";
 import { useAuth } from "../../hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import Swal from "sweetalert2";
+import Swal from "../../utils/dialogs";
 import ManageUsers from "../../components/ManageUsers";
 
 const ManageUsersPage = () => {

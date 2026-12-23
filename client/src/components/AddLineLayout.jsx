@@ -3,7 +3,7 @@ import { Formik, Form, Field, ErrorMessage, FieldArray } from "formik";
 import * as yup from "yup";
 import useStyles from "./../hooks/useStyles.js";
 import axios from "axios";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 import ReactPaginate from "react-paginate";
 import { useNavigate, useParams } from "react-router-dom";
 

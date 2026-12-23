@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo, useRef } from "react";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
 import axios from "axios";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 import useMachineTypes from "../hooks/useMachineTypes";
 import useAllMachine from "../hooks/useAllMachines";
 import useNeedles from "../hooks/useNeedles";

@@ -10,8 +10,8 @@ import * as yup from "yup";
 import axios from "axios";
 import { useUser } from "../../contexts/userContext.jsx";
 import useStyles from "../../hooks/useStyles.js";
-import swal from "sweetalert2";
-import Swal from "sweetalert2";
+import swal from "../../utils/dialogs";
+import Swal from "../../utils/dialogs";
 import { useNavigate } from "react-router-dom";
 
 const AddStyle = ({ userRole }) => {

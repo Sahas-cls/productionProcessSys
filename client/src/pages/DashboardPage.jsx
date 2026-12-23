@@ -3,7 +3,7 @@ import PageLoader from "../components/PageLoader";
 import AddFactory from "../components/admin/AddFactory";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../hooks/useAuth";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 import { useNavigate } from "react-router-dom";
 import Dashboard from "../components/Dashboard";
 

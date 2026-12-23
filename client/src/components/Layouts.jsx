@@ -16,7 +16,7 @@ import { BsFillCloudUploadFill } from "react-icons/bs";
 import { BsThreeDotsVertical } from "react-icons/bs";
 import TechPackUploader from "./TechPackUploader";
 import FolderDocumentsUploader from "./FolderDocumentsUploader";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 import { Navigate, useNavigate } from "react-router-dom";
 
 const ITEMS_PER_PAGE = 12;

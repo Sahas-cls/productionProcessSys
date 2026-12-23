@@ -7,7 +7,7 @@ import { FaMinus } from "react-icons/fa";
 import { PiPlusBold } from "react-icons/pi";
 import { motion } from "framer-motion";
 import axios from "axios";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 import { VscSaveAll } from "react-icons/vsc";
 import { IoIosArrowDropdown } from "react-icons/io";
 import useMachine from "../hooks/useMachine";

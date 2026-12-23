@@ -5,7 +5,7 @@ import { RxCross1 } from "react-icons/rx";
 import useStyles from "../hooks/useStyles";
 import * as yup from "yup";
 import axios from "axios";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 
 const AddOperationOB = ({
   setIsAddingMO,

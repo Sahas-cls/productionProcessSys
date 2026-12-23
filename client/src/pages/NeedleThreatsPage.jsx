@@ -5,7 +5,7 @@ import AddCustomer from "../components/admin/AddCustomer";
 import AddSeason from "../components/admin/AddSeason";
 import { useAuth } from "../hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 import AddNeedle from "../components/AddNeedle";
 import AddThreat from "../components/AddThread";
 import AddThread from "../components/AddThread";

@@ -18,7 +18,7 @@ import axios from "axios";
 import { useAuth } from "../hooks/useAuth";
 import Plyr from "plyr-react";
 import "plyr-react/plyr.css";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 import { MdOutlineArrowDropDownCircle } from "react-icons/md";
 import { motion, AnimatePresence } from "framer-motion";
 

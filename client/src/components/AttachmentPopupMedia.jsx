@@ -7,7 +7,7 @@ import * as Yup from "yup";
 import useSubOperations from "../hooks/useSubOperations";
 import useStylesLiveSearch from "../hooks/useStylesLiveSearch";
 import axios from "axios";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 
 const AttachmentPopupMedia = ({
   isOpen,

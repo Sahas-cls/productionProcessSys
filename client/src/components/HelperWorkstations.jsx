@@ -5,7 +5,7 @@ import { LuConstruction } from "react-icons/lu";
 import { TbMoodEmptyFilled } from "react-icons/tb";
 import { BsArrowsMove } from "react-icons/bs";
 import { useParams, useNavigate } from "react-router-dom";
-import Swal from "sweetalert2";
+import Swal from "../utils/dialogs";
 import AddHelperOperations from "./AddHelperOperations";
 import { BsFillCloudUploadFill } from "react-icons/bs";
 import {
@@ -786,7 +786,7 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
 
                           {/* Watch Videos Button with Counter */}
                           <div className="relative">
-                            <div className="pointer-events-none absolute -right-1.5 -top-1.5 z-[1] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-tone px-1">
+                            <div className="pointer-events-none absolute -right-1.5 -top-1.5 z-[1] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gray-700 px-1">
                               <p className="text-[11px] font-medium text-white">
                                 {!so?.helper?.videos?.length
                                   ? "0"
@@ -818,7 +818,7 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
 
                           {/* Watch Images Button with Counter */}
                           <div className="relative">
-                            <div className="pointer-events-none absolute -right-1.5 -top-1.5 z-[1] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-tone px-1">
+                            <div className="pointer-events-none absolute -right-1.5 -top-1.5 z-[1] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gray-700 px-1">
                               <p className="text-[11px] font-medium text-white">
                                 {!so?.helper?.images?.length
                                   ? "0"
