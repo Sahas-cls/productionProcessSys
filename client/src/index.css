@@ -131,6 +131,14 @@ input:-webkit-autofill {
     @apply text-[11px];
   }
 
+  /* Scrolls as usual, without showing the scroll bar */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Small labels */
   .badge {
     @apply inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700;

@@ -46,6 +46,26 @@ const AddSeason = ({ userRole }) => {
     );
   }, [seasonsList, searchTerm]);
 
+  // One group per customer, A-Z; seasons keep the server order (newest first)
+  const customerGroups = useMemo(() => {
+    const groups = new Map();
+
+    (filteredSeasons || []).forEach((season) => {
+      if (!groups.has(season.customer_id)) {
+        groups.set(season.customer_id, {
+          customerId: season.customer_id,
+          name: season.customer?.customer_name || "N/A",
+          seasons: [],
+        });
+      }
+      groups.get(season.customer_id).seasons.push(season);
+    });
+
+    return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [filteredSeasons]);
+
+  const canManage = userRole === "Admin" || userRole === "SuperAdmin";
+
   // Improved search function with debounce
   const handleSearch = (e) => {
     const value = e.target.value;
@@ -160,21 +180,6 @@ const AddSeason = ({ userRole }) => {
         duration: 0.1,
       },
     },
-  };
-
-  const tableRowVariants = {
-    hidden: {
-      opacity: 0,
-      y: 10,
-    },
-    visible: (i) => ({
-      opacity: 1,
-      y: 0,
-      transition: {
-        delay: i * 0.05,
-        duration: 0.3,
-      },
-    }),
   };
 
   // Validation schema
@@ -695,90 +700,80 @@ const AddSeason = ({ userRole }) => {
         )}
       </AnimatePresence>
 
-      {/* Seasons Table */}
+      {/* Seasons grouped by customer */}
       <motion.div
         className="card max-h-[70vh] overflow-y-auto"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.2 }}
       >
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="table-head sticky top-0 z-0">
-            <tr className="">
-              <th className="px-6 py-4 text-left">
-                Customer
-              </th>
-              <th className="px-6 py-4 text-left">
-                Season
-              </th>
-              {userRole === "Admin" || userRole === "SuperAdmin" ? (
-                <th className="text-center px-6 py-4">
-                  Actions
-                </th>
-              ) : (
-                ""
-              )}
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200 text-sm">
-            {Array.isArray(filteredSeasons) && filteredSeasons.length === 0 ? (
-              <tr>
-                <td colSpan="3" className="px-6 py-4 text-center text-gray-500">
-                  {searchTerm
-                    ? "No matching seasons found"
-                    : "No seasons available"}
-                </td>
-              </tr>
-            ) : (
-              Array.isArray(filteredSeasons) &&
-              filteredSeasons.map((season, index) => (
-                <motion.tr
-                  key={season.season_id}
-                  className="hover:bg-gray-50 transition-colors duration-150"
-                  variants={tableRowVariants}
-                  initial="hidden"
-                  animate="visible"
-                  custom={index}
-                >
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-xs md:text-sm font-medium text-gray-900">
-                      {season.customer?.customer_name || "N/A"}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-700">{season.season}</div>
-                  </td>
-                  {userRole === "Admin" || userRole === "SuperAdmin" ? (
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <div className="flex justify-center space-x-4">
-                        <motion.button
-                          className="icon-btn"
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.9 }}
-                          onClick={() => handleEditSeasonFromTable(season)}
-                        >
-                          <MdModeEditOutline className="text-lg" />
-                        </motion.button>
-                        <motion.button
-                          className="icon-btn icon-btn-danger"
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.9 }}
-                          onClick={() =>
-                            handleDeleteSeasonFromTable(season.season_id)
-                          }
-                        >
-                          <MdDeleteForever className="text-lg" />
-                        </motion.button>
-                      </div>
-                    </td>
-                  ) : (
-                    ""
-                  )}
-                </motion.tr>
-              ))
-            )}
-          </tbody>
-        </table>
+        {customerGroups.length === 0 ? (
+          <p className="px-6 py-4 text-center text-gray-500">
+            {!seasonsList
+              ? "Loading seasons..."
+              : searchTerm
+                ? "No matching seasons found"
+                : "No seasons available"}
+          </p>
+        ) : (
+          <ul className="divide-y divide-gray-200">
+            {customerGroups.map((group) => (
+              <li
+                key={group.customerId}
+                className="flex flex-col gap-3 px-6 py-4 md:flex-row md:gap-6"
+              >
+                <div className="flex shrink-0 items-start justify-between gap-3 md:w-64 md:pt-1.5">
+                  <h3 className="min-w-0 break-words text-sm font-semibold text-gray-900">
+                    {group.name}
+                  </h3>
+                  <span className="badge shrink-0">
+                    {group.seasons.length}{" "}
+                    {group.seasons.length === 1 ? "season" : "seasons"}
+                  </span>
+                </div>
+
+                <ul className="flex min-w-0 flex-1 flex-wrap gap-2">
+                  {group.seasons.map((season) => (
+                    <li
+                      key={season.season_id}
+                      className={`flex max-w-full items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 py-1 pl-3 ${
+                        canManage ? "pr-1" : "pr-3"
+                      }`}
+                    >
+                      <span className="min-w-0 break-words text-sm text-gray-700">
+                        {season.season}
+                      </span>
+                      {canManage && (
+                        <>
+                          <button
+                            type="button"
+                            className="icon-btn ml-1"
+                            title="Edit season"
+                            aria-label={`Edit ${season.season}`}
+                            onClick={() => handleEditSeasonFromTable(season)}
+                          >
+                            <MdModeEditOutline className="text-base" />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-btn icon-btn-danger"
+                            title="Delete season"
+                            aria-label={`Delete ${season.season}`}
+                            onClick={() =>
+                              handleDeleteSeasonFromTable(season.season_id)
+                            }
+                          >
+                            <MdDeleteForever className="text-base" />
+                          </button>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        )}
       </motion.div>
     </div>
   );

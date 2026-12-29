@@ -103,7 +103,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onCollapsedChange }) => {
           </button>
         </div>
 
-        <nav aria-label="Main" className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4">
+        <nav aria-label="Main" className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-none px-3 py-4">
           <ul className="space-y-0.5">
             {adminSidebarData.map((item) => {
               const isExpanded = expandedMenu === item.id;
