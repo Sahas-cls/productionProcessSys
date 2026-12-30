@@ -160,6 +160,11 @@ Implemented sizes: page title 28px (24px on small screens), section title 18px (
 - Fills from step 400 stay the same in both modes, with white text on 600 and darker. Text steps 100 to 300 are only for dark media, tooltips and filled buttons.
 - Check a new screen in both modes.
 
+### Glass surfaces
+- Use `card`, `modal-panel` and `menu`. They are see-through and set their own border. Do not add `bg-white` to them.
+- Do not add a blur to `card`: lists that open inside it would end up under the next card. Only bars and layers that content scrolls under are blurred.
+- `accent-*` is the theme colour for headings, table heads and icon tiles. `accent-tile` is the filled icon.
+
 ### Media
 - Thumbnail aspect ratio: 4:3 for catalogue previews; 16:9 for video where appropriate. Use contain for technical drawings/charts, crop only when content remains meaningful.
 - A collection of shared media uses `collections/*`: a folder with a picture from its files, counts in one line and "Open collection", then a gallery and a viewer. Parts of a page start with `collections/SectionHeading`. A kind is described once in `data/folderKinds`. Counts that could not be read show "–", never 0.

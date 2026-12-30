@@ -74,7 +74,11 @@ const Header = ({
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 md:px-8">
+    <header className="glass-bar sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-4 border-b border-glass-line/60 px-4 md:px-8">
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 -bottom-px h-0.5 bg-gradient-to-r from-accent-solid via-accent-end to-transparent"
+      />
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
@@ -95,7 +99,7 @@ const Header = ({
           </button>
         </Tooltip>
         <nav aria-label="Breadcrumb" className="min-w-0">
-          <ol className="flex items-center gap-1.5 text-sm text-gray-500">
+          <ol className="flex items-center gap-1.5 text-sm text-gray-600">
             {breadcrumbs.map(({ title, path, state }, index) => {
               const isLast = index === breadcrumbs.length - 1;
               // Phones only have room for the way back and the current page
@@ -175,7 +179,7 @@ const Header = ({
               <span className="block text-sm font-semibold text-gray-800">
                 {firstName}
               </span>
-              <span className="block text-xs text-gray-500">
+              <span className="block text-xs text-gray-600">
                 {isAdmin ? "Admin" : "User"}
               </span>
             </span>

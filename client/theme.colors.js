@@ -63,25 +63,28 @@ const scales = { blue, gray, green, red, amber, cyan, violet };
 
 // name: [light, dark]
 const single = {
-  surface: ["#ffffff", "#121a2b"],
-  canvas: ["#f1f5f9", "#0b1120"],
+  surface: ["#ffffff", "#22315e"],
+  canvas: ["#f1f4fd", "#1a274f"],
+  "glow-indigo": ["#d5dcfe", "#4541b0"],
+  "glow-navy": ["#dbe6fe", "#2c4494"],
+  "glass-line": ["#ffffff", "#8296d0"],
   // Input borders need 3:1 against the surface, which gray-300 does not reach
-  control: ["#8290a5", "#65758f"],
+  control: ["#8290a5", "#8b9bbd"],
   focus: ["#2563eb", "#7da2ff"],
   link: ["#2563eb", "#93b4ff"],
   // Selected and hovered borders, also around a filled button
-  "line-blue": ["#4f46e5", "#6b6ef6"],
-  sidebar: ["#172554", "#111c40"],
-  "sidebar-hover": ["#253b68", "#1f2f5c"],
+  "line-blue": ["#4f46e5", "#8a8dfa"],
+  sidebar: ["#172554", "#16224c"],
+  "sidebar-hover": ["#253b68", "#2b3c72"],
   // Text and background of each season. See utils/seasons.js
   spring: ["#166534", "#86efac"],
-  "spring-tint": ["#dcfce7", "#14352a"],
+  "spring-tint": ["#dcfce7", "#1d4a45"],
   summer: ["#92400e", "#fcd34d"],
-  "summer-tint": ["#fef3c7", "#3a2e16"],
+  "summer-tint": ["#fef3c7", "#4d4231"],
   fall: ["#9a3412", "#fdba74"],
-  "fall-tint": ["#ffedd5", "#40291d"],
+  "fall-tint": ["#ffedd5", "#573b37"],
   winter: ["#1e40af", "#a3c4ff"],
-  "winter-tint": ["#dbeafe", "#1b2f5a"],
+  "winter-tint": ["#dbeafe", "#2c4685"],
 };
 
 const toRgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
@@ -90,16 +93,21 @@ const mix = (hex, share) => {
   return toRgb(hex).map((value, i) => Math.round(value * share + base[i] * (1 - share)));
 };
 
+const between = (from, to) => {
+  const end = toRgb(to);
+  return toRgb(from).map((value, i) => Math.round((value + end[i]) / 2));
+};
+
 const darkGray = {
-  50: "#182236",
-  100: "#1e2a41",
-  200: "#2b3950",
-  300: "#3b4b66",
-  400: "#7488a5",
-  500: "#9aaac0",
-  600: "#b3c0d3",
-  700: "#cbd5e1",
-  800: "#e2e8f0",
+  50: "#293a69",
+  100: "#304276",
+  200: "#3e5188",
+  300: "#5166a0",
+  400: "#8fa1c4",
+  500: "#b4c1d8",
+  600: "#c6d0e2",
+  700: "#d6deea",
+  800: "#e6ebf3",
   900: "#f1f5f9",
   950: "#f8fafc",
 };
@@ -112,9 +120,10 @@ const getDark = (name, scale) =>
         200: mix(scale[600], 0.42),
         300: mix(scale[600], 0.62),
         400: toRgb(scale[400]),
-        500: toRgb(scale[400]),
-        600: toRgb(scale[400]),
-        700: toRgb(scale[300]),
+        // Halfway to the next step, to be readable on the panels
+        500: between(scale[400], scale[300]),
+        600: toRgb(scale[300]),
+        700: between(scale[300], scale[200]),
         800: toRgb(scale[200]),
         900: toRgb(scale[100]),
         950: toRgb(scale[50]),
@@ -150,6 +159,19 @@ const getScales = (getValue) =>
 export const themeColors = {
   colors: {
     ...getScales((name, step) => get(`${name}-${step}`)),
+    // "Frosted Indigo", the same on every page. `solid` and `end` are the ends
+    // of a gradient that is dark enough for white text; `icon` is for the sidebar
+    accent: {
+      ...Object.fromEntries(
+        [50, 100, 200, 400, 700, 800].map((step) => [step, get(`blue-${step}`)]),
+      ),
+      solid: blue[700],
+      end: blue[500],
+      icon: blue[200],
+    },
+    // Glass: the glow behind the page, and the edge of a panel
+    glow: { indigo: get("glow-indigo"), navy: get("glow-navy") },
+    "glass-line": get("glass-line"),
     surface: get("surface"),
     // White in both modes: behind drawings, and as a veil on dark media
     paper: "#ffffff",
@@ -180,9 +202,9 @@ export const themeColors = {
   borderColor: {
     blue: { 600: get("line-blue"), 700: get("line-blue"), 800: get("line-blue") },
   },
-  // Front of a drawn folder
+  // Drawn folders and filled buttons. Only the palest steps follow the mode
   gradientColorStops: getScales((name, step, scale) =>
-    step >= 200 && step <= 400 ? scale[step] : null,
+    step >= 200 ? scale[step] : null,
   ),
   ringOffsetColor: { DEFAULT: "rgb(var(--surface))" },
 };

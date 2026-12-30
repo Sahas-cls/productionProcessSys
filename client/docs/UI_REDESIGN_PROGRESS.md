@@ -874,6 +874,20 @@ Not tested: real phones and tablets, Safari, and a printed page on paper. The in
 
 Screenshots: `screenshots/dark-mode` (test data).
 
+## Frosted Indigo theme (experiment)
+Requested by the user, not approved yet. Colours and surfaces only. Starts after commit 8a76e89, so discarding the uncommitted client changes returns to the look before it.
+
+- One palette on every page, in both modes: navy to indigo to lavender. Status, season, factory code and media type colours keep their meaning.
+- Glass: cards are see-through over a soft glow behind the page. The header, menus and the background of dialogs blur what is behind them. With "reduce transparency" set on the computer, cards, dialogs, menus and the header are solid.
+- The page heading shows the icon of its module.
+- Dark mode was made lighter after the first review: background, panels, borders and secondary text. Text contrast was measured again in dark mode.
+
+Checks on test data: text contrast on 24 pages and in dialogs, forms, menus, login and phone size in both modes, measured against the least favourable colour of the glow. Regression checks of all modules pass, except the known order defect (D1). Lint unchanged at 41 errors and 13 warnings.
+
+Not tested: speed on older factory computers, real phones and tablets, Safari.
+
+Screenshots: `screenshots/frosted-indigo` (test data). They replace the colours shown in `screenshots/dark-mode`.
+
 ## Change log template (duplicate for each phase)
 ### Phase [number] — [module]
 - Date:

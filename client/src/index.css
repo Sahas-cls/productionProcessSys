@@ -12,6 +12,16 @@ input:-webkit-autofill {
   body {
     @apply bg-canvas font-sans text-gray-900 antialiased;
   }
+  @media screen {
+    /* The glow that the glass panels let through */
+    body {
+      background-image:
+        radial-gradient(55% 60% at 75% 0%, theme('colors.glow.indigo'), transparent),
+        radial-gradient(45% 55% at 20% 45%, theme('colors.glow.navy'), transparent),
+        radial-gradient(50% 45% at 65% 100%, theme('colors.glow.indigo'), transparent);
+      background-attachment: fixed;
+    }
+  }
 
   button:not(:disabled),
   [role="button"] {
@@ -36,7 +46,8 @@ input:-webkit-autofill {
     @apply min-h-8 px-3 py-1 text-[13px];
   }
   .btn-primary {
-    @apply bg-blue-600 text-white shadow-sm hover:bg-blue-700 active:bg-blue-800;
+    @apply bg-blue-600 bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-sm
+      hover:from-blue-700 hover:to-blue-600 active:from-blue-800 active:to-blue-700;
   }
   .btn-danger {
     @apply bg-red-600 text-white shadow-sm hover:bg-red-700 active:bg-red-800;
@@ -69,7 +80,7 @@ input:-webkit-autofill {
   }
   /* Grey only ever means unavailable */
   .btn:disabled {
-    @apply cursor-not-allowed border-gray-200 bg-gray-200 text-gray-500 opacity-100 shadow-none;
+    @apply cursor-not-allowed border-gray-200 bg-gray-200 bg-none text-gray-500 opacity-100 shadow-none;
   }
 
   /* Form controls */
@@ -94,18 +105,34 @@ input:-webkit-autofill {
     @apply min-h-8 px-2 py-1;
   }
 
-  /* Surfaces */
+  /* Surfaces of glass. A card has no blur of its own: only the smooth glow is
+     behind it, and a blur would trap open lists under the next card */
   .card {
-    @apply rounded-xl border border-gray-200 bg-white shadow-card;
+    @apply rounded-xl border border-glass-line/70 bg-white/60 shadow-card;
   }
   .modal-panel {
-    @apply rounded-xl border border-gray-200 bg-white shadow-2xl;
+    @apply rounded-xl border border-glass-line/80 bg-white/90 shadow-2xl;
   }
   .overlay {
-    @apply animate-fade-in;
+    @apply animate-fade-in backdrop-blur-md;
   }
   .overlay > * {
     @apply animate-pop-in;
+  }
+
+  /* Filled with the accent gradient, see theme.colors.js */
+  .accent-tile {
+    @apply flex shrink-0 items-center justify-center bg-gradient-to-br from-accent-solid to-accent-end text-white shadow-card;
+  }
+  .sidebar-fill {
+    @apply bg-sidebar;
+    background-image: radial-gradient(120% 40% at 100% 100%, #4f46e54d, transparent);
+  }
+  /* Glass bar that content scrolls under. The blur is on a layer behind it, so
+     the menus of the bar can blur what is behind them too */
+  .glass-bar::before {
+    content: "";
+    @apply absolute inset-0 -z-10 bg-white/70 backdrop-blur-xl;
   }
 
   /* Headings */
@@ -113,7 +140,7 @@ input:-webkit-autofill {
     @apply font-display text-2xl font-bold tracking-tight text-gray-900 md:text-[28px] md:leading-9;
   }
   .eyebrow {
-    @apply text-xs font-bold uppercase tracking-[0.08em] text-violet-700;
+    @apply text-xs font-bold uppercase tracking-[0.08em] text-accent-800;
   }
   .stat-value {
     @apply font-display text-3xl font-bold tracking-tight text-gray-900;
@@ -130,7 +157,7 @@ input:-webkit-autofill {
 
   /* Tables */
   .table-head {
-    @apply z-[1] bg-gray-50 text-[11.5px] text-gray-600;
+    @apply z-[1] bg-accent-50 text-[11.5px] text-accent-800;
   }
   .table-head th {
     @apply font-semibold uppercase tracking-normal;
@@ -183,7 +210,7 @@ input:-webkit-autofill {
 
   /* Dropdown menus */
   .menu {
-    @apply absolute right-0 z-30 mt-2 min-w-[160px] overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-raised;
+    @apply absolute right-0 z-30 mt-2 min-w-[160px] overflow-hidden rounded-xl border border-glass-line/80 bg-white/90 p-1 shadow-raised backdrop-blur-xl;
   }
   .menu-item {
     @apply flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-gray-700
@@ -335,6 +362,17 @@ input:-webkit-autofill {
   border-radius: 0.75rem;
   box-shadow: 0 6px 18px -6px #0f172a33;
   font-family: inherit;
+}
+body:not(.swal2-toast-shown) .swal2-container.swal2-backdrop-show {
+  backdrop-filter: blur(12px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .card,
+  .modal-panel,
+  .menu,
+  .glass-bar::before {
+    background-color: theme('colors.surface');
+  }
 }
 /* Beside an open drawer, so its title and close button stay free */
 @media (min-width: 900px) {

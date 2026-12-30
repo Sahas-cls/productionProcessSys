@@ -5,12 +5,12 @@ import ThemeToggle from "./ui/ThemeToggle";
 
 // Page around the login and registration forms
 const AuthLayout = ({ title, text, wide = false, children }) => (
-  <div className="flex min-h-screen bg-white">
+  <div className="flex min-h-screen">
     <main className="relative flex flex-1 items-center justify-center px-6 py-10 md:px-12">
       <div className="absolute right-4 top-4">
         <ThemeToggle />
       </div>
-      <div className={`w-full ${wide ? "max-w-2xl" : "max-w-sm"}`}>
+      <div className={`card w-full p-6 sm:p-8 ${wide ? "max-w-2xl" : "max-w-sm"}`}>
         <div className="flex items-center gap-3">
           <img
             src={concordLogo}
@@ -31,11 +31,11 @@ const AuthLayout = ({ title, text, wide = false, children }) => (
     </main>
 
     <aside
-      className={`relative isolate hidden overflow-hidden bg-sidebar ${
+      className={`relative isolate hidden overflow-hidden bg-sidebar bg-gradient-to-bl from-blue-600 via-blue-800 to-sidebar to-70% ${
         wide ? "w-[36%] xl:block" : "w-[46%] lg:block"
       }`}
     >
-      <LineArt className="absolute -right-1/4 -top-[12%] w-[120%] text-blue-300/50" />
+      <LineArt className="absolute -right-1/4 -top-[12%] w-[120%] text-blue-300/60" />
       <ul className="absolute inset-x-0 bottom-0 space-y-4 bg-gradient-to-t from-sidebar via-sidebar/95 to-transparent p-10 pt-32 xl:p-14 xl:pt-32">
         {loginData.map(({ id, body }) => (
           <li

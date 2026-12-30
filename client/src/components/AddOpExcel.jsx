@@ -345,7 +345,7 @@ const AddOpExcel = () => {
 
       {result && (
         <>
-          <div className="card sticky top-[72px] z-10 flex flex-wrap items-end gap-3 p-4">
+          <div className="card backdrop-blur-xl sticky top-[72px] z-10 flex flex-wrap items-end gap-3 p-4">
             <div className="w-full sm:w-72">
               <label
                 htmlFor="excel-style"

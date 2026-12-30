@@ -40,7 +40,9 @@ const Unavailable = ({ onRetry }) => (
 );
 
 const Stat = ({ icon, label, hint, to, source, value }) => (
-  <div className="card relative p-4 transition duration-150 focus-within:border-blue-400 hover:border-blue-400 hover:shadow-raised">
+  <div
+    className="card relative overflow-hidden bg-gradient-to-br from-accent-100/80 to-surface/60 p-4 transition duration-150 focus-within:border-accent-400 hover:-translate-y-0.5 hover:border-accent-400 hover:shadow-raised"
+  >
     <div className="flex items-center justify-between gap-2">
       <Link
         to={to}
@@ -48,7 +50,7 @@ const Stat = ({ icon, label, hint, to, source, value }) => (
       >
         {label}
       </Link>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-lg text-blue-600">
+      <span className="accent-tile h-10 w-10 rounded-xl text-xl">
         {icon}
       </span>
     </div>
@@ -59,7 +61,7 @@ const Stat = ({ icon, label, hint, to, source, value }) => (
         <Unavailable onRetry={source.refresh} />
       </div>
     ) : (
-      <p className="stat-value mt-1 tabular-nums">{formatCount(value ?? 0)}</p>
+      <p className="stat-value mt-1 tabular-nums !text-accent-800">{formatCount(value ?? 0)}</p>
     )}
     <p className="mt-0.5 text-xs text-gray-600">{hint}</p>
   </div>
@@ -108,9 +110,9 @@ const BarList = ({ source, rows, noun, empty }) => {
                     <span className="sr-only"> {noun}</span>
                   </span>
                 </span>
-                <span className="mt-1 block h-2 rounded-r bg-gray-100">
+                <span className="mt-1 block h-2.5 rounded-r bg-accent-50">
                   <span
-                    className={`block h-full rounded-r ${isRest ? "bg-gray-400" : "bg-blue-600"}`}
+                    className={`block h-full rounded-r ${isRest ? "bg-gray-400" : "bg-gradient-to-r from-accent-solid to-accent-end"}`}
                     style={{ width: `${(value / max) * 100}%` }}
                   />
                 </span>
@@ -248,9 +250,12 @@ const OperationContent = ({ className }) => {
       ) : (
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
           {CONTENT.map(([label, key]) => (
-            <div key={key} className="rounded-lg bg-gray-50 px-4 py-3">
-              <dt className="text-gray-600">{label}</dt>
-              <dd className="mt-1 font-display text-2xl font-bold tabular-nums tracking-tight text-gray-900">
+            <div
+              key={key}
+              className="rounded-lg border border-accent-200/60 bg-accent-50/70 px-4 py-3"
+            >
+              <dt className="font-medium text-accent-800">{label}</dt>
+              <dd className="mt-1 font-display text-2xl font-bold tabular-nums tracking-tight text-accent-800">
                 {source.status === "loading" ? (
                   <span className="skeleton block h-8 w-16" />
                 ) : (
@@ -430,9 +435,9 @@ const Dashboard = ({ userRole }) => {
                 <li key={shortcut.to}>
                   <Link
                     to={shortcut.to}
-                    className="group flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium text-gray-900 transition-colors duration-150 hover:bg-blue-50 hover:text-blue-700"
+                    className="group flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium text-gray-900 transition-colors duration-150 hover:bg-accent-50 hover:text-accent-800"
                   >
-                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-700 group-hover:bg-white group-hover:text-blue-700">
+                    <span className="accent-tile h-9 w-9 rounded-lg">
                       <shortcut.icon size={18} />
                     </span>
                     {shortcut.label}

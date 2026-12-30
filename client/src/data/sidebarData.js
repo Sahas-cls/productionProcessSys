@@ -133,3 +133,9 @@ export const adminSidebarData = [
     navigateTo: "/manage-users",
   },
 ];
+
+// Menu item of a path, with the icon of its module
+export const getMenuItem = (path) =>
+  adminSidebarData
+    .flatMap((item) => [item, ...(item.submenu ?? [])])
+    .find(({ navigateTo }) => path && navigateTo === path);

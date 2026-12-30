@@ -274,7 +274,7 @@ export const DragPreview = ({ children }) => (
 export const UnsavedOrderBar = ({ isSaving, onReset, onSave }) => (
   <div
     role="status"
-    className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md animate-pop-in items-center gap-2 rounded-xl border border-gray-200 bg-white p-3 shadow-raised"
+    className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md animate-pop-in items-center gap-2 rounded-xl border border-glass-line/80 bg-white/90 p-3 shadow-raised backdrop-blur-xl"
   >
     <p className="mr-auto pl-1 text-[13px] font-medium text-gray-900">
       Order not saved

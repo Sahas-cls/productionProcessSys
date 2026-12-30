@@ -19,7 +19,7 @@ const Drawer = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex animate-fade-in justify-end bg-gray-950/50"
+      className="fixed inset-0 z-50 flex animate-fade-in justify-end bg-gray-950/50 backdrop-blur-md"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && canClose) onClose();
       }}
@@ -31,7 +31,7 @@ const Drawer = ({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`flex h-full w-full animate-slide-in flex-col bg-white shadow-2xl outline-none focus-visible:ring-0 ${
+        className={`flex h-full w-full animate-slide-in flex-col bg-white/90 shadow-2xl outline-none focus-visible:ring-0 ${
           wide ? "max-w-2xl" : "max-w-md"
         }`}
       >
@@ -57,7 +57,7 @@ const Drawer = ({
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
         {footer && (
-          <div className="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3">
+          <div className="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50/70 px-5 py-3">
             {footer}
           </div>
         )}
