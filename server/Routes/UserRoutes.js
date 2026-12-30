@@ -5,6 +5,7 @@ const authMiddleWare = require("../middlewares/AuthUser");
 const {
   registerValidation,
   LoginValidation,
+  resetPasswordValidation,
 } = require("../validators/UserValidations");
 const validateRequest = require("../middlewares/ValidateUser");
 
@@ -53,7 +54,13 @@ module.exports = routes;
 routes.get("/getAllUsers", authMiddleWare, userController.getAllUsers);
 
 // to reset password
-routes.put("/resetPassword/:userId", authMiddleWare, userController.resetPassword);
+routes.put(
+  "/resetPassword/:userId",
+  authMiddleWare,
+  resetPasswordValidation,
+  validateRequest,
+  userController.resetPassword
+);
 
 // to change status of users
 routes.put("/blockUser/:userId", authMiddleWare, userController.changeUserStatus);

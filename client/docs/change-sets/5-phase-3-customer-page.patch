@@ -1,0 +1,2062 @@
+diff --git a/client/src/components/ManageDepartments.jsx b/client/src/components/ManageDepartments.jsx
+index 9d202e7..b86517c 100644
+--- a/client/src/components/ManageDepartments.jsx
++++ b/client/src/components/ManageDepartments.jsx
+@@ -1,17 +1,16 @@
+-import { useCallback, useEffect, useRef, useState } from "react";
++import { useCallback, useEffect, useState } from "react";
+ import axios from "axios";
+ import {
+   LuLoaderCircle,
+   LuNetwork,
+-  LuPencil,
+   LuPlus,
+-  LuTrash2,
+ } from "react-icons/lu";
++import { useSingleSave } from "../hooks/useSingleSave";
+ import { confirmDelete, toastError, toastSuccess } from "../utils/dialogs";
+ import FactoryIcon from "./admin/FactoryIcon";
+ import Drawer from "./ui/Drawer";
+ import { EmptyState, ErrorState } from "./ui/States";
+-import Tooltip from "./ui/Tooltip";
++import RowActions from "./ui/RowActions";
+ 
+ const departmentsUrl = `${import.meta.env.VITE_API_URL}/api/departments`;
+ const config = { withCredentials: true };
+@@ -93,28 +92,13 @@ const DepartmentRow = ({ department, isBusy, onRename, onDelete }) => {
+       <span className="min-w-0 flex-1 break-words text-sm font-medium text-gray-900">
+         {department_name}
+       </span>
+-      <Tooltip label="Edit department">
+-        <button
+-          type="button"
+-          className="icon-btn p-2"
+-          aria-label={`Edit ${department_name}`}
+-          disabled={isBusy}
+-          onClick={() => setName(department_name)}
+-        >
+-          <LuPencil size={16} />
+-        </button>
+-      </Tooltip>
+-      <Tooltip label="Delete department">
+-        <button
+-          type="button"
+-          className="icon-btn icon-btn-danger p-2 text-red-600"
+-          aria-label={`Delete ${department_name}`}
+-          disabled={isBusy}
+-          onClick={onDelete}
+-        >
+-          <LuTrash2 size={16} />
+-        </button>
+-      </Tooltip>
++      <RowActions
++        type="department"
++        name={department_name}
++        disabled={isBusy}
++        onEdit={() => setName(department_name)}
++        onDelete={onDelete}
++      />
+     </li>
+   );
+ };
+@@ -124,8 +108,6 @@ const ManageDepartments = ({ factory, onClose }) => {
+   const [departments, setDepartments] = useState([]);
+   const [status, setStatus] = useState("loading");
+   const [isBusy, setIsBusy] = useState(false);
+-  // The change being saved. A second click waits for it instead of repeating it
+-  const saving = useRef(null);
+   const [newName, setNewName] = useState("");
+   const [addError, setAddError] = useState(null);
+ 
+@@ -144,7 +126,8 @@ const ManageDepartments = ({ factory, onClose }) => {
+     fetchDepartments();
+   }, [fetchDepartments]);
+ 
+-  const runSave = async (request, successTitle, name, fallback) => {
++  // Runs one change at a time and returns a message when it fails
++  const save = useSingleSave(async (request, successTitle, name, fallback) => {
+     setIsBusy(true);
+     try {
+       await request();
+@@ -157,15 +140,7 @@ const ManageDepartments = ({ factory, onClose }) => {
+     } finally {
+       setIsBusy(false);
+     }
+-  };
+-
+-  // Runs one change at a time and returns a message when it fails
+-  const save = (...change) => {
+-    saving.current ??= runSave(...change).finally(() => {
+-      saving.current = null;
+-    });
+-    return saving.current;
+-  };
++  });
+ 
+   const handleAdd = async (event) => {
+     event.preventDefault();
+@@ -238,7 +213,7 @@ const ManageDepartments = ({ factory, onClose }) => {
+       <form onSubmit={handleAdd}>
+         <label
+           htmlFor="newDepartment"
+-          className="mb-1.5 block text-sm font-medium text-gray-700"
++          className="drawer-section mb-2 block"
+         >
+           Add a department
+         </label>
+@@ -284,7 +259,7 @@ const ManageDepartments = ({ factory, onClose }) => {
+         </p>
+       </form>
+ 
+-      <h3 className="mb-2 mt-6 flex items-center gap-2 text-sm font-semibold text-gray-900">
++      <h3 className="drawer-section mb-3 mt-6 flex items-center gap-2 border-t border-gray-200 pt-5">
+         Current departments
+         {status === "ready" && (
+           <span className="badge">{departments.length}</span>
+diff --git a/client/src/components/ViewLayout.jsx b/client/src/components/ViewLayout.jsx
+index 7043697..e01dc0b 100644
+--- a/client/src/components/ViewLayout.jsx
++++ b/client/src/components/ViewLayout.jsx
+@@ -166,7 +166,7 @@ const ViewLayout = () => {
+ 
+   return (
+     <div className="px-4 py-6 sm:px-6 lg:px-8 relative">
+-      <div className="max-w-7xl mx-auto">
++      <div>
+         <div className="flex flex-col sm:flex-row justify-end items-start sm:items-center mb-6">
+           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
+             <div className="relative w-full sm:w-64">
+diff --git a/client/src/components/ViewOperation.jsx b/client/src/components/ViewOperation.jsx
+index 1550733..6034a7b 100644
+--- a/client/src/components/ViewOperation.jsx
++++ b/client/src/components/ViewOperation.jsx
+@@ -481,7 +481,7 @@ const ViewStyleDetails = () => {
+   };
+ 
+   return (
+-    <div className="container mx-auto p-3 sm:p-4 md:p-6 max-w-7xl">
++    <div className="px-3 py-4 sm:px-4 md:px-8 md:py-6">
+       <AddTechnicalData
+         isOpen={isTechnicalDataModalOpen}
+         onClose={() => setIsTechnicalDataModalOpen(false)}
+diff --git a/client/src/components/admin/AddCustomer.jsx b/client/src/components/admin/AddCustomer.jsx
+index 71a7bbc..34d972b 100644
+--- a/client/src/components/admin/AddCustomer.jsx
++++ b/client/src/components/admin/AddCustomer.jsx
+@@ -1,636 +1,273 @@
+-import React, { useState, useEffect, useMemo } from "react";
+-import { IoSearchSharp } from "react-icons/io5";
+-import { IoMdAdd } from "react-icons/io";
+-import { MdModeEditOutline } from "react-icons/md";
+-import { MdDeleteForever } from "react-icons/md";
+-import { motion, AnimatePresence } from "framer-motion";
+-import { useFormik } from "formik";
+-import * as yup from "yup";
+-import axios from "axios";
+-import getUserTypes from "../../hooks/useCustomerTypes.js";
+-import swal from "../../utils/dialogs";
+-import useCustomer from "../../hooks/useCustomer.js";
+-import { useUser } from "../../contexts/userContext.jsx";
+-import Swal from "../../utils/dialogs";
++import { useMemo, useState } from "react";
+ import { useNavigate } from "react-router-dom";
++import axios from "axios";
++import { LuPlus, LuSearch, LuUsers } from "react-icons/lu";
++import useCustomer from "../../hooks/useCustomer";
++import {
++  alertNotAllowed,
++  confirmDelete,
++  toastError,
++  toastSuccess,
++} from "../../utils/dialogs";
++import { formatDate } from "../../utils/format";
++import PageHeader from "../PageHeader";
++import InitialsAvatar from "../ui/InitialsAvatar";
++import RowActions from "../ui/RowActions";
++import SearchInput from "../ui/SearchInput";
++import { EmptyState, ErrorState, SkeletonRows } from "../ui/States";
++import CustomerDrawer from "./CustomerDrawer";
++
++const apiUrl = import.meta.env.VITE_API_URL;
++
++const CustomerRow = ({ customer, canManage, isDeleting, onEdit, onDelete }) => {
++  const { customer_id, customer_name, type, createdAt } = customer;
++  const typeName = type?.customer_type || "N/A";
++  return (
++    <tr className={isDeleting ? "opacity-50" : undefined}>
++      <td className="px-5 py-2.5">
++        <div className="flex items-center gap-3">
++          <InitialsAvatar id={customer_id} name={customer_name} />
++          <div className="min-w-0">
++            <p className="break-words text-sm font-semibold text-gray-900">
++              {customer_name}
++            </p>
++            <p className="text-gray-600 sm:hidden">{typeName}</p>
++          </div>
++        </div>
++      </td>
++      <td className="hidden whitespace-nowrap px-5 py-2.5 text-sm text-gray-700 sm:table-cell">
++        {typeName}
++      </td>
++      <td className="hidden px-5 py-2.5 text-sm tabular-nums text-gray-700 md:table-cell">
++        {customer_id}
++      </td>
++      <td className="hidden whitespace-nowrap px-5 py-2.5 text-sm tabular-nums text-gray-700 md:table-cell">
++        {formatDate(createdAt)}
++      </td>
++      {canManage && (
++        <td className="px-5 py-2.5">
++          <RowActions
++            type="customer"
++            name={customer_name}
++            disabled={isDeleting}
++            onEdit={onEdit}
++            onDelete={onDelete}
++          />
++        </td>
++      )}
++    </tr>
++  );
++};
+ 
+ const AddCustomer = ({ userRole }) => {
+-  const [isAddFormOpen, setIsAddFormOpen] = useState(false);
+-  const apiUrl = import.meta.env.VITE_API_URL;
+-  const { customerTypes } = getUserTypes();
+-  const [serverMessage, setServerMessage] = useState(null);
+-  const [isEditMode, setIsEditMode] = useState(false);
+-  const [currentCustomerId, setCurrentCustomerId] = useState(null);
+-  const { customerList: allCustomers, loading, error, refresh } = useCustomer();
+-  const { user } = useUser();
+-  const [searchTerm, setSearchTerm] = useState("");
+-  const [searchTimeout, setSearchTimeout] = useState(null);
+-  const [isSubmitting, setIsSubmitting] = useState(false);
++  const canManage = userRole === "Admin" || userRole === "SuperAdmin";
++  const { customerList, loading, error, refresh } = useCustomer();
+   const navigate = useNavigate();
++  const [search, setSearch] = useState("");
++  // { customer } while the form is open. The customer is null for a new one
++  const [form, setForm] = useState(null);
++  const [deletingId, setDeletingId] = useState(null);
++
++  const customers = useMemo(() => customerList ?? [], [customerList]);
++  const keyword = search.trim().toLowerCase();
++  const visibleCustomers = useMemo(
++    () =>
++      customers.filter(
++        ({ customer_id, customer_name, type }) =>
++          customer_name.toLowerCase().includes(keyword) ||
++          type?.customer_type?.toLowerCase().includes(keyword) ||
++          customer_id.toString().includes(keyword),
++      ),
++    [customers, keyword],
++  );
+ 
+-  // Animation variants
+-  const containerVariants = {
+-    hidden: {
+-      opacity: 0,
+-      height: 0,
+-      transition: {
+-        duration: 0.3,
+-        ease: "easeInOut",
+-        when: "afterChildren",
+-      },
+-    },
+-    visible: {
+-      opacity: 1,
+-      height: "auto",
+-      transition: {
+-        duration: 0.3,
+-        ease: "easeInOut",
+-        staggerChildren: 0.1,
+-        when: "beforeChildren",
+-      },
+-    },
+-    exit: {
+-      opacity: 0,
+-      height: 0,
+-      transition: {
+-        duration: 0.3,
+-        ease: "easeInOut",
+-        when: "beforeChildren",
+-      },
+-    },
+-  };
+-
+-  const formVariants = {
+-    hidden: { y: -20, opacity: 0 },
+-    visible: {
+-      y: 0,
+-      opacity: 1,
+-      transition: {
+-        duration: 0.3,
+-        ease: "easeOut",
+-      },
+-    },
+-    exit: {
+-      y: -20,
+-      opacity: 0,
+-      transition: {
+-        duration: 0.2,
+-        ease: "easeIn",
+-      },
+-    },
+-  };
+-
+-  const buttonVariants = {
+-    hover: {
+-      scale: 1.05,
+-      transition: { duration: 0.2 },
+-    },
+-    tap: {
+-      scale: 0.98,
+-    },
+-  };
+-
+-  const tableRowVariants = {
+-    hidden: { opacity: 0, y: 10 },
+-    visible: (i) => ({
+-      opacity: 1,
+-      y: 0,
+-      transition: {
+-        delay: i * 0.05,
+-        duration: 0.3,
++  // Keep the rows on screen while the list is refreshed after a change
++  const isFirstLoad = loading && !customerList;
++  const isReady = !isFirstLoad && !error;
++  const total = `${customers.length} ${
++    customers.length === 1 ? "customer" : "customers"
++  }`;
++
++  const handleDelete = async ({ customer_id, customer_name, type }) => {
++    // The database deletes everything linked to the customer along with it
++    const isConfirmed = await confirmDelete(
++      "Delete this customer?",
++      "Its seasons and styles are deleted too, including the operations and layouts of those styles. This can't be undone.",
++      {
++        record: type ? `${customer_name} · ${type.customer_type}` : customer_name,
++        confirmText: "Delete Customer",
+       },
+-    }),
+-  };
+-
+-  // Memoized filtered customers based on search term
+-  const filteredCustomers = useMemo(() => {
+-    if (!searchTerm) return allCustomers;
+-
+-    return allCustomers.filter(
+-      (customer) =>
+-        customer.customer_name
+-          .toLowerCase()
+-          .includes(searchTerm.toLowerCase()) ||
+-        customer.type?.customer_type
+-          ?.toLowerCase()
+-          .includes(searchTerm.toLowerCase()) ||
+-        customer.customer_id.toString().includes(searchTerm),
+     );
+-  }, [allCustomers, searchTerm]);
+-
+-  // Improved search function with debounce
+-  const handleSearch = (e) => {
+-    const value = e.target.value;
+-
+-    // Clear previous timeout if exists
+-    if (searchTimeout) {
+-      clearTimeout(searchTimeout);
+-    }
+-
+-    // Set new timeout
+-    setSearchTimeout(
+-      setTimeout(() => {
+-        setSearchTerm(value);
+-      }, 300), // 300ms debounce delay
+-    );
+-  };
+-
+-  // Clean up timeout on component unmount
+-  useEffect(() => {
+-    return () => {
+-      if (searchTimeout) {
+-        clearTimeout(searchTimeout);
+-      }
+-    };
+-  }, [searchTimeout]);
+-
+-  // yup validation rules
+-  const validationSchema = yup.object({
+-    customerType: yup.string().required("Customer type is required"),
+-    customerName: yup
+-      .string()
+-      .required("Customer name is required")
+-      .min(3, "Customer name must be at least 3 characters")
+-      .matches(/^[A-Za-z /]+$/, "Customer name should contain letters only"),
+-  });
+-
+-  // Handle form submission
+-  const handleSubmit = async (values, { resetForm }) => {
+-    if (isSubmitting) return;
+-    if (!formik.isValid) {
+-      console.log("Form is invalid", formik.errors);
+-      return;
+-    }
+-
+-    setIsSubmitting(true);
++    if (!isConfirmed) return;
+ 
++    setDeletingId(customer_id);
+     try {
+-      let response;
+-
+-      if (isEditMode) {
+-        response = await axios.put(
+-          `${apiUrl}/api/customers/editCustomer/${currentCustomerId}`,
+-          values,
+-          { withCredentials: true },
+-        );
+-      } else {
+-        response = await axios.post(
+-          `${apiUrl}/api/customers/createCustomer`,
+-          values,
+-          { withCredentials: true },
+-        );
+-      }
+-
+-      if (response.status === 200 || response.status === 201) {
+-        swal.fire({
+-          title: "Success!",
+-          text: isEditMode
+-            ? "Customer updated successfully"
+-            : "Customer created successfully",
+-          icon: "success",
+-          confirmButtonText: "OK",
+-        });
+-
+-        // Refresh the customer list
+-        await refresh();
+-
+-        // Reset form and state
+-        resetForm({
+-          values: {
+-            customerType: "",
+-            customerName: "",
+-          },
+-        });
+-        setIsAddFormOpen(false);
+-        setServerMessage(null);
+-        setIsEditMode(false);
+-        setCurrentCustomerId(null);
+-      }
+-    } catch (error) {
+-      console.error("Error:", {
+-        message: error.message,
+-        response: error.response,
+-        stack: error.stack,
+-      });
+-
+-      if (error.message === "Network Error") {
+-        setServerMessage({
+-          status: "error",
+-          message: "Network error - please check your connection",
+-        });
+-        return;
+-      }
+-
+-      if (error.response?.status === 401) {
+-        Swal.fire({
+-          title: "Unauthorized",
+-          text: "You don't have permission to perform this action",
+-          icon: "error",
+-        }).then(() => navigate("/"));
+-      }
+-
+-      setServerMessage({
+-        status: "error",
+-        message:
+-          error.response?.data?.message ||
+-          "An error occurred. Please try again.",
+-      });
+-    } finally {
+-      setIsSubmitting(false);
+-    }
+-  };
+-
+-  // Formik configuration
+-  const formik = useFormik({
+-    initialValues: {
+-      customerType: "",
+-      customerName: "",
+-    },
+-    validationSchema,
+-    onSubmit: handleSubmit,
+-    enableReinitialize: true,
+-  });
+-
+-  // Handle editing a customer
+-  const handleEditCustomer = (customer) => {
+-    formik.setValues({
+-      customerType: customer.customer_type_id.toString(),
+-      customerName: customer.customer_name,
+-    });
+-    setCurrentCustomerId(customer.customer_id);
+-    setIsEditMode(true);
+-    setIsAddFormOpen(true);
+-  };
+-
+-  const handleDelete = async (e, index) => {
+-    e.preventDefault();
+-    const result = await swal.fire({
+-      icon: "warning",
+-      title: "Are sure you want delete this record",
+-      text: "After delete you cannot undo this operatoin",
+-      showConfirmButton: true,
+-      confirmButtonText: "Delete",
+-      showCancelButton: true,
+-      cancelButtonText: "Cancel",
+-    });
+-
+-    if (!result.isConfirmed) {
+-      return;
+-    }
+-
+-    try {
+-      const result = await axios.delete(
+-        `${apiUrl}/api/customers/deleteCustomer/${index}`,
++      await axios.delete(
++        `${apiUrl}/api/customers/deleteCustomer/${customer_id}`,
+         { withCredentials: true },
+       );
+-
+-      if (result.status === 200 || result.status === 201) {
+-        swal.fire({
+-          title: "Success!",
+-          text: "Customer deleted successfully",
+-          icon: "success",
+-          confirmButtonText: "OK",
+-        });
+-
+-        // Refresh the customer list
+-        await refresh();
+-      }
+-    } catch (error) {
+-      console.error("Error:", error.response?.data || error.message);
+-      if (error.response?.status === 401) {
+-        Swal.fire({
+-          title: "Unauthorized",
+-          text: "You don't have permission to perform this action",
+-          icon: "error",
+-        }).then(() => navigate("/"));
++      toastSuccess("Customer deleted", customer_name);
++      await refresh();
++    } catch (err) {
++      const res = err.response;
++      console.error("Customer operation error:", err);
++      if (res?.status === 401) {
++        await alertNotAllowed();
++        navigate("/");
++        return;
+       }
+-      setServerMessage({
+-        status: "error",
+-        message:
+-          error.response?.data?.message ||
+-          "An error occurred. Please try again.",
+-      });
++      toastError(
++        "Customer not deleted",
++        (res?.status < 500 && res.data?.message) ||
++          (res
++            ? "The server refused to delete it. Other records may still depend on it."
++            : "The server could not be reached. Check your connection."),
++      );
++    } finally {
++      setDeletingId(null);
+     }
+   };
+ 
+-  // Handle form cancellation
+-  const handleCancel = () => {
+-    formik.resetForm({
+-      values: {
+-        customerType: "",
+-        customerName: "",
+-      },
+-    });
+-    setIsAddFormOpen(false);
+-    setIsEditMode(false);
+-    setCurrentCustomerId(null);
+-    setServerMessage(null);
+-  };
+-
+-  // Function to handle opening the add form
+-  const handleOpenAddForm = () => {
+-    formik.resetForm({
+-      values: {
+-        customerType: "",
+-        customerName: "",
+-      },
+-    });
+-    setIsAddFormOpen(true);
+-    setIsEditMode(false);
+-    setCurrentCustomerId(null);
+-    setServerMessage(null);
+-  };
++  const addButton = canManage && (
++    <button
++      type="button"
++      className="btn btn-primary"
++      onClick={() => setForm({ customer: null })}
++    >
++      <LuPlus size={18} />
++      Add Customer
++    </button>
++  );
+ 
+   return (
+-    <div className="w-full p-4 md:p-8">
+-      {/* Header Section */}
+-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+-        {/* Search Bar */}
+-        <motion.div
+-          className="relative w-full md:w-64"
+-          initial={{ opacity: 0, x: -20 }}
+-          animate={{ opacity: 1, x: 0 }}
+-          transition={{ duration: 0.4 }}
+-        >
+-          <input
+-            type="text"
+-            placeholder="Search customers..."
+-            className="form-input pl-10 pr-4"
+-            onChange={handleSearch}
++    <div className="px-4 py-6 md:px-8">
++      <PageHeader
++        title="Customers"
++        intro={
++          canManage ? "Manage customer records" : "Customers and their types"
++        }
++      >
++        {addButton}
++      </PageHeader>
++
++      <div className="card mt-6 overflow-hidden">
++        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-3">
++          <SearchInput
++            value={search}
++            onChange={setSearch}
++            placeholder="Search name, type or ID"
+           />
+-          <IoSearchSharp className="absolute left-3 top-3 text-gray-400" />
+-        </motion.div>
+-
+-        {/* Add Customer Button */}
+-        {userRole === "Admin" || userRole === "SuperAdmin" ? (
+-          <motion.button
+-            className="btn btn-primary w-full md:w-auto"
+-            onClick={isAddFormOpen ? handleCancel : handleOpenAddForm}
+-            variants={buttonVariants}
+-            whileHover="hover"
+-            whileTap="tap"
+-            initial={{ opacity: 0, x: 20 }}
+-            animate={{ opacity: 1, x: 0 }}
+-            transition={{ duration: 0.4 }}
+-          >
+-            <IoMdAdd className="text-xl" />
+-            {isAddFormOpen ? "Close Form" : "Add Customer"}
+-          </motion.button>
+-        ) : (
+-          ""
++          {isReady && (
++            <p aria-live="polite" className="text-gray-600">
++              {keyword ? `${visibleCustomers.length} of ${total}` : total}
++            </p>
++          )}
++        </div>
++
++        {isFirstLoad && <SkeletonRows label="Loading customers" />}
++
++        {error && !loading && (
++          <div className="p-5">
++            <ErrorState
++              title="Customers could not be loaded"
++              text="Check your connection and try again."
++              onRetry={refresh}
++            />
++          </div>
+         )}
+-      </div>
+-
+-      {/* Form Section */}
+-      <AnimatePresence>
+-        {isAddFormOpen && (
+-          <motion.div
+-            className="overflow-hidden"
+-            variants={containerVariants}
+-            initial="hidden"
+-            animate="visible"
+-            exit="exit"
+-          >
+-            <motion.div
+-              className="card p-6 mb-8 max-w-2xl"
+-              variants={formVariants}
+-            >
+-              <motion.h2
+-                className="section-title mb-6 text-center"
+-                initial={{ opacity: 0 }}
+-                animate={{ opacity: 1 }}
+-                transition={{ delay: 0.1 }}
+-              >
+-                {isEditMode ? "Edit Customer" : "Add New Customer"}
+-              </motion.h2>
+-
+-              <form className="space-y-6" onSubmit={formik.handleSubmit}>
+-                <div className="grid grid-cols-1 gap-6">
+-                  {/* Customer Type Field */}
+-                  <motion.div
+-                    className="space-y-2"
+-                    initial={{ opacity: 0, y: 10 }}
+-                    animate={{ opacity: 1, y: 0 }}
+-                    transition={{ delay: 0.2 }}
+-                  >
+-                    <label
+-                      htmlFor="customerType"
+-                      className="block text-sm font-medium text-gray-700"
+-                    >
+-                      Customer Type
+-                    </label>
+-                    <select
+-                      id="customerType"
+-                      name="customerType"
+-                      value={formik.values.customerType}
+-                      onChange={formik.handleChange}
+-                      onBlur={formik.handleBlur}
+-                      className="form-input"
+-                    >
+-                      <option value="">Select customer type</option>
+-                      {Array.isArray(customerTypes) &&
+-                        customerTypes.map((type) => (
+-                          <option
+-                            key={type.customer_type_id}
+-                            value={type.customer_type_id}
+-                          >
+-                            {type.customer_type}
+-                          </option>
+-                        ))}
+-                    </select>
+-                    {formik.touched.customerType &&
+-                      formik.errors.customerType && (
+-                        <p className="text-red-600 text-sm mt-1">
+-                          {formik.errors.customerType}
+-                        </p>
+-                      )}
+-                  </motion.div>
+-
+-                  {/* Customer Name Field */}
+-                  <motion.div
+-                    className="space-y-2"
+-                    initial={{ opacity: 0, y: 10 }}
+-                    animate={{ opacity: 1, y: 0 }}
+-                    transition={{ delay: 0.3 }}
+-                  >
+-                    <label
+-                      htmlFor="customerName"
+-                      className="block text-sm font-medium text-gray-700"
+-                    >
+-                      Customer Name
+-                    </label>
+-                    <input
+-                      type="text"
+-                      id="customerName"
+-                      name="customerName"
+-                      value={formik.values.customerName}
+-                      onChange={formik.handleChange}
+-                      onBlur={formik.handleBlur}
+-                      className="form-input"
+-                      placeholder="Enter customer name"
+-                    />
+-                    {formik.touched.customerName &&
+-                      formik.errors.customerName && (
+-                        <p className="text-red-600 text-sm mt-1">
+-                          {formik.errors.customerName}
+-                        </p>
+-                      )}
+-                  </motion.div>
+-                </div>
+ 
+-                {/* Server Message */}
+-                {serverMessage && (
+-                  <motion.div
+-                    initial={{ opacity: 0 }}
+-                    animate={{ opacity: 1 }}
+-                    className={`rounded-md p-3 ${
+-                      serverMessage.status === "success"
+-                        ? "bg-green-100 text-green-700"
+-                        : "bg-red-100 text-red-700"
+-                    }`}
++        {isReady && visibleCustomers.length > 0 && (
++          <div className="overflow-x-auto">
++            <table className="w-full">
++              <thead className="table-head">
++                <tr>
++                  <th scope="col" className="px-5 py-2.5 text-left">
++                    Customer name
++                  </th>
++                  <th
++                    scope="col"
++                    className="hidden whitespace-nowrap px-5 py-2.5 text-left sm:table-cell"
+                   >
+-                    {serverMessage.message}
+-                  </motion.div>
+-                )}
+-
+-                {/* Form Buttons */}
+-                <motion.div
+-                  className="flex justify-end space-x-4 pt-4"
+-                  initial={{ opacity: 0 }}
+-                  animate={{ opacity: 1 }}
+-                  transition={{ delay: 0.4 }}
+-                >
+-                  <motion.button
+-                    type="button"
+-                    className="btn btn-secondary"
+-                    onClick={handleCancel}
+-                    variants={buttonVariants}
+-                    whileHover="hover"
+-                    whileTap="tap"
++                    Customer type
++                  </th>
++                  <th
++                    scope="col"
++                    className="hidden px-5 py-2.5 text-left md:table-cell"
+                   >
+-                    Cancel
+-                  </motion.button>
+-                  <motion.button
+-                    type="submit"
+-                    className="btn btn-primary"
+-                    variants={buttonVariants}
+-                    whileHover="hover"
+-                    whileTap="tap"
+-                    disabled={isSubmitting || !formik.isValid}
++                    ID
++                  </th>
++                  <th
++                    scope="col"
++                    className="hidden px-5 py-2.5 text-left md:table-cell"
+                   >
+-                    {isSubmitting
+-                      ? "Processing..."
+-                      : isEditMode
+-                        ? "Update"
+-                        : "Save"}
+-                  </motion.button>
+-                </motion.div>
+-              </form>
+-            </motion.div>
+-          </motion.div>
++                    Added
++                  </th>
++                  {canManage && (
++                    <th scope="col" className="px-5 py-2.5 text-right">
++                      Actions
++                    </th>
++                  )}
++                </tr>
++              </thead>
++              <tbody className="divide-y divide-gray-200">
++                {visibleCustomers.map((customer) => (
++                  <CustomerRow
++                    key={customer.customer_id}
++                    customer={customer}
++                    canManage={canManage}
++                    isDeleting={deletingId === customer.customer_id}
++                    onEdit={() => setForm({ customer })}
++                    onDelete={() => handleDelete(customer)}
++                  />
++                ))}
++              </tbody>
++            </table>
++          </div>
+         )}
+-      </AnimatePresence>
+ 
+-      {/* Customers Table */}
+-      <motion.div
+-        className="card max-h-[70VH] overflow-y-auto w-full"
+-        initial={{ opacity: 0, y: 20 }}
+-        animate={{ opacity: 1, y: 0 }}
+-        transition={{ duration: 0.4, delay: 0.2 }}
+-      >
+-        {loading ? (
+-          <div className="p-8 text-center text-gray-500">
+-            Loading customers...
+-          </div>
+-        ) : error ? (
+-          <div className="p-8 text-center text-red-500">
+-            Error loading customers.{" "}
+-            <button onClick={refresh} className="text-blue-500 hover:underline">
+-              Try again
+-            </button>
++        {isReady && visibleCustomers.length === 0 && (
++          <div className="p-5">
++            {keyword ? (
++              <EmptyState
++                icon={<LuSearch size={22} />}
++                title="No matching customers"
++                text={`Nothing matches "${search.trim()}".`}
++              >
++                <button
++                  type="button"
++                  className="btn btn-secondary"
++                  onClick={() => setSearch("")}
++                >
++                  Clear search
++                </button>
++              </EmptyState>
++            ) : (
++              <EmptyState
++                icon={<LuUsers size={22} />}
++                title="No customers yet"
++                text={
++                  canManage
++                    ? "Add the first customer to get started."
++                    : "An administrator has not added any customers."
++                }
++              >
++                {addButton}
++              </EmptyState>
++            )}
+           </div>
+-        ) : (
+-          <table className="min-w-full divide-y divide-gray-200">
+-            <thead className="table-head sticky top-0">
+-              <tr>
+-                <th className="px-6 py-4 text-left">
+-                  Customer Type
+-                </th>
+-                <th className="px-6 py-4 text-left">
+-                  Customer Name
+-                </th>
+-                {userRole === "Admin" || userRole === "SuperAdmin" ? (
+-                  <th className="text-center px-6 py-4">
+-                    Actions
+-                  </th>
+-                ) : (
+-                  ""
+-                )}
+-              </tr>
+-            </thead>
+-            <tbody className="bg-white divide-y divide-gray-200">
+-              {Array.isArray(filteredCustomers) &&
+-              filteredCustomers.length > 0 ? (
+-                filteredCustomers.map((customer, index) => (
+-                  <motion.tr
+-                    key={customer.customer_id}
+-                    className="hover:bg-gray-50 transition-colors duration-150"
+-                    variants={tableRowVariants}
+-                    initial="hidden"
+-                    animate="visible"
+-                    custom={index}
+-                  >
+-                    <td className="px-6 py-4 whitespace-nowrap">
+-                      <div className="text-sm font-medium text-gray-900">
+-                        {customer.type?.customer_type || "N/A"}
+-                      </div>
+-                    </td>
+-                    <td className="px-6 py-4 whitespace-nowrap">
+-                      <div className="text-sm text-gray-700">
+-                        {customer.customer_name}
+-                      </div>
+-                    </td>
+-                    {userRole === "Admin" || userRole === "SuperAdmin" ? (
+-                      <td className="px-6 py-4 whitespace-nowrap text-center">
+-                        <div className="flex justify-center space-x-4">
+-                          <motion.button
+-                            className="icon-btn"
+-                            whileHover={{ scale: 1.05 }}
+-                            whileTap={{ scale: 0.9 }}
+-                            onClick={() => handleEditCustomer(customer)}
+-                          >
+-                            <MdModeEditOutline className="text-lg" />
+-                          </motion.button>
+-                          <motion.button
+-                            className="icon-btn icon-btn-danger"
+-                            whileHover={{ scale: 1.05 }}
+-                            whileTap={{ scale: 0.9 }}
+-                            onClick={(e) =>
+-                              handleDelete(e, customer.customer_id)
+-                            }
+-                          >
+-                            <MdDeleteForever className="text-lg" />
+-                          </motion.button>
+-                        </div>
+-                      </td>
+-                    ) : (
+-                      ""
+-                    )}
+-                  </motion.tr>
+-                ))
+-              ) : (
+-                <tr>
+-                  <td colSpan="3" className="p-8 text-center text-gray-500">
+-                    {searchTerm
+-                      ? "No matching customers found"
+-                      : "No customers available"}
+-                  </td>
+-                </tr>
+-              )}
+-            </tbody>
+-          </table>
+         )}
+-      </motion.div>
++      </div>
++
++      {form && (
++        <CustomerDrawer
++          customer={form.customer}
++          onClose={() => setForm(null)}
++          onSaved={() => {
++            setForm(null);
++            refresh();
++          }}
++        />
++      )}
+     </div>
+   );
+ };
+diff --git a/client/src/components/admin/AddFactory.jsx b/client/src/components/admin/AddFactory.jsx
+index 128e771..157d898 100644
+--- a/client/src/components/admin/AddFactory.jsx
++++ b/client/src/components/admin/AddFactory.jsx
+@@ -4,42 +4,26 @@ import axios from "axios";
+ import {
+   LuFactory,
+   LuNetwork,
+-  LuPencil,
+   LuPlus,
+   LuSearch,
+-  LuTrash2,
+ } from "react-icons/lu";
+ import useFactory from "../../hooks/useFactories";
+-import swal, {
++import {
++  alertNotAllowed,
+   confirmDelete,
+   toastError,
+   toastSuccess,
+ } from "../../utils/dialogs";
+ import ManageDepartments from "../ManageDepartments";
+ import PageHeader from "../PageHeader";
++import RowActions from "../ui/RowActions";
+ import SearchInput from "../ui/SearchInput";
+-import { EmptyState, ErrorState } from "../ui/States";
+-import Tooltip from "../ui/Tooltip";
++import { EmptyState, ErrorState, SkeletonRows } from "../ui/States";
+ import FactoryDrawer from "./FactoryDrawer";
+ import FactoryIcon from "./FactoryIcon";
+ 
+ const apiUrl = import.meta.env.VITE_API_URL;
+ 
+-const SkeletonRows = () => (
+-  <div role="status" aria-label="Loading factories">
+-    {Array.from({ length: 5 }, (_, index) => (
+-      <div
+-        key={index}
+-        className="flex items-center gap-4 border-b border-gray-200 px-5 py-3 last:border-0"
+-      >
+-        <div className="skeleton h-9 w-9" />
+-        <div className="skeleton h-3 w-16" />
+-        <div className="skeleton h-3 w-48" />
+-      </div>
+-    ))}
+-  </div>
+-);
+-
+ const FactoryRow = ({
+   factory,
+   canManage,
+@@ -67,7 +51,13 @@ const FactoryRow = ({
+       </td>
+       {canManage && (
+         <td className="px-5 py-2.5">
+-          <div className="flex items-center justify-end gap-1.5">
++          <RowActions
++            type="factory"
++            name={factory_name}
++            disabled={isDeleting}
++            onEdit={onEdit}
++            onDelete={onDelete}
++          >
+             <button
+               type="button"
+               className="btn btn-sm btn-tint"
+@@ -78,29 +68,7 @@ const FactoryRow = ({
+               <LuNetwork size={15} />
+               Departments
+             </button>
+-            <Tooltip label="Edit factory">
+-              <button
+-                type="button"
+-                className="icon-btn p-2"
+-                aria-label={`Edit ${factory_name}`}
+-                disabled={isDeleting}
+-                onClick={onEdit}
+-              >
+-                <LuPencil size={16} />
+-              </button>
+-            </Tooltip>
+-            <Tooltip label="Delete factory">
+-              <button
+-                type="button"
+-                className="icon-btn icon-btn-danger p-2 text-red-600"
+-                aria-label={`Delete ${factory_name}`}
+-                disabled={isDeleting}
+-                onClick={onDelete}
+-              >
+-                <LuTrash2 size={16} />
+-              </button>
+-            </Tooltip>
+-          </div>
++          </RowActions>
+         </td>
+       )}
+     </tr>
+@@ -156,11 +124,7 @@ const AddFactory = ({ userRole }) => {
+       const res = err?.response;
+       console.error("Factory operation error:", err);
+       if (res?.status === 401) {
+-        await swal.fire({
+-          title: "Please log in again",
+-          text: "Your session has ended, or you don't have permission to do this.",
+-          icon: "error",
+-        });
++        await alertNotAllowed();
+         navigate("/");
+         return;
+       }
+@@ -214,7 +178,7 @@ const AddFactory = ({ userRole }) => {
+           )}
+         </div>
+ 
+-        {isFirstLoad && <SkeletonRows />}
++        {isFirstLoad && <SkeletonRows label="Loading factories" />}
+ 
+         {error && !loading && (
+           <div className="p-5">
+diff --git b/client/src/components/admin/CustomerDrawer.jsx b/client/src/components/admin/CustomerDrawer.jsx
+new file mode 100644
+index 0000000..99fc6f2
+--- /dev/null
++++ b/client/src/components/admin/CustomerDrawer.jsx
+@@ -0,0 +1,158 @@
++import { useState } from "react";
++import { useNavigate } from "react-router-dom";
++import { useFormik } from "formik";
++import * as yup from "yup";
++import axios from "axios";
++import { LuUserPlus } from "react-icons/lu";
++import useCustomerTypes from "../../hooks/useCustomerTypes";
++import { useSingleSave } from "../../hooks/useSingleSave";
++import { alertNotAllowed, toastSuccess } from "../../utils/dialogs";
++import FormDrawer from "../ui/FormDrawer";
++import FormField from "../ui/FormField";
++import InitialsAvatar from "../ui/InitialsAvatar";
++
++const customersUrl = `${import.meta.env.VITE_API_URL}/api/customers`;
++
++const validationSchema = yup.object({
++  customerType: yup.string().required("Customer type is required"),
++  customerName: yup
++    .string()
++    .required("Customer name is required")
++    .min(3, "Customer name must be at least 3 characters")
++    .matches(/^[A-Za-z /]+$/, "Customer name should contain letters only"),
++});
++
++// Adds a customer, or edits the one passed in
++const CustomerDrawer = ({ customer, onClose, onSaved }) => {
++  const navigate = useNavigate();
++  const { customerTypes, error: typesError, refresh } = useCustomerTypes();
++  const [saveError, setSaveError] = useState(null);
++  const isEditing = Boolean(customer);
++
++  const handleSubmit = useSingleSave(async (values) => {
++    setSaveError(null);
++    try {
++      if (isEditing) {
++        await axios.put(
++          `${customersUrl}/editCustomer/${customer.customer_id}`,
++          values,
++          { withCredentials: true },
++        );
++      } else {
++        await axios.post(`${customersUrl}/createCustomer`, values, {
++          withCredentials: true,
++        });
++      }
++      toastSuccess(
++        isEditing ? "Customer updated" : "Customer created",
++        values.customerName,
++      );
++      onSaved();
++    } catch (error) {
++      const res = error.response;
++      console.error("Customer operation error:", error);
++
++      if (res?.status === 422 && res.data?.errors) {
++        formik.setErrors(
++          Object.fromEntries(
++            res.data.errors.map(({ field, message }) => [field, message]),
++          ),
++        );
++      } else if (res?.status === 401) {
++        await alertNotAllowed();
++        navigate("/");
++      } else {
++        setSaveError(
++          (res?.status < 500 && res.data?.message) ||
++            `The customer was not ${
++              isEditing ? "updated" : "created"
++            }. Check your connection and try again.`,
++        );
++      }
++    }
++  });
++
++  const formik = useFormik({
++    initialValues: {
++      customerType: customer?.customer_type_id.toString() ?? "",
++      customerName: customer?.customer_name ?? "",
++    },
++    validationSchema,
++    onSubmit: handleSubmit,
++  });
++
++  return (
++    <FormDrawer
++      formik={formik}
++      title={isEditing ? "Edit customer" : "Add customer"}
++      description={
++        isEditing ? customer.customer_name : "Seasons and styles can use it once saved."
++      }
++      icon={
++        isEditing ? (
++          <InitialsAvatar
++            id={customer.customer_id}
++            name={customer.customer_name}
++          />
++        ) : (
++          <span
++            aria-hidden="true"
++            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600"
++          >
++            <LuUserPlus size={18} />
++          </span>
++        )
++      }
++      saveLabel="Save Customer"
++      saveError={saveError}
++      onClose={onClose}
++    >
++      <div>
++        <FormField
++          as="select"
++          formik={formik}
++          name="customerType"
++          label="Customer type"
++          data-autofocus
++        >
++          <option value="">
++            {customerTypes || typesError
++              ? "Select customer type"
++              : "Loading customer types..."}
++          </option>
++          {/* Keeps the saved type selected while the list loads */}
++          {!customerTypes && customer?.type && (
++            <option value={customer.customer_type_id}>
++              {customer.type.customer_type}
++            </option>
++          )}
++          {customerTypes?.map((type) => (
++            <option key={type.customer_type_id} value={type.customer_type_id}>
++              {type.customer_type}
++            </option>
++          ))}
++        </FormField>
++        {typesError && (
++          <p role="alert" className="text-[13px] font-medium text-red-600">
++            Customer types could not be loaded.{" "}
++            <button
++              type="button"
++              className="rounded text-link underline"
++              onClick={refresh}
++            >
++              Try again
++            </button>
++          </p>
++        )}
++      </div>
++      <FormField
++        formik={formik}
++        name="customerName"
++        label="Customer name"
++        hint="At least 3 letters. Spaces and slashes are allowed"
++      />
++    </FormDrawer>
++  );
++};
++
++export default CustomerDrawer;
+diff --git a/client/src/components/admin/FactoryDrawer.jsx b/client/src/components/admin/FactoryDrawer.jsx
+index 9d250df..a073319 100644
+--- a/client/src/components/admin/FactoryDrawer.jsx
++++ b/client/src/components/admin/FactoryDrawer.jsx
+@@ -1,12 +1,13 @@
+-import { useRef, useState } from "react";
++import { useState } from "react";
+ import { useNavigate } from "react-router-dom";
+ import { useFormik } from "formik";
+ import * as yup from "yup";
+ import axios from "axios";
+-import { LuCircleAlert, LuLoaderCircle } from "react-icons/lu";
+ import { useUser } from "../../contexts/userContext";
+-import swal, { confirmDiscard, toastSuccess } from "../../utils/dialogs";
+-import Drawer from "../ui/Drawer";
++import { useSingleSave } from "../../hooks/useSingleSave";
++import { alertNotAllowed, toastSuccess } from "../../utils/dialogs";
++import FormDrawer from "../ui/FormDrawer";
++import FormField from "../ui/FormField";
+ import FactoryIcon from "./FactoryIcon";
+ 
+ const apiUrl = import.meta.env.VITE_API_URL;
+@@ -24,57 +25,14 @@ const validations = yup.object({
+     .matches(/^[A-Za-z() /]+$/, "Factory name should contain letters only"),
+ });
+ 
+-const Field = ({ formik, name, label, hint, ...props }) => {
+-  const error = formik.touched[name] && formik.errors[name];
+-  return (
+-    <div>
+-      <label
+-        htmlFor={name}
+-        className="mb-1.5 block text-sm font-medium text-gray-700"
+-      >
+-        {label}
+-      </label>
+-      <input
+-        id={name}
+-        type="text"
+-        autoComplete="off"
+-        className={`form-input ${error ? "!border-red-600" : ""}`}
+-        aria-required="true"
+-        aria-invalid={Boolean(error)}
+-        aria-describedby={`${name}-help`}
+-        {...formik.getFieldProps(name)}
+-        onBlur={(event) => {
+-          // An untouched field shows no error until the form is saved
+-          if (event.target.value !== formik.initialValues[name]) {
+-            formik.handleBlur(event);
+-          }
+-        }}
+-        {...props}
+-      />
+-      <p
+-        id={`${name}-help`}
+-        role={error ? "alert" : undefined}
+-        className={`mt-1.5 text-[13px] ${
+-          error ? "font-medium text-red-600" : "text-gray-500"
+-        }`}
+-      >
+-        {error || hint}
+-      </p>
+-    </div>
+-  );
+-};
+-
+ // Adds a factory, or edits the one passed in
+ const FactoryDrawer = ({ factory, onClose, onSaved }) => {
+   const { user } = useUser();
+   const navigate = useNavigate();
+   const [saveError, setSaveError] = useState(null);
+-  // The button is only disabled on the next render, so a fast double click
+-  // would send the form twice. Later clicks wait for the save already running
+-  const saving = useRef(null);
+   const isEditing = Boolean(factory);
+ 
+-  const saveFactory = async (values) => {
++  const handleSubmit = useSingleSave(async (values) => {
+     setSaveError(null);
+     try {
+       if (isEditing) {
+@@ -110,11 +68,7 @@ const FactoryDrawer = ({ factory, onClose, onSaved }) => {
+           factoryCode: res.data?.message || "Factory code already exists",
+         });
+       } else if (res?.status === 401) {
+-        await swal.fire({
+-          title: "Please log in again",
+-          text: "Your session has ended, or you don't have permission to do this.",
+-          icon: "error",
+-        });
++        await alertNotAllowed();
+         navigate("/");
+       } else {
+         setSaveError(
+@@ -125,14 +79,7 @@ const FactoryDrawer = ({ factory, onClose, onSaved }) => {
+         );
+       }
+     }
+-  };
+-
+-  const handleSubmit = (values) => {
+-    saving.current ??= saveFactory(values).finally(() => {
+-      saving.current = null;
+-    });
+-    return saving.current;
+-  };
++  });
+ 
+   const formik = useFormik({
+     initialValues: {
+@@ -143,12 +90,9 @@ const FactoryDrawer = ({ factory, onClose, onSaved }) => {
+     onSubmit: handleSubmit,
+   });
+ 
+-  const handleClose = async () => {
+-    if (!formik.dirty || (await confirmDiscard())) onClose();
+-  };
+-
+   return (
+-    <Drawer
++    <FormDrawer
++      formik={formik}
+       title={isEditing ? "Edit factory" : "Add factory"}
+       description={
+         isEditing
+@@ -156,62 +100,24 @@ const FactoryDrawer = ({ factory, onClose, onSaved }) => {
+           : "The IE and Mechanical departments are created with it."
+       }
+       icon={<FactoryIcon factoryId={factory?.factory_id} />}
+-      onClose={handleClose}
+-      canClose={!formik.isSubmitting}
+-      footer={
+-        <>
+-          <button
+-            type="button"
+-            className="btn btn-secondary"
+-            disabled={formik.isSubmitting}
+-            onClick={onClose}
+-          >
+-            Cancel
+-          </button>
+-          <button
+-            type="submit"
+-            form="factory-form"
+-            className="btn btn-primary"
+-            disabled={formik.isSubmitting}
+-          >
+-            {formik.isSubmitting && (
+-              <LuLoaderCircle size={16} className="animate-spin" />
+-            )}
+-            {formik.isSubmitting ? "Saving..." : "Save Factory"}
+-          </button>
+-        </>
+-      }
++      saveLabel="Save Factory"
++      saveError={saveError}
++      onClose={onClose}
+     >
+-      <form
+-        id="factory-form"
+-        noValidate
+-        className="space-y-5"
+-        onSubmit={formik.handleSubmit}
+-      >
+-        <Field
+-          formik={formik}
+-          name="factoryCode"
+-          label="Factory code"
+-          hint="At least 3 letters, for example CAL"
+-          data-autofocus
+-        />
+-        <Field
+-          formik={formik}
+-          name="factoryName"
+-          label="Factory name"
+-          hint="Letters, spaces, brackets and slashes"
+-        />
+-        {saveError && (
+-          <p
+-            role="alert"
+-            className="flex gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
+-          >
+-            <LuCircleAlert size={18} className="mt-px shrink-0" />
+-            {saveError}
+-          </p>
+-        )}
+-      </form>
+-    </Drawer>
++      <FormField
++        formik={formik}
++        name="factoryCode"
++        label="Factory code"
++        hint="At least 3 letters, for example CAL"
++        data-autofocus
++      />
++      <FormField
++        formik={formik}
++        name="factoryName"
++        label="Factory name"
++        hint="Letters, spaces, brackets and slashes"
++      />
++    </FormDrawer>
+   );
+ };
+ 
+diff --git a/client/src/components/admin/FactoryIcon.jsx b/client/src/components/admin/FactoryIcon.jsx
+index 8db2d5e..9495653 100644
+--- a/client/src/components/admin/FactoryIcon.jsx
++++ b/client/src/components/admin/FactoryIcon.jsx
+@@ -1,21 +1,10 @@
+ import { LuFactory } from "react-icons/lu";
++import { getAccent } from "../../utils/accents";
+ 
+-const ACCENTS = [
+-  "bg-blue-50 text-blue-600",
+-  "bg-cyan-50 text-cyan-700",
+-  "bg-violet-50 text-violet-700",
+-  "bg-amber-50 text-amber-700",
+-  "bg-green-50 text-green-600",
+-];
+-
+-// The colour only helps recognition. It follows the ID, so a factory keeps
+-// its colour when the list is filtered.
+-const FactoryIcon = ({ factoryId = 0 }) => (
++const FactoryIcon = ({ factoryId }) => (
+   <span
+     aria-hidden="true"
+-    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+-      ACCENTS[factoryId % ACCENTS.length]
+-    }`}
++    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${getAccent(factoryId)}`}
+   >
+     <LuFactory size={18} />
+   </span>
+diff --git a/client/src/components/ui/Drawer.jsx b/client/src/components/ui/Drawer.jsx
+index 96b573a..68a905a 100644
+--- a/client/src/components/ui/Drawer.jsx
++++ b/client/src/components/ui/Drawer.jsx
+@@ -35,9 +35,9 @@ const Drawer = ({
+         <div className="flex items-start gap-3 border-b border-gray-200 px-5 py-4">
+           {icon}
+           <div className="min-w-0 flex-1">
+-            <h2 className="section-title">{title}</h2>
++            <h2 className="drawer-title">{title}</h2>
+             {description && (
+-              <p className="mt-0.5 break-words text-sm text-gray-600">
++              <p className="mt-1 break-words text-sm text-gray-600">
+                 {description}
+               </p>
+             )}
+diff --git b/client/src/components/ui/FormDrawer.jsx b/client/src/components/ui/FormDrawer.jsx
+new file mode 100644
+index 0000000..99eed97
+--- /dev/null
++++ b/client/src/components/ui/FormDrawer.jsx
+@@ -0,0 +1,69 @@
++import { LuCircleAlert, LuLoaderCircle } from "react-icons/lu";
++import { confirmDiscard } from "../../utils/dialogs";
++import Drawer from "./Drawer";
++
++// Drawer around a Formik form. Asks before typed changes are lost, and can't
++// be closed while saving.
++const FormDrawer = ({
++  formik,
++  saveLabel,
++  saveError,
++  onClose,
++  children,
++  ...drawer
++}) => {
++  const handleClose = async () => {
++    if (!formik.dirty || (await confirmDiscard())) onClose();
++  };
++
++  return (
++    <Drawer
++      {...drawer}
++      onClose={handleClose}
++      canClose={!formik.isSubmitting}
++      footer={
++        <>
++          <button
++            type="button"
++            className="btn btn-secondary"
++            disabled={formik.isSubmitting}
++            onClick={onClose}
++          >
++            Cancel
++          </button>
++          <button
++            type="submit"
++            form="drawer-form"
++            className="btn btn-primary"
++            disabled={formik.isSubmitting}
++          >
++            {formik.isSubmitting && (
++              <LuLoaderCircle size={16} className="animate-spin" />
++            )}
++            {formik.isSubmitting ? "Saving..." : saveLabel}
++          </button>
++        </>
++      }
++    >
++      <form
++        id="drawer-form"
++        noValidate
++        className="space-y-5"
++        onSubmit={formik.handleSubmit}
++      >
++        {children}
++        {saveError && (
++          <p
++            role="alert"
++            className="flex gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
++          >
++            <LuCircleAlert size={18} className="mt-px shrink-0" />
++            {saveError}
++          </p>
++        )}
++      </form>
++    </Drawer>
++  );
++};
++
++export default FormDrawer;
+diff --git b/client/src/components/ui/FormField.jsx b/client/src/components/ui/FormField.jsx
+new file mode 100644
+index 0000000..ee4028d
+--- /dev/null
++++ b/client/src/components/ui/FormField.jsx
+@@ -0,0 +1,43 @@
++// A labelled input for a Formik form, with its hint or error underneath.
++// as="select" takes <option> children.
++const FormField = ({ formik, name, label, hint, as: Control = "input", ...props }) => {
++  const error = formik.touched[name] && formik.errors[name];
++  return (
++    <div>
++      <label
++        htmlFor={name}
++        className="mb-1.5 block text-sm font-medium text-gray-700"
++      >
++        {label}
++      </label>
++      <Control
++        id={name}
++        type={Control === "input" ? "text" : undefined}
++        autoComplete="off"
++        className={`form-input ${error ? "!border-red-600" : ""}`}
++        aria-required="true"
++        aria-invalid={Boolean(error)}
++        aria-describedby={`${name}-help`}
++        {...formik.getFieldProps(name)}
++        onBlur={(event) => {
++          // An untouched field shows no error until the form is saved
++          if (event.target.value !== formik.initialValues[name]) {
++            formik.handleBlur(event);
++          }
++        }}
++        {...props}
++      />
++      <p
++        id={`${name}-help`}
++        role={error ? "alert" : undefined}
++        className={`mt-1.5 text-[13px] ${
++          error ? "font-medium text-red-600" : "text-gray-500"
++        }`}
++      >
++        {error || hint}
++      </p>
++    </div>
++  );
++};
++
++export default FormField;
+diff --git b/client/src/components/ui/InitialsAvatar.jsx b/client/src/components/ui/InitialsAvatar.jsx
+new file mode 100644
+index 0000000..d39f43a
+--- /dev/null
++++ b/client/src/components/ui/InitialsAvatar.jsx
+@@ -0,0 +1,20 @@
++import { getAccent } from "../../utils/accents";
++
++// "Victoria Secret" gives VS, "Jula" gives JU
++const getInitials = (name) => {
++  const words = name.split(/[\s/]+/).filter(Boolean);
++  const letters =
++    words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "").slice(0, 2);
++  return letters.toUpperCase();
++};
++
++const InitialsAvatar = ({ id, name }) => (
++  <span
++    aria-hidden="true"
++    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${getAccent(id)}`}
++  >
++    {getInitials(name)}
++  </span>
++);
++
++export default InitialsAvatar;
+diff --git b/client/src/components/ui/RowActions.jsx b/client/src/components/ui/RowActions.jsx
+new file mode 100644
+index 0000000..0c65a63
+--- /dev/null
++++ b/client/src/components/ui/RowActions.jsx
+@@ -0,0 +1,34 @@
++import { LuPencil, LuTrash2 } from "react-icons/lu";
++import Tooltip from "./Tooltip";
++
++// Edit and Delete for one table row. `children` holds actions that come first.
++// type: what the row is, such as "factory". name: which one it is.
++const RowActions = ({ type, name, disabled, onEdit, onDelete, children }) => (
++  <div className="flex items-center justify-end gap-1.5">
++    {children}
++    <Tooltip label={`Edit ${type}`}>
++      <button
++        type="button"
++        className="icon-btn p-2"
++        aria-label={`Edit ${name}`}
++        disabled={disabled}
++        onClick={onEdit}
++      >
++        <LuPencil size={16} />
++      </button>
++    </Tooltip>
++    <Tooltip label={`Delete ${type}`}>
++      <button
++        type="button"
++        className="icon-btn icon-btn-danger p-2"
++        aria-label={`Delete ${name}`}
++        disabled={disabled}
++        onClick={onDelete}
++      >
++        <LuTrash2 size={16} />
++      </button>
++    </Tooltip>
++  </div>
++);
++
++export default RowActions;
+diff --git a/client/src/components/ui/States.jsx b/client/src/components/ui/States.jsx
+index 911462c..a91c963 100644
+--- a/client/src/components/ui/States.jsx
++++ b/client/src/components/ui/States.jsx
+@@ -28,6 +28,21 @@ export const ErrorState = ({ title, text, onRetry }) => (
+   </div>
+ );
+ 
++export const SkeletonRows = ({ label }) => (
++  <div role="status" aria-label={label}>
++    {Array.from({ length: 5 }, (_, index) => (
++      <div
++        key={index}
++        className="flex items-center gap-4 border-b border-gray-200 px-5 py-3 last:border-0"
++      >
++        <div className="skeleton h-9 w-9" />
++        <div className="skeleton h-3 w-16" />
++        <div className="skeleton h-3 w-48" />
++      </div>
++    ))}
++  </div>
++);
++
+ export const SkeletonGrid = ({ count = 8, media = false }) => (
+   <div
+     role="status"
+diff --git a/client/src/data/routeMeta.js b/client/src/data/routeMeta.js
+index 99a5445..fe798dd 100644
+--- a/client/src/data/routeMeta.js
++++ b/client/src/data/routeMeta.js
+@@ -8,7 +8,7 @@ import { adminSidebarData, SECTION_LABELS } from "./sidebarData";
+ const routes = [
+   { path: "/dashboard", nav: "/dashboard", title: "Dashboard" },
+   { path: "/factory", nav: "/factory", title: "Factories" },
+-  { path: "/customer", nav: "/customer", title: "Customers", intro: "Manage customer records" },
++  { path: "/customer", nav: "/customer", title: "Customers" },
+   { path: "/season", nav: "/season", title: "Seasons", intro: "Manage seasons for each customer" },
+   { path: "/style", nav: "/style", title: "Styles", intro: "Manage garment styles and their files" },
+   { path: "/machine", nav: "/machine", title: "Machines", intro: "Manage sewing machines and QR labels" },
+diff --git a/client/src/hooks/useCustomer.js b/client/src/hooks/useCustomer.js
+index 4aaa0a6..f7b030e 100644
+--- a/client/src/hooks/useCustomer.js
++++ b/client/src/hooks/useCustomer.js
+@@ -1,34 +1,33 @@
+ import axios from "axios";
+-import { useState, useEffect } from "react";
++import { useCallback, useEffect, useState } from "react";
+ 
++const customersUrl = `${import.meta.env.VITE_API_URL}/api/customers/getCustomers`;
++
++// customerList is null until the first load has finished
+ function useCustomer() {
+   const [customerList, setCustomerList] = useState(null);
+-  const apiUrl = import.meta.env.VITE_API_URL;
++  const [loading, setLoading] = useState(true);
++  const [error, setError] = useState(null);
+ 
+-  const fetchCustomers = async () => {
++  const refresh = useCallback(async () => {
++    setLoading(true);
+     try {
+-      const response = await axios.get(`${apiUrl}/api/customers/getCustomers`, {
+-        withCredentials: true,
+-      });
+-
+-      if (response.status === 200) {
+-        // alert("got the customers list");
+-        setCustomerList(response.data.data);
+-      }
+-    } catch (error) {
+-      console.log(error);
+-      console.error(error);
++      const response = await axios.get(customersUrl, { withCredentials: true });
++      setCustomerList(response.data.data);
++      setError(null);
++    } catch (err) {
++      console.error("Error fetching customers:", err);
++      setError(err);
++    } finally {
++      setLoading(false);
+     }
+-  };
++  }, []);
+ 
+   useEffect(() => {
+-    fetchCustomers();
+-  }, [apiUrl]);
++    refresh();
++  }, [refresh]);
+ 
+-  return {
+-    customerList: customerList,
+-    refresh: fetchCustomers,
+-  };
++  return { customerList, loading, error, refresh };
+ }
+ 
+ export default useCustomer;
+diff --git a/client/src/hooks/useCustomerTypes.js b/client/src/hooks/useCustomerTypes.js
+index 53b18cf..2ddc84c 100644
+--- a/client/src/hooks/useCustomerTypes.js
++++ b/client/src/hooks/useCustomerTypes.js
+@@ -1,34 +1,29 @@
+-import { useState, useEffect } from "react";
++import { useCallback, useEffect, useState } from "react";
+ import axios from "axios";
+-// 🔧 Rename the function so React recognizes it as a custom hook
++
++const typesUrl = `${import.meta.env.VITE_API_URL}/api/customerTypes/getCustomerTypes`;
++
++// customerTypes is null until the list has loaded
+ function useCustomerTypes() {
+-  const apiUrl = import.meta.env.VITE_API_URL;
+   const [customerTypes, setCustomerTypes] = useState(null);
++  const [error, setError] = useState(null);
+ 
+-  const fetchCusTypes = async () => {
++  const refresh = useCallback(async () => {
++    setError(null);
+     try {
+-      const response = await axios.get(
+-        `${apiUrl}/api/customerTypes/getCustomerTypes`,
+-        {
+-          withCredentials: true,
+-        }
+-      );
+-      if (response.status === 200) {
+-        setCustomerTypes(response.data.data);
+-      }
+-    } catch (error) {
+-      console.error(error);
++      const response = await axios.get(typesUrl, { withCredentials: true });
++      setCustomerTypes(response.data.data);
++    } catch (err) {
++      console.error("Error fetching customer types:", err);
++      setError(err);
+     }
+-  };
++  }, []);
+ 
+   useEffect(() => {
+-    fetchCusTypes();
+-  }, [apiUrl]);
++    refresh();
++  }, [refresh]);
+ 
+-  return {
+-    customerTypes,
+-    refresh: fetchCusTypes,
+-  };
++  return { customerTypes, error, refresh };
+ }
+ 
+ export default useCustomerTypes;
+diff --git b/client/src/hooks/useSingleSave.js b/client/src/hooks/useSingleSave.js
+new file mode 100644
+index 0000000..cc58858
+--- /dev/null
++++ b/client/src/hooks/useSingleSave.js
+@@ -0,0 +1,13 @@
++import { useRef } from "react";
++
++// A button is only disabled on the next render, so a fast double click would
++// send a form twice. Later clicks wait for the save that is already running.
++export const useSingleSave = (save) => {
++  const saving = useRef(null);
++  return (...args) => {
++    saving.current ??= save(...args).finally(() => {
++      saving.current = null;
++    });
++    return saving.current;
++  };
++};
+diff --git a/client/src/index.css b/client/src/index.css
+index cde1024..a029497 100644
+--- a/client/src/index.css
++++ b/client/src/index.css
+@@ -101,6 +101,12 @@ input:-webkit-autofill {
+   .section-title {
+     @apply text-lg font-semibold text-gray-900;
+   }
++  .drawer-title {
++    @apply font-display text-xl font-bold leading-7 tracking-tight text-gray-900;
++  }
++  .drawer-section {
++    @apply text-[15px] font-semibold text-gray-900;
++  }
+ 
+   /* Tables */
+   .table-head {
+@@ -114,11 +120,12 @@ input:-webkit-autofill {
+     @apply transition-colors duration-150 hover:bg-gray-50;
+   }
+   .icon-btn {
+-    @apply rounded-md p-1.5 text-gray-600 transition-colors duration-150 hover:bg-blue-50 hover:text-blue-700
+-      active:bg-blue-100 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-gray-400;
++    @apply rounded-md p-1.5 text-gray-600 transition-colors duration-150 hover:bg-blue-100 hover:text-blue-700
++      focus-visible:bg-blue-50 focus-visible:text-blue-700 active:bg-blue-200 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-gray-400;
+   }
+   .icon-btn-danger {
+-    @apply hover:bg-red-50 hover:text-red-600 active:bg-red-100;
++    @apply text-red-600 hover:bg-red-100 hover:text-red-700 focus-visible:bg-red-50 focus-visible:text-red-700
++      active:bg-red-200;
+   }
+ 
+   /* Text inside cards, dialogs and tables is one step smaller than on the page */
+@@ -298,9 +305,11 @@ input:-webkit-autofill {
+   box-shadow: 0 6px 18px -6px #0f172a33;
+   font-family: inherit;
+ }
+-/* A drawer has its buttons in the bottom right corner */
+-body.swal2-toast-shown:has([data-drawer]) .swal2-container.swal2-bottom-end {
+-  inset: auto auto 0 0;
++/* Beside an open drawer, so its title and close button stay free */
++@media (min-width: 900px) {
++  body.swal2-toast-shown:has([data-drawer]) .swal2-container.swal2-top-end {
++    right: 28rem;
++  }
+ }
+ .swal2-popup.swal2-toast .swal2-icon {
+   font-size: 0.65rem;
+diff --git a/client/src/pages/NotificationPage.jsx b/client/src/pages/NotificationPage.jsx
+index ce9016c..4a35fc2 100644
+--- a/client/src/pages/NotificationPage.jsx
++++ b/client/src/pages/NotificationPage.jsx
+@@ -64,7 +64,7 @@ const NotificationPage = () => {
+     <div className="">
+       {/* Header */}
+       <div className="sticky top-[72px] z-10 bg-white border-b border-gray-200 shadow-sm">
+-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
++        <div className="max-w-7xl px-4 sm:px-6 lg:px-8">
+           <div className="flex items-center justify-between h-16">
+             {/* Back Button - Mobile & Tablet */}
+             <button
+@@ -149,7 +149,7 @@ const NotificationPage = () => {
+       </div>
+ 
+       {/* Content Area */}
+-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
++      <div className="max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+         <AnimatePresence mode="wait">
+           <motion.div
+             key={activeTab}
+diff --git a/client/src/pages/ViewHelperOperation.jsx b/client/src/pages/ViewHelperOperation.jsx
+index c878bde..0e0141b 100644
+--- a/client/src/pages/ViewHelperOperation.jsx
++++ b/client/src/pages/ViewHelperOperation.jsx
+@@ -76,7 +76,7 @@ const ViewHelperOperation = ({ refreshOperations }) => {
+   } = operation;
+ 
+   return (
+-    <div className="container mx-auto p-4 md:p-6 max-w-6xl">
++    <div className="px-4 py-4 md:px-8 md:py-6">
+       <header className="mb-8">
+         <div className="flex justify-between items-start">
+           <button
+diff --git a/client/src/pages/admin/EditSubOperationPage.jsx b/client/src/pages/admin/EditSubOperationPage.jsx
+index 81073f7..c64619a 100644
+--- a/client/src/pages/admin/EditSubOperationPage.jsx
++++ b/client/src/pages/admin/EditSubOperationPage.jsx
+@@ -368,7 +368,7 @@ const EditSubOperationPage = () => {
+ 
+   return (
+     <div className="md:py-8 md:px-4 sm:px-6 lg:px-8 relative">
+-      <div className="max-w-7xl mx-auto">
++      <div className="max-w-7xl">
+         {/* Header with Back Button */}
+         <div className="md:mb-8 absolute md:relative p-4 md:p-0">
+           <button
+diff --git b/client/src/utils/accents.js b/client/src/utils/accents.js
+new file mode 100644
+index 0000000..76e0bcb
+--- /dev/null
++++ b/client/src/utils/accents.js
+@@ -0,0 +1,11 @@
++const ACCENTS = [
++  "bg-blue-50 text-blue-600",
++  "bg-cyan-50 text-cyan-700",
++  "bg-violet-50 text-violet-700",
++  "bg-amber-50 text-amber-700",
++  "bg-green-50 text-green-600",
++];
++
++// The colour only helps recognition. It follows the ID, so a record keeps its
++// colour when the list is filtered.
++export const getAccent = (id = 0) => ACCENTS[id % ACCENTS.length];
+diff --git a/client/src/utils/dialogs.js b/client/src/utils/dialogs.js
+index b91e52b..860fb6d 100644
+--- a/client/src/utils/dialogs.js
++++ b/client/src/utils/dialogs.js
+@@ -2,7 +2,7 @@ import SweetAlert from "sweetalert2";
+ 
+ const Toast = SweetAlert.mixin({
+   toast: true,
+-  position: "bottom-end",
++  position: "top-end",
+   showConfirmButton: false,
+   showCloseButton: true,
+   timer: 3500,
+@@ -47,6 +47,14 @@ export const toastSuccess = (title, text) =>
+ export const toastError = (title, text) =>
+   Toast.fire({ icon: "error", title, text, timer: 7000 });
+ 
++// For a refused request: the login ended, or the role does not allow it
++export const alertNotAllowed = () =>
++  SweetAlert.fire({
++    title: "Please log in again",
++    text: "Your session has ended, or you don't have permission to do this.",
++    icon: "error",
++  });
++
+ // Built as elements, so a name typed by a user is never read as HTML
+ const withRecord = (record, text) => {
+   const content = document.createElement("div");

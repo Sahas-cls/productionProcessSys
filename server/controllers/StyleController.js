@@ -14,6 +14,12 @@ const {
   NeedleTypeN,
   SubOperationMedia,
   SubOperationTechPack,
+  SubOperationImages,
+  SubOperationFolder,
+  Layout,
+  Helper,
+  HelperImage,
+  HelperVideo,
 } = require("../models");
 const ExcelJS = require("exceljs");
 const { v4: uuidv4 } = require("uuid");
@@ -21,6 +27,13 @@ const path = require("path");
 const fs = require("fs");
 require("dotenv").config();
 const b2Storage = require("../utils/b2Storage");
+const deleteIfUnused = require("../utils/deleteIfUnused");
+const storageCleanup = require("../utils/storageCleanup");
+
+const toStoredFile = ({ media_url, b2_file_id }) => ({
+  filePath: media_url,
+  fileId: b2_file_id,
+});
 
 // Import B2 Storage helper
 // const b2Storage = require("../utils/b2Storage");
@@ -476,6 +489,7 @@ exports.editStyle = async (req, res, next) => {
     );
 
     const files = req.files || {};
+    const oldImages = [];
 
     const deleteMedia = async (type) => {
       const media = await StyleMedia.findOne({
@@ -484,15 +498,8 @@ exports.editStyle = async (req, res, next) => {
       });
       if (!media) return;
 
-      if (media.b2_file_id) {
-        try {
-          await b2Storage.deleteFile(media.b2_file_id, media.media_url);
-        } catch (err) {
-          console.warn(`Failed to delete ${type} from B2:`, err.message);
-        }
-      }
-
       await media.destroy({ transaction: t });
+      oldImages.push(toStoredFile(media));
     };
 
     const uploadMedia = async (file, type) => {
@@ -565,7 +572,13 @@ exports.editStyle = async (req, res, next) => {
       }
     }
 
+    // The old files go only after the change is saved
+    const removeFiles = storageCleanup.add(
+      oldImages,
+      `image of style ${styleId} replaced or removed`,
+    );
     await t.commit();
+    removeFiles();
     res.status(200).json({
       status: "success",
       message: "Style updated successfully",
@@ -580,6 +593,26 @@ exports.editStyle = async (req, res, next) => {
   }
 };
 
+// Every table with a foreign key to a style. Only its own images (StyleMedia)
+// are left out, because they are deleted with it.
+const STYLE_LINKS = [
+  [MainOperation, "style_no", "main operation"],
+  [
+    SubOperation,
+    "$mainOperation.style_no$",
+    "sub-operation",
+    [{ model: MainOperation, as: "mainOperation", attributes: [] }],
+  ],
+  [Layout, "style_id", "layout"],
+  [Helper, "style_id", "helper operation"],
+  [SubOperationTechPack, "style_id", "attached file"],
+  [SubOperationFolder, "style_id", "folder document"],
+  [SubOperationMedia, "style_id", "operation video"],
+  [SubOperationImages, "style_id", "operation image"],
+  [HelperVideo, "style_id", "helper video"],
+  [HelperImage, "style_id", "helper image"],
+];
+
 // for delete existing style
 exports.deleteStyle = async (req, res, next) => {
   if (req?.user?.userRole !== "Admin" && req?.user?.userRole !== "SuperAdmin") {
@@ -589,69 +622,25 @@ exports.deleteStyle = async (req, res, next) => {
   }
 
   const styleId = req.params.id;
-  const t = await sequelize.transaction(); // Add transaction
-
   try {
-    // Find style with its media
-    const style = await Style.findByPk(styleId, {
-      include: [
-        {
-          model: StyleMedia,
-          as: "style_medias",
-        },
-      ],
-      transaction: t,
+    let removeFiles;
+    await deleteIfUnused({
+      model: Style,
+      id: styleId,
+      name: "style",
+      links: STYLE_LINKS,
+      beforeDelete: async (style, transaction) => {
+        const where = { style_id: style.style_id };
+        const images = await StyleMedia.findAll({ where, transaction });
+        await StyleMedia.destroy({ where, transaction });
+        removeFiles = storageCleanup.add(
+          images.map(toStoredFile),
+          `style ${style.style_id} deleted`,
+        );
+      },
     });
-
-    if (!style) {
-      await t.rollback();
-      const error = new Error("Cannot find that record in database");
-      error.status = 404;
-      return next(error);
-    }
-
-    console.log(
-      `Deleting style ${styleId} with ${
-        style.style_medias?.length || 0
-      } media files`,
-    );
-
-    // 1️⃣ Delete files from B2 storage (if any)
-    if (style.style_medias && style.style_medias.length > 0) {
-      for (const media of style.style_medias) {
-        try {
-          // Use b2_file_id if available (more reliable)
-          if (media.b2_file_id) {
-            console.log(`Deleting B2 file with ID: ${media.b2_file_id}`);
-            await b2Storage.deleteFile(media.b2_file_id, media.media_url);
-          } else {
-            // Fallback: try to delete by file path
-            console.log(`Deleting B2 file by path: ${media.media_url}`);
-            await b2Storage.deleteFileByPath(media.media_url);
-          }
-          console.log(`✅ Deleted: ${media.media_url}`);
-        } catch (deleteError) {
-          console.warn(
-            `⚠️ Could not delete file ${media.media_url}:`,
-            deleteError.message,
-          );
-          // Continue deleting other files - don't fail entire operation
-          // File might already be deleted or not exist
-        }
-      }
-    }
-
-    // 2️⃣ Delete media records from database
-    await StyleMedia.destroy({
-      where: { style_id: styleId },
-      transaction: t,
-    });
-
-    // 3️⃣ Delete style record
-    await style.destroy({ transaction: t });
-
-    // 4️⃣ Commit transaction
-    await t.commit();
+    // The style is gone for good, so its image files can go too
+    removeFiles();
 
     res.status(200).json({
       status: "success",
@@ -659,7 +648,6 @@ exports.deleteStyle = async (req, res, next) => {
       deletedStyleId: styleId,
     });
   } catch (error) {
-    await t.rollback();
     console.error("Delete style error:", error);
     return next(error);
   }

@@ -1,0 +1,3138 @@
+diff --git a/client/src/components/PrintableQRCode.jsx b/client/src/components/PrintableQRCode.jsx
+index 1080c71..3ef7afa 100644
+--- a/client/src/components/PrintableQRCode.jsx
++++ b/client/src/components/PrintableQRCode.jsx
+@@ -1,80 +1,85 @@
+-import React, { useRef, useCallback, useState, useEffect } from "react";
++import { useRef, useState } from "react";
+ import QRCode from "react-qr-code";
+ import { toPng } from "html-to-image";
+ import printJS from "print-js";
++import { LuDownload, LuPrinter } from "react-icons/lu";
++import { toastError } from "../utils/dialogs";
+ 
+-export default function PrintableQRCode({ value }) {
+-  const [screenWidth, setScreenWidth] = useState("md");
+-  const qrRef = useRef(null);
+-
+-  // Detect screen width
+-  useEffect(() => {
+-    const handleResize = () => {
+-      if (window.innerWidth < 640) {
+-        setScreenWidth("sm");
+-      } else {
+-        setScreenWidth("md");
+-      }
+-    };
+-
+-    // console.log("fadf ",value);
+-
+-    handleResize();
+-    window.addEventListener("resize", handleResize);
+-
+-    return () => window.removeEventListener("resize", handleResize);
+-  }, []);
+-
+-  const handlePrint = useCallback(async () => {
+-    if (!qrRef.current) return;
++// QR label of a machine with its Print and Download actions.
++// value: the content of the code. The number and name are only shown on
++// screen, the printed label holds the code alone.
++const PrintableQRCode = ({ value, number, name }) => {
++  const label = useRef(null);
++  const [isBusy, setIsBusy] = useState(false);
+ 
++  const run = async (action, failure) => {
++    setIsBusy(true);
+     try {
+-      const dataUrl = await toPng(qrRef.current);
+-      printJS({
+-        printable: dataUrl,
+-        type: "image",
+-        style: "@page { size: auto; margin: 0mm; }",
+-      });
++      await action();
+     } catch (error) {
+-      console.error("Error printing QR:", error);
+-      alert("Failed to print QR Code.");
++      console.error("QR label error:", error);
++      toastError(failure, "Please try again.");
++    } finally {
++      setIsBusy(false);
+     }
+-  }, []);
++  };
++
++  // The picture keeps its size, so new labels match the printed ones
++  const print = async () =>
++    printJS({
++      printable: await toPng(label.current, { skipFonts: true }),
++      type: "image",
++      style: "@page { size: auto; margin: 0mm; }",
++    });
++
++  const download = async () => {
++    const link = document.createElement("a");
++    link.href = await toPng(label.current, { skipFonts: true, pixelRatio: 4 });
++    // Numbers such as CML/DN/001 can't be a file name
++    link.download = `QR ${number.replace(/[\\/:*?"<>|]+/g, "-")}.png`;
++    link.click();
++  };
+ 
+   return (
+-    <div className="grid grid-cols-1 px-4">
+-      <div
+-        ref={qrRef}
+-        style={{
+-          background: "white",
+-          padding: "16px",
+-          display: "inline-block",
+-          marginBottom: "16px",
+-        }}
+-      >
+-        <QRCode
+-          value={value || "N/A"}
+-          size={screenWidth === "sm" ? 80 : 140}
+-          bgColor="#FFFFFF"
+-          fgColor="#13949A"
+-        />
+-        {/* <div className="">
+-          <p className="">{`Machine No ${value.machine_no}`}</p>
+-          <p className="">{`Machine No ${value.machine_name}`}</p>
+-          <p className="">{`Machine No ${value.status}`}</p>
+-        </div> */}
++    <div className="rounded-xl border border-gray-200 bg-gray-50 p-5 text-center">
++      <div className="inline-block rounded-xl border border-gray-200 bg-white p-2 shadow-card">
++        <div
++          ref={label}
++          role="img"
++          aria-label={`QR code of machine ${number}`}
++          style={{ background: "white", padding: 16, display: "inline-block" }}
++        >
++          <QRCode value={value} size={140} bgColor="#FFFFFF" fgColor="#13949A" />
++        </div>
+       </div>
+-
+-      <div className="w-full">
++      <p className="mt-3 text-[15px] font-semibold text-gray-900 [overflow-wrap:anywhere]">
++        {number}
++      </p>
++      <p className="text-[13px] text-gray-600 [overflow-wrap:anywhere]">
++        {name}
++      </p>
++      <div className="mt-4 flex flex-wrap justify-center gap-2">
+         <button
+-          onClick={handlePrint}
+-          disabled={!value}
+           type="button"
+-          className="px-4 py-2 bg-blue-600 text-white rounded disabled:opacity-50 w-[150px]"
++          className="btn btn-secondary"
++          disabled={isBusy}
++          onClick={() => run(print, "QR label not printed")}
+         >
++          <LuPrinter size={16} />
+           Print QR
+         </button>
++        <button
++          type="button"
++          className="btn btn-secondary"
++          disabled={isBusy}
++          onClick={() => run(download, "QR label not downloaded")}
++        >
++          <LuDownload size={16} />
++          Download PNG
++        </button>
+       </div>
+     </div>
+   );
+-}
++};
++
++export default PrintableQRCode;
+diff --git a/client/src/components/UploadMachine.jsx b/client/src/components/UploadMachine.jsx
+index 07e44e7..73a3c4f 100644
+--- a/client/src/components/UploadMachine.jsx
++++ b/client/src/components/UploadMachine.jsx
+@@ -1,414 +1,289 @@
+-import React, { useState } from "react";
++import { useState } from "react";
+ import axios from "axios";
+-import { AnimatePresence, motion } from "framer-motion";
+-import { IoClose } from "react-icons/io5";
+-import { FaCheck, FaExclamation, FaInfoCircle } from "react-icons/fa";
+-
+-const UploadMachine = () => {
+-  const [dragActive, setDragActive] = useState(false);
+-  const [loading, setLoading] = useState(false);
+-  const [file, setFile] = useState(null);
+-  const [message, setMessage] = useState({
+-    type: "", // "success", "error", "info"
+-    text: "",
+-    details: "", // Additional details for errors
+-    duration: 0, // Auto-dismiss duration (0 = manual dismiss)
+-  });
+-
+-  const apiUrl = import.meta.env.VITE_API_URL;
+-
+-  // Clear messages
+-  const clearMessage = () => {
+-    setMessage({ type: "", text: "", details: "", duration: 0 });
+-  };
+-
+-  // Show message with auto-dismiss for success messages
+-  const showMessage = (type, text, details = "", duration = 0) => {
+-    setMessage({ type, text, details, duration });
+-  };
+-
+-  const handleDrag = (e) => {
+-    e.preventDefault();
+-    e.stopPropagation();
+-    if (e.type === "dragenter" || e.type === "dragover") {
+-      setDragActive(true);
+-    } else if (e.type === "dragleave") {
+-      setDragActive(false);
+-    }
+-  };
+-
+-  const handleFileChange = (e) => {
+-    const selectedFile = e.target.files[0];
+-    if (selectedFile) {
+-      validateAndSetFile(selectedFile);
+-    }
+-  };
+-
+-  const validateAndSetFile = (selectedFile) => {
+-    const validTypes = [
+-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+-      "application/vnd.ms-excel",
+-    ];
+-    const validExtensions = [".xlsx", ".xls"];
+-
+-    const fileExtension = selectedFile.name
+-      .substring(selectedFile.name.lastIndexOf("."))
+-      .toLowerCase();
+-
+-    if (
+-      !validTypes.includes(selectedFile.type) &&
+-      !validExtensions.includes(fileExtension)
+-    ) {
+-      showMessage(
+-        "error",
+-        "Invalid file type",
+-        "Please select a valid Excel file (.xlsx or .xls)"
+-      );
+-      setFile(null);
+-      return;
+-    }
+-
+-    // File size validation (10MB limit)
+-    const maxSize = 10 * 1024 * 1024; // 10MB in bytes
+-    if (selectedFile.size > maxSize) {
+-      showMessage(
+-        "error",
+-        "File too large",
+-        "Please select a file smaller than 10MB"
+-      );
+-      setFile(null);
+-      return;
+-    }
+-
+-    setFile(selectedFile);
+-    clearMessage();
+-  };
++import {
++  LuCircleAlert,
++  LuCircleCheck,
++  LuFileSpreadsheet,
++  LuLoaderCircle,
++  LuUpload,
++} from "react-icons/lu";
++import { useSingleSave } from "../hooks/useSingleSave";
++import { formatFileSize } from "../utils/format";
++import Modal from "./ui/Modal";
++
++const apiUrl = import.meta.env.VITE_API_URL;
++const MAX_SIZE = 10 * 1024 * 1024;
++const TYPES = [
++  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
++  "application/vnd.ms-excel",
++];
++// Column headings the server reads
++const COLUMNS = [
++  "Machine serial ID*",
++  "Machine Type*",
++  "Machine Sub-category",
++  "Brand*",
++  "Machine Status*",
++  "Machine Location*",
++  "Machine Model No.",
++  "Purchase / Rented date",
++  "Last preventive service date",
++];
++
++const checkFile = ({ name, type, size }) => {
++  if (!TYPES.includes(type) && !/\.xlsx?$/i.test(name)) {
++    return "This is not an Excel file. Choose an .xlsx file.";
++  }
++  if (size > MAX_SIZE) return "This file is larger than 10 MB.";
++  return null;
++};
+ 
+-  const removeFile = () => {
+-    setFile(null);
+-    clearMessage();
+-  };
++const getUploadError = (error) => {
++  const { status, data } = error.response ?? {};
++  if (error.code === "ECONNABORTED") {
++    return "The server is taking long and may still be adding machines. Check the list before you upload the file again.";
++  }
++  if (!error.response) {
++    return "The server could not be reached. Check your connection, then check the list before you upload the file again.";
++  }
++  if (status === 401) return "Your session has ended. Please log in again.";
++  if (status === 413) return "This file is larger than 10 MB.";
++  if (data?.error?.includes("Failed to read Excel file")) {
++    return "This file could not be read. It may be damaged, protected with a password, or an older .xls file. Open it in Excel, save it as .xlsx and try again.";
++  }
++  return data?.error || data?.message || "The server could not process it.";
++};
+ 
+-  const handleDrop = (e) => {
+-    e.preventDefault();
+-    e.stopPropagation();
+-    setDragActive(false);
++const Results = ({ summary, details }) => {
++  const problems = [
++    ...details.failed.map((row) => ({ ...row, result: "Failed", reason: row.error })),
++    ...details.skipped.map((row) => ({ ...row, result: "Skipped" })),
++  ];
++  return (
++    <div role="status">
++      <dl className="grid grid-cols-3 gap-3 text-center">
++        {[
++          ["Added", summary.successful, "text-green-700"],
++          ["Skipped", summary.skipped, "text-gray-900"],
++          ["Failed", summary.failed, summary.failed ? "text-red-700" : "text-gray-900"],
++        ].map(([label, count, colour]) => (
++          <div key={label} className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-3">
++            <dd className={`font-display text-2xl font-bold ${colour}`}>{count}</dd>
++            <dt className="text-[13px] text-gray-600">{label}</dt>
++          </div>
++        ))}
++      </dl>
++      <p className="mt-3 flex items-center gap-2 text-[13px] text-gray-700">
++        <LuCircleCheck size={16} className="shrink-0 text-green-700" />
++        {summary.total} {summary.total === 1 ? "row" : "rows"} with a serial ID
++        found in the file.
++      </p>
++      {problems.length > 0 && (
++        <div className="mt-4 max-h-64 overflow-y-auto rounded-lg border border-gray-200">
++          <table className="w-full text-left">
++            <thead className="table-head sticky top-0">
++              <tr>
++                {["Machine", "Result", "Reason"].map((name) => (
++                  <th key={name} scope="col" className="px-3 py-2">
++                    {name}
++                  </th>
++                ))}
++              </tr>
++            </thead>
++            <tbody className="divide-y divide-gray-200">
++              {problems.map(({ machine_no, result, reason }, index) => (
++                <tr key={index}>
++                  <td className="px-3 py-2 font-medium [overflow-wrap:anywhere]">
++                    {machine_no}
++                  </td>
++                  <td
++                    className={`px-3 py-2 ${result === "Failed" ? "font-semibold text-red-700" : ""}`}
++                  >
++                    {result}
++                  </td>
++                  <td className="px-3 py-2 text-gray-600 [overflow-wrap:anywhere]">
++                    {reason}
++                  </td>
++                </tr>
++              ))}
++            </tbody>
++          </table>
++        </div>
++      )}
++    </div>
++  );
++};
+ 
+-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+-      validateAndSetFile(e.dataTransfer.files[0]);
+-    }
++// Import of machines from an Excel file
++const UploadMachine = ({ onClose, onImported }) => {
++  const [file, setFile] = useState(null);
++  const [error, setError] = useState(null);
++  const [result, setResult] = useState(null);
++  const [isUploading, setIsUploading] = useState(false);
++  const [isDragging, setIsDragging] = useState(false);
++
++  const chooseFile = (chosen) => {
++    if (!chosen) return;
++    const problem = checkFile(chosen);
++    setError(problem);
++    setFile(problem ? null : chosen);
+   };
+ 
+-  const handleUpload = async () => {
+-    if (!file) {
+-      showMessage("error", "No file selected", "Please select a file first");
+-      return;
+-    }
+-
+-    setLoading(true);
+-    clearMessage();
+-
+-    // Show loading message
+-    showMessage(
+-      "info",
+-      "Uploading file...",
+-      "Please wait while we process your file"
+-    );
+-
+-    const formData = new FormData();
+-    formData.append("excelFile", file);
+-
++  const handleUpload = useSingleSave(async () => {
++    setIsUploading(true);
++    setError(null);
++    const data = new FormData();
++    data.append("excelFile", file);
+     try {
+       const response = await axios.post(
+         `${apiUrl}/api/machine/uploadExcel`,
+-        formData,
+-        {
+-          headers: {
+-            "Content-Type": "multipart/form-data",
+-          },
+-          withCredentials: true,
+-          timeout: 30000,
+-          onUploadProgress: (progressEvent) => {
+-            const percentCompleted = Math.round(
+-              (progressEvent.loaded * 100) / progressEvent.total
+-            );
+-            console.log(`Upload Progress: ${percentCompleted}%`);
+-          },
+-        }
++        data,
++        { withCredentials: true, timeout: 30000 },
+       );
+-
+-      if (response.data.success) {
+-        const summary = response.data.data.summary;
+-        const successCount = summary?.successful || 0;
+-        const failedCount = summary?.failed || 0;
+-        const skippedCount = summary?.skipped || 0;
+-
+-        let messageText = `Successfully processed ${successCount} machine${
+-          successCount !== 1 ? "s" : ""
+-        }`;
+-        let details = "";
+-
+-        if (failedCount > 0 || skippedCount > 0) {
+-          details = `• Created: ${successCount}\n• Failed: ${failedCount}\n• Skipped: ${skippedCount}`;
+-        }
+-
+-        showMessage("success", messageText, details, 5000);
+-        console.log("Upload successful:", response);
+-      } else {
+-        showMessage(
+-          "error",
+-          "Upload failed",
+-          response.data.error || "Failed to process file"
+-        );
+-      }
++      setResult(response.data.data);
+     } catch (err) {
+-      console.error("Upload error details:", err);
+-      console.error("Error response:", err.response);
+-
+-      let errorMessage = "Upload failed";
+-      let errorDetails = "Please check your connection and try again";
+-
+-      if (err.code === "ECONNABORTED") {
+-        errorMessage = "Request timeout";
+-        errorDetails =
+-          "File might be too large or server is taking too long to respond";
+-      } else if (err.response?.data?.error) {
+-        errorMessage = "Upload failed";
+-        errorDetails = err.response.data.error;
+-      } else if (err.response?.status === 413) {
+-        errorMessage = "File too large";
+-        errorDetails = "Please select a file smaller than 10MB";
+-      } else if (err.response?.status === 400) {
+-        errorMessage = "Invalid file";
+-        errorDetails =
+-          err.response.data.error || "Please check the file format and content";
+-      } else if (err.response?.status === 500) {
+-        errorMessage = "Server error";
+-        errorDetails = "Please try again later or contact support";
+-      } else if (!err.response) {
+-        errorMessage = "Network error";
+-        errorDetails = "Please check your internet connection";
+-      }
+-
+-      showMessage("error", errorMessage, errorDetails);
++      console.error("Machine upload error:", err);
++      setError(getUploadError(err));
+     } finally {
+-      setLoading(false);
++      setIsUploading(false);
++      // Some machines can be saved even when the answer did not arrive
++      onImported();
+     }
+-  };
+-
+-  // Get message styling based on type
+-  const getMessageStyles = (type) => {
+-    const baseStyles =
+-      "mx-8 mt-4 py-4 rounded-md shadow-md border flex items-center justify-between px-4";
+-
+-    switch (type) {
+-      case "success":
+-        return `${baseStyles} bg-green-50 border-green-200 text-green-800`;
+-      case "error":
+-        return `${baseStyles} bg-red-50 border-red-200 text-red-800`;
+-      case "info":
+-        return `${baseStyles} bg-blue-50 border-blue-200 text-blue-800`;
+-      default:
+-        return baseStyles;
+-    }
+-  };
+-
+-  // Get icon based on message type
+-  const getMessageIcon = (type) => {
+-    const iconClass = "text-lg";
+-
+-    switch (type) {
+-      case "success":
+-        return <FaCheck className={`${iconClass} text-green-600`} />;
+-      case "error":
+-        return <FaExclamation className={`${iconClass} text-red-600`} />;
+-      case "info":
+-        return <FaInfoCircle className={`${iconClass} text-blue-600`} />;
+-      default:
+-        return null;
+-    }
+-  };
+-
+-  // Get close button styling based on type
+-  const getCloseButtonStyles = (type) => {
+-    const baseStyles = "rounded-full border group p-1 transition-colors";
++  });
+ 
+-    switch (type) {
+-      case "success":
+-        return `${baseStyles} border-green-600 text-green-600 hover:bg-green-600 hover:text-white`;
+-      case "error":
+-        return `${baseStyles} border-red-600 text-red-600 hover:bg-red-600 hover:text-white`;
+-      case "info":
+-        return `${baseStyles} border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white`;
+-      default:
+-        return baseStyles;
+-    }
++  const reset = () => {
++    setFile(null);
++    setResult(null);
+   };
+ 
+   return (
+-    <div className="bg-white rounded-lg p-2">
+-      {/* Excel upload part */}
+-      <div
+-        className={`relative border-2 border-dashed rounded-lg p-4 text-center transition-colors ${
+-          dragActive ? "bg-blue-50" : "border-gray-300 hover:bg-blue-50"
+-        } ${loading ? "opacity-50 pointer-events-none" : ""}`}
+-        onDragEnter={handleDrag}
+-        onDragLeave={handleDrag}
+-        onDragOver={handleDrag}
+-        onDrop={handleDrop}
+-      >
+-        {/* File Upload Area */}
+-        <div
+-          className={`relative border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+-            dragActive
+-              ? "border-blue-400 bg-blue-50"
+-              : "border-gray-300 hover:border-blue hover:bg-blue-50"
+-          } ${loading ? "opacity-50 pointer-events-none" : ""}`}
+-          onDragEnter={handleDrag}
+-          onDragLeave={handleDrag}
+-          onDragOver={handleDrag}
+-          onDrop={handleDrop}
+-        >
+-          <input
+-            type="file"
+-            accept=".xlsx,.xls"
+-            onChange={handleFileChange}
+-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+-            disabled={loading}
+-          />
+-
+-          <div className="pointer-events-none">
+-            <svg
+-              className="mx-auto h-12 w-12 text-gray-400"
+-              stroke="currentColor"
+-              fill="none"
+-              viewBox="0 0 48 48"
++    <Modal
++      title="Upload machines"
++      description={result ? file.name : "Adds new machines from an Excel file"}
++      onClose={onClose}
++      canClose={!isUploading}
++      footer={
++        result ? (
++          <>
++            <button type="button" className="btn btn-secondary" onClick={reset}>
++              Upload another file
++            </button>
++            <button type="button" className="btn btn-primary" onClick={onClose}>
++              Done
++            </button>
++          </>
++        ) : (
++          <>
++            <button
++              type="button"
++              className="btn btn-secondary"
++              disabled={isUploading}
++              onClick={onClose}
+             >
+-              <path
+-                d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02"
+-                strokeWidth={2}
+-                strokeLinecap="round"
+-                strokeLinejoin="round"
+-              />
+-            </svg>
+-
+-            <div className="flex flex-col items-center justify-center gap-1">
+-              <p className="text-lg font-medium text-gray-900">
+-                {file ? file.name : "Upload Excel File"}
+-              </p>
+-              <p className="text-sm text-gray-500">
+-                {file
+-                  ? "Click to change file"
+-                  : "Drag & drop or click to browse"}
+-              </p>
+-              <p className="text-xs text-gray-400">
+-                Supports .xlsx, .xls files (max 10MB)
+-              </p>
+-            </div>
+-          </div>
+-        </div>
+-
+-        {/* Selected File Info */}
+-        {file && (
+-          <div className="mt-4 p-3 bg-blue-50 rounded-lg flex items-center justify-between">
+-            <div className="flex items-center space-x-3">
+-              <svg
+-                className="h-8 w-8 text-blue-500"
+-                fill="none"
+-                viewBox="0 0 24 24"
+-                stroke="currentColor"
+-              >
+-                <path
+-                  strokeLinecap="round"
+-                  strokeLinejoin="round"
+-                  strokeWidth={2}
+-                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+-                />
+-              </svg>
+-              <div>
+-                <p className="text-sm font-medium text-gray-900">{file.name}</p>
+-                <p className="text-xs text-gray-500">
+-                  {(file.size / (1024 * 1024)).toFixed(2)} MB
+-                </p>
+-              </div>
+-            </div>
++              Cancel
++            </button>
+             <button
+-              onClick={removeFile}
+-              className="text-red-500 hover:text-red-700 transition-colors"
+-              disabled={loading}
++              type="button"
++              className="btn btn-primary"
++              disabled={!file || isUploading}
++              onClick={handleUpload}
+             >
+-              <svg
+-                className="h-5 w-5"
+-                fill="none"
+-                viewBox="0 0 24 24"
+-                stroke="currentColor"
+-              >
+-                <path
+-                  strokeLinecap="round"
+-                  strokeLinejoin="round"
+-                  strokeWidth={2}
+-                  d="M6 18L18 6M6 6l12 12"
+-                />
+-              </svg>
++              {isUploading ? (
++                <LuLoaderCircle size={16} className="animate-spin" />
++              ) : (
++                <LuUpload size={16} />
++              )}
++              {isUploading ? "Uploading..." : "Upload"}
+             </button>
+-          </div>
+-        )}
+-
+-        {/* Message Display */}
+-        <AnimatePresence>
+-          {message.type && (
+-            <motion.div
+-              initial={{ opacity: 0, y: -10, scale: 0.95 }}
+-              animate={{ opacity: 1, y: 0, scale: 1 }}
+-              exit={{ opacity: 0, y: -10, scale: 0.95 }}
+-              transition={{ duration: 0.3 }}
+-              className={getMessageStyles(message.type)}
++          </>
++        )
++      }
++    >
++      {result ? (
++        <Results {...result} />
++      ) : (
++        <div className="space-y-4">
++          <label
++            className={`flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed px-5 py-8 text-center transition-colors duration-150 focus-within:border-blue-600 hover:border-blue-600 hover:bg-blue-50 ${
++              isDragging ? "border-blue-600 bg-blue-50" : "border-gray-300"
++            } ${isUploading ? "pointer-events-none opacity-60" : ""}`}
++            onDragOver={(event) => {
++              event.preventDefault();
++              setIsDragging(true);
++            }}
++            onDragLeave={() => setIsDragging(false)}
++            onDrop={(event) => {
++              event.preventDefault();
++              setIsDragging(false);
++              chooseFile(event.dataTransfer.files[0]);
++            }}
++          >
++            <input
++              type="file"
++              accept=".xlsx,.xls"
++              className="sr-only"
++              disabled={isUploading}
++              onChange={(event) => {
++                chooseFile(event.target.files[0]);
++                // Allows the same file again after it was corrected
++                event.target.value = "";
++              }}
++            />
++            <LuFileSpreadsheet size={30} className="text-blue-600" />
++            <span className="mt-2 text-sm font-semibold text-gray-900 [overflow-wrap:anywhere]">
++              {file ? file.name : "Choose an Excel file or drop it here"}
++            </span>
++            <span className="text-[13px] text-gray-600">
++              {file
++                ? `${formatFileSize(file.size)}. Select to choose another file.`
++                : ".xlsx, up to 10 MB"}
++            </span>
++          </label>
++
++          {error && (
++            <p
++              role="alert"
++              className="flex gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[13px] text-red-700"
+             >
+-              <div className="flex items-start space-x-3 flex-1">
+-                {getMessageIcon(message.type)}
+-                <div className="flex-1 text-left">
+-                  <p className="font-semibold">{message.text}</p>
+-                  {message.details && (
+-                    <p className="text-sm mt-1 whitespace-pre-line">
+-                      {message.details}
+-                    </p>
+-                  )}
+-                </div>
+-              </div>
+-              <button
+-                title="Close message"
+-                className={getCloseButtonStyles(message.type)}
+-                onClick={clearMessage}
+-              >
+-                <IoClose className="text-lg group-hover:text-xl duration-200" />
+-              </button>
+-            </motion.div>
++              <LuCircleAlert size={18} className="shrink-0" />
++              {error}
++            </p>
+           )}
+-        </AnimatePresence>
+ 
+-        {/* Upload Button */}
+-        <div className="mt-4 flex justify-center">
+-          <button
+-            onClick={handleUpload}
+-            disabled={!file || loading}
+-            className={`px-6 py-2 rounded-lg font-medium transition-colors ${
+-              !file || loading
+-                ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+-                : "bg-blue-500 text-white hover:bg-blue-600"
+-            }`}
+-          >
+-            {loading ? (
+-              <div className="flex items-center space-x-2">
+-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+-                <span>Uploading machines...</span>
+-              </div>
+-            ) : (
+-              "Upload machines"
+-            )}
+-          </button>
++          <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-[13px] text-gray-700">
++            <p className="font-semibold text-gray-900">What the file needs</p>
++            <ul className="mt-1.5 list-disc space-y-1 pl-5">
++              <li>
++                A sheet named <strong>Machines</strong>, with the headings below
++                in row 1.
++              </li>
++              <li>
++                A serial ID in every row. Rows without one, or with an empty
++                first cell, are ignored.
++              </li>
++              <li>
++                Only new machines are added. A number that already exists is
++                skipped and not changed.
++              </li>
++              <li>
++                Save an older .xls file as .xlsx first. The downloaded machine
++                list has other headings and can&apos;t be uploaded.
++              </li>
++            </ul>
++            <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Headings">
++              {COLUMNS.map((name) => (
++                <li
++                  key={name}
++                  className="rounded border border-gray-200 bg-white px-2 py-0.5 text-xs text-gray-800"
++                >
++                  {name}
++                </li>
++              ))}
++            </ul>
++          </div>
+         </div>
+-      </div>
+-    </div>
++      )}
++    </Modal>
+   );
+ };
+ 
+diff --git a/client/src/components/admin/AddMachine.jsx b/client/src/components/admin/AddMachine.jsx
+index 76d0978..fce4ebd 100644
+--- a/client/src/components/admin/AddMachine.jsx
++++ b/client/src/components/admin/AddMachine.jsx
+@@ -1,919 +1,334 @@
+-import React, { useEffect, useMemo, useState, useCallback } from "react";
+-import { motion, AnimatePresence } from "framer-motion";
+-import { IoSearchSharp, IoCloudUploadOutline } from "react-icons/io5";
+-import { MdModeEditOutline, MdDeleteForever } from "react-icons/md";
+-import { TbEyeSpark } from "react-icons/tb";
++import { useMemo, useRef, useState } from "react";
+ import { useNavigate } from "react-router-dom";
+-import { Formik, Form, Field, ErrorMessage } from "formik";
+-import * as Yup from "yup";
+ import axios from "axios";
+-import { useReactToPrint } from "react-to-print";
++import { LuDownload, LuPlus, LuSearch, LuUpload, LuX } from "react-icons/lu";
++import { MdPrecisionManufacturing } from "react-icons/md";
++import useAllMachine from "../../hooks/useAllMachines";
++import { useListFilters } from "../../hooks/useListFilters";
++import { useScrollReturn } from "../../hooks/useScrollReturn";
++import {
++  alertNotAllowed,
++  confirmDelete,
++  toastError,
++  toastSuccess,
++} from "../../utils/dialogs";
++import { downloadExcel } from "../../utils/downloadExcel";
++import {
++  filterMachines,
++  getChoices,
++  getQrValue,
++  PAGE_SIZE,
++} from "../../utils/machines";
++import PageHeader from "../PageHeader";
+ import PrintableQRCode from "../PrintableQRCode";
+-import Swal from "../../utils/dialogs";
+-import { FaCheckCircle } from "react-icons/fa";
+-import { IoCloseCircle } from "react-icons/io5";
+-import { RiFileExcel2Line } from "react-icons/ri";
+-import { IoMdAdd } from "react-icons/io";
+-import { IoClose } from "react-icons/io5";
++import FilterSelect from "../ui/FilterSelect";
++import Modal from "../ui/Modal";
++import Pagination from "../ui/Pagination";
++import SearchInput from "../ui/SearchInput";
++import { EmptyState, ErrorState, SkeletonRows } from "../ui/States";
+ import UploadMachine from "../UploadMachine";
+-import useLimitedMachine from "../../hooks/useLimitedMachines";
+-
+-const AddMachine = ({ onViewMachine, userRole }) => {
+-  const [isAddStyle, setIsAddStyle] = useState(false);
+-  const [isUploadExcel, setIsUploadExcel] = useState(false);
+-  const [searchTerm, setSearchTerm] = useState("");
+-  const [editingMachine, setEditingMachine] = useState(null);
+-  const [machineCount, setMachineCount] = useState(0);
+-  const [searchLoading, setSearchLoading] = useState(false);
+-  const [backendSearchResults, setBackendSearchResults] = useState(null);
+-
++import MachineDrawer from "./MachineDrawer";
++import MachineTable from "./MachineTable";
++
++const apiUrl = import.meta.env.VITE_API_URL;
++const FILTERS = { search: "", type: "", brand: "", location: "", status: "" };
++const SETTINGS = { page: "1" };
++const SELECTS = [
++  { id: "type", field: "machine_type", label: "Type", all: "All types" },
++  { id: "brand", field: "machine_brand", label: "Brand", all: "All brands" },
++  {
++    id: "location",
++    field: "machine_location",
++    label: "Location",
++    all: "All locations",
++  },
++  { id: "status", field: "machine_status", label: "Status", all: "All statuses" },
++];
++
++const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
++
++const AddMachine = ({ userRole }) => {
++  const canManage = userRole === "Admin" || userRole === "SuperAdmin";
+   const navigate = useNavigate();
+-  const apiUrl = import.meta.env.VITE_API_URL;
+-
+-  // Custom hook for machine data
+-  const { machineList, isLoading, refresh } = useLimitedMachine();
+-
+-  // Animation variants
+-  const containerVariants = {
+-    hidden: { opacity: 0 },
+-    visible: {
+-      opacity: 1,
+-      transition: {
+-        staggerChildren: 0.1,
+-        when: "beforeChildren",
+-      },
+-    },
+-    exit: {
+-      opacity: 0,
+-      transition: {
+-        when: "afterChildren",
+-        staggerChildren: 0.05,
+-        staggerDirection: -1,
+-      },
+-    },
+-  };
+-
+-  const itemVariants = {
+-    hidden: { y: 20, opacity: 0 },
+-    visible: {
+-      y: 0,
+-      opacity: 1,
+-      transition: {
+-        type: "spring",
+-        stiffness: 100,
+-        damping: 10,
+-      },
+-    },
+-    exit: {
+-      y: -20,
+-      opacity: 0,
+-      transition: {
+-        duration: 0.1,
+-      },
+-    },
+-  };
++  const { machineList, isLoading, error, refresh } = useAllMachine();
++  const {
++    state: filters,
++    hasFilters,
++    setFilters,
++    clearFilters,
++    setPage,
++  } = useListFilters(FILTERS, SETTINGS);
++
++  // { machine } while the form is open. No machine means a new one
++  const [form, setForm] = useState(null);
++  const [qrMachine, setQrMachine] = useState(null);
++  const [isUploadOpen, setIsUploadOpen] = useState(false);
++  const [isDownloading, setIsDownloading] = useState(false);
++  const [deletingId, setDeletingId] = useState(null);
++  const top = useRef(null);
++
++  const machines = useMemo(() => machineList ?? [], [machineList]);
++  const visible = useMemo(
++    () => filterMachines(machines, filters),
++    [machines, filters],
++  );
++  // A filter with one choice has nothing to filter
++  const selects = useMemo(
++    () =>
++      SELECTS.map((select) => ({
++        ...select,
++        options: getChoices(machines, select.field),
++      })).filter(({ id, options }) => options.length > 1 || filters[id]),
++    [machines, filters],
++  );
+ 
+-  const buttonVariants = {
+-    hover: { scale: 1.03, boxShadow: "0px 5px 15px rgba(0,0,0,0.1)" },
+-    tap: { scale: 0.98 },
+-    hidden: { opacity: 0, y: 10 },
+-    visible: { opacity: 1, y: 0 },
+-  };
++  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
++  const page = Math.min(pageCount, Math.max(1, parseInt(filters.page) || 1));
++  const firstIndex = (page - 1) * PAGE_SIZE;
++  const pageMachines = visible.slice(firstIndex, firstIndex + PAGE_SIZE);
+ 
+-  // Validation schema
+-  const machineSchema = Yup.object().shape({
+-    machine_type: Yup.string().required("Machine type is required"),
+-    machine_no: Yup.string().required("Machine number is required"),
+-    machine_name: Yup.string().required("Machine name is required"),
+-    machine_brand: Yup.string().required("Machine brand is required"),
+-    machine_location: Yup.string().required("Machine location is required"),
+-  });
++  const hasError = Boolean(error) && !isLoading;
++  const isReady = Boolean(machineList) && !error;
++  useScrollReturn(isReady);
+ 
+-  // Initial form values
+-  const initialValues = {
+-    machine_type: "",
+-    machine_no: "",
+-    machine_name: "",
+-    machine_brand: "",
+-    machine_location: "",
+-    purchase_date: "",
+-    supplier: "",
+-    service_date: "",
+-    status: "active",
+-    breakdown_date: "",
+-    machine_id: "",
++  const handlePage = (next) => {
++    setPage(next);
++    top.current?.scrollIntoView({ block: "start" });
+   };
+ 
+-  // Effects
+-  useEffect(() => {
+-    countMachines();
+-  }, [machineList]);
+-
+-  useEffect(() => {
+-    // Reset backend search results when search term is cleared
+-    if (!searchTerm) {
+-      setBackendSearchResults(null);
+-    }
+-  }, [searchTerm]);
+-
+-  // API calls
+-  const countMachines = async () => {
++  const handleExcel = async () => {
++    setIsDownloading(true);
+     try {
+-      const response = await axios.get(`${apiUrl}/api/machine/countMachines`, {
+-        withCredentials: true,
+-      });
+-      if (response.status === 200) {
+-        setMachineCount(response.data.count);
+-      }
+-    } catch (error) {
+-      console.error("Count error:", error);
+-      handleAuthError(error);
+-    }
+-  };
+-
+-  const handleExcelDownload = async () => {
+-    try {
+-      const response = await axios.get(`${apiUrl}/api/machine/getExcel`, {
+-        withCredentials: true,
+-        responseType: "blob",
+-      });
+-
+-      const fileUrl = window.URL.createObjectURL(new Blob([response.data]));
+-      const link = document.createElement("a");
+-      link.href = fileUrl;
+-      link.setAttribute("download", "machines.xlsx");
+-      document.body.appendChild(link);
+-      link.click();
+-      link.remove();
+-      window.URL.revokeObjectURL(fileUrl);
+-    } catch (error) {
+-      handleAuthError(error);
+-      console.error("Excel download failed:", error);
+-    }
+-  };
+-
+-  const search = async (searchKey) => {
+-    if (!searchKey.trim()) {
+-      setBackendSearchResults(null);
+-      return [];
+-    }
+-
+-    setSearchLoading(true);
+-    try {
+-      const searchRes = await axios.get(
+-        `${apiUrl}/api/machine/filter/${encodeURIComponent(searchKey)}`,
++      await downloadExcel("/api/machine/getExcel", "machines.xlsx");
++    } catch (err) {
++      console.error("Excel download failed:", err);
++      toastError(
++        "Excel file not downloaded",
++        "Check your connection and try again.",
+       );
+-
+-      if (searchRes.status === 200) {
+-        setBackendSearchResults(searchRes.data.data);
+-        return searchRes.data.data;
+-      }
+-      return [];
+-    } catch (error) {
+-      console.error("Search error:", error);
+-      setBackendSearchResults([]);
+-      return [];
+     } finally {
+-      setSearchLoading(false);
+-    }
+-  };
+-
+-  // Debounced search
+-  const debouncedSearch = useCallback(
+-    debounce((searchKey) => {
+-      search(searchKey);
+-    }, 500),
+-    [],
+-  );
+-
+-  // Handle search input change
+-  const handleSearchChange = (e) => {
+-    const value = e.target.value;
+-    setSearchTerm(value);
+-
+-    if (value.trim()) {
+-      debouncedSearch(value);
+-    } else {
+-      setBackendSearchResults(null);
+-    }
+-  };
+-
+-  // Get distinct style names for a machine
+-  const getStyleNames = (machine) => {
+-    if (!machine.sub_operations || machine.sub_operations.length === 0) {
+-      return "Empty";
++      setIsDownloading(false);
+     }
+-
+-    const styleNames = new Set();
+-    machine.sub_operations.forEach((op) => {
+-      if (op.style?.style_name) {
+-        styleNames.add(op.style.style_name);
+-      }
+-    });
+-
+-    return Array.from(styleNames).join(" | ") || "N/A";
+   };
+ 
+-  // Filter machines based on search
+-  const filteredMachines = useMemo(() => {
+-    // If we have backend search results, use them
+-    if (backendSearchResults !== null) {
+-      return backendSearchResults;
++  const handleDelete = async (machine) => {
++    const { machine_id, machine_no, machine_name, sub_operations } = machine;
++    const used = sub_operations?.length ?? 0;
++    if (used > 0) {
++      toastError(
++        "Machine not deleted",
++        `${machine_no} is still used by ${plural(used, "operation")}. Give ${
++          used === 1 ? "it" : "them"
++        } another machine first.`,
++      );
++      return;
+     }
+-
+-    // Otherwise, filter locally
+-    if (!searchTerm) return machineList;
+-
+-    const lowerSearch = searchTerm.toLowerCase();
+-    return machineList.filter(
+-      (machine) =>
+-        machine.machine_no?.toLowerCase().includes(lowerSearch) ||
+-        machine.machine_name?.toLowerCase().includes(lowerSearch) ||
+-        machine.machine_type?.toLowerCase().includes(lowerSearch) ||
+-        machine.machine_brand?.toLowerCase().includes(lowerSearch) ||
+-        machine.machine_location?.toLowerCase().includes(lowerSearch),
++    const isConfirmed = await confirmDelete(
++      "Delete this machine?",
++      "This can't be undone. Its printed QR label will no longer match a machine.",
++      { record: `${machine_no} · ${machine_name}`, confirmText: "Delete Machine" },
+     );
+-  }, [searchTerm, machineList, backendSearchResults]);
++    if (!isConfirmed) return;
+ 
+-  // Form submission
+-  const handleSubmit = async (values, { resetForm, setFieldError }) => {
++    setDeletingId(machine_id);
+     try {
+-      let response;
+-
+-      if (editingMachine) {
+-        response = await axios.put(
+-          `${apiUrl}/api/machine/editMachine/${values.machine_id}`,
+-          values,
+-          { withCredentials: true },
+-        );
+-      } else {
+-        response = await axios.post(
+-          `${apiUrl}/api/machine/createMachine`,
+-          values,
+-          { withCredentials: true },
+-        );
+-      }
+-
+-      if (response.status === 200 || response.status === 201) {
+-        showSuccessAlert(
+-          editingMachine
+-            ? "Machine updated successfully."
+-            : "Machine added successfully!",
+-        );
+-        refresh();
+-        // window.refresh();
+-        setEditingMachine(null);
+-        resetForm();
+-        setIsAddStyle(false);
+-      }
+-    } catch (error) {
+-      console.error("Submit error:", error);
+-      handleAuthError(error);
+-
+-      if (error.response?.status === 400) {
+-        const serverMsg = error.response.data.message;
+-        const field = error.response.data.field || "machine_no";
+-        setFieldError(field, serverMsg);
+-      } else {
+-        showErrorAlert("An error occurred. Please try again.");
++      // The server sends no answer when the database refuses
++      await axios.delete(`${apiUrl}/api/machine/deleteMachine/${machine_id}`, {
++        withCredentials: true,
++        timeout: 15000,
++      });
++      toastSuccess("Machine deleted", machine_no);
++      await refresh();
++    } catch (err) {
++      const res = err.response;
++      console.error("Error deleting machine:", err);
++      if (res?.status === 401) {
++        await alertNotAllowed();
++        navigate("/");
++        return;
+       }
+-    }
+-  };
+-
+-  // Machine operations
+-  const handleEdit = (machine) => {
+-    const machineToEdit = {
+-      machine_id: machine.machine_id,
+-      machine_type: machine.machine_type,
+-      machine_no: machine.machine_no,
+-      machine_name: machine.machine_name,
+-      machine_brand: machine.machine_brand,
+-      machine_location: machine.machine_location,
+-      status: machine.machine_status,
+-      service_date: machine.service_date
+-        ? new Date(machine.service_date).toISOString().split("T")[0]
+-        : "",
+-      supplier: machine.supplier,
+-      purchase_date: machine.purchase_date
+-        ? new Date(machine.purchase_date).toISOString().split("T")[0]
+-        : "",
+-      breakdown_date: machine.breakdown_date
+-        ? new Date(machine.breakdown_date).toISOString().split("T")[0]
+-        : "",
+-    };
+-
+-    setEditingMachine(machineToEdit);
+-    setIsAddStyle(true);
+-  };
+-
+-  const handleDelete = async (machineId) => {
+-    const isConfirmed = await Swal.fire({
+-      title: "Are you sure?",
+-      text: "Deleting this machine is permanent and cannot be undone.",
+-      icon: "warning",
+-      showCancelButton: true,
+-      confirmButtonText: "Yes, delete it",
+-      cancelButtonText: "Cancel",
+-      confirmButtonColor: "#b91c1c",
+-      cancelButtonColor: "#5b6b82",
+-      reverseButtons: true,
+-      background: "#ffffff",
+-      showClass: {
+-        popup: "animate__animated animate__fadeInDown",
+-      },
+-      hideClass: {
+-        popup: "animate__animated animate__fadeOutUp",
+-      },
+-    });
+-
+-    if (!isConfirmed.isConfirmed) return;
+-
+-    try {
+-      const response = await axios.delete(
+-        `${apiUrl}/api/machine/deleteMachine/${machineId}`,
+-        { withCredentials: true },
++      toastError(
++        "Machine not deleted",
++        (res?.status < 500 && res.data?.message) ||
++          "The server did not confirm it. Other records may still use this machine.",
+       );
+-
+-      if (response.status === 200) {
+-        showSuccessAlert("Machine deleted successfully!");
+-        refresh();
+-      }
+-    } catch (error) {
+-      console.error("Delete error:", error);
+-      handleAuthError(error);
+-    }
+-  };
+-
+-  // Helper functions
+-  const handleAuthError = (error) => {
+-    if (error.status === 401) {
+-      Swal.fire({
+-        title: "Unauthorized",
+-        text: "You don't have permission to perform this action, please login again",
+-        icon: "error",
+-      }).then(() => navigate("/"));
++    } finally {
++      setDeletingId(null);
+     }
+   };
+ 
+-  const showSuccessAlert = (message) => {
+-    Swal.fire({
+-      title: "Success!",
+-      text: message,
+-      icon: "success",
+-      confirmButtonText: "OK",
+-      confirmButtonColor: "#4f46e5",
+-      background: "#ffffff",
+-      iconColor: "#047857",
+-      showClass: {
+-        popup: "animate__animated animate__fadeInDown",
+-      },
+-      hideClass: {
+-        popup: "animate__animated animate__fadeOutUp",
+-      },
+-    });
+-  };
+-
+-  const showErrorAlert = (message) => {
+-    Swal.fire({
+-      title: "Error!",
+-      text: message,
+-      icon: "error",
+-      confirmButtonColor: "#4f46e5",
+-    });
+-  };
+-
+-  const resetForms = () => {
+-    setEditingMachine(null);
+-    setIsAddStyle(false);
+-    setIsUploadExcel(false);
+-  };
+-
+-  // Simple debounce implementation
+-  function debounce(func, wait) {
+-    let timeout;
+-    return function executedFunction(...args) {
+-      const later = () => {
+-        clearTimeout(timeout);
+-        func(...args);
+-      };
+-      clearTimeout(timeout);
+-      timeout = setTimeout(later, wait);
+-    };
+-  }
++  const addButton = canManage && (
++    <button type="button" className="btn btn-primary" onClick={() => setForm({})}>
++      <LuPlus size={18} />
++      Add Machine
++    </button>
++  );
+ 
+   return (
+-    <motion.div
+-      className="px-4 md:px-8"
+-      variants={containerVariants}
+-      initial="hidden"
+-      animate="visible"
+-      exit="exit"
+-    >
+-      {/* Header Section */}
+-      <motion.div
+-        className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6 pt-6"
+-        variants={itemVariants}
++    <div className="px-4 py-6 md:px-8">
++      <PageHeader
++        title="Machines"
++        intro={
++          canManage
++            ? "Manage sewing machines and QR labels"
++            : "Sewing machines of the group"
++        }
+       >
+-        {/* Search Section */}
+-        <motion.div
+-          className="relative w-full lg:w-96"
+-          whileHover={{ scale: 1.01 }}
++        <button
++          type="button"
++          className="btn btn-success"
++          disabled={isDownloading}
++          onClick={handleExcel}
+         >
+-          <div className="flex items-center space-x-2">
+-            <div className="relative flex-1">
+-              <input
+-                type="text"
+-                placeholder="Search machines"
+-                className="form-input pl-10 pr-4"
+-                onChange={handleSearchChange}
+-                value={searchTerm}
+-              />
+-              <IoSearchSharp className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-lg" />
+-              {searchLoading && (
+-                <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
+-                </div>
+-              )}
+-            </div>
+-            <button
+-              className="flex-shrink-0 rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-900"
+-              onClick={() => setSearchTerm("")}
+-              title="Clear Search"
+-            >
+-              <IoClose className="text-xl" />
+-            </button>
+-          </div>
+-        </motion.div>
+-
+-        {/* Action Buttons */}
+-        <div className="flex gap-2 sm:gap-2 lg:gap-4 w-full flex-wrap lg:w-auto">
+-          <motion.button
++          <LuDownload size={16} />
++          {isDownloading ? "Preparing..." : "Download Excel"}
++        </button>
++        {canManage && (
++          <button
+             type="button"
+-            className="btn btn-success whitespace-nowrap min-w-max flex-1 lg:flex-none"
+-            variants={buttonVariants}
+-            whileHover="hover"
+-            whileTap="tap"
+-            onClick={handleExcelDownload}
++            className="btn btn-secondary"
++            onClick={() => setIsUploadOpen(true)}
+           >
+-            <IoCloudUploadOutline className="text-base sm:text-lg" />
+-            <span>Download</span>
+-          </motion.button>
++            <LuUpload size={16} />
++            Upload Excel
++          </button>
++        )}
++        {addButton}
++      </PageHeader>
++
++      <div className="mt-6 flex flex-wrap items-center gap-3">
++        <SearchInput
++          value={filters.search}
++          onChange={(search) => setFilters({ search })}
++          placeholder="Number, name, type, brand"
++        />
++        {selects.map(({ id, label, all, options }) => (
++          <FilterSelect
++            key={id}
++            label={label}
++            all={all}
++            value={filters[id]}
++            options={options}
++            className="xl:w-48"
++            onChange={(value) => setFilters({ [id]: value })}
++          />
++        ))}
++      </div>
+ 
+-          {(userRole === "Admin" || userRole === "SuperAdmin") && (
++      <div
++        ref={top}
++        className="mt-5 flex min-h-8 scroll-mt-24 flex-wrap items-center gap-3"
++      >
++        <p aria-live="polite" className="text-sm text-gray-600">
++          {isReady && (
+             <>
+-              <motion.button
+-                type="button"
+-                className="btn btn-primary whitespace-nowrap min-w-max flex-1 lg:flex-none"
+-                variants={buttonVariants}
+-                whileHover="hover"
+-                whileTap="tap"
+-                onClick={() => {
+-                  resetForms();
+-                  setIsAddStyle(!isAddStyle);
+-                }}
+-              >
+-                <div>
+-                  {isAddStyle ? (
+-                    <IoClose className="text-lg sm:text-xl group-hover:scale-125 duration-200" />
+-                  ) : (
+-                    <IoMdAdd className="text-lg sm:text-xl group-hover:scale-125 duration-200" />
+-                  )}
+-                </div>
+-                <span>{isAddStyle ? "Close" : "Add"}</span>
+-              </motion.button>
+-
+-              <motion.button
+-                type="button"
+-                className="btn btn-primary whitespace-nowrap min-w-max flex-1 lg:flex-none"
+-                variants={buttonVariants}
+-                whileHover="hover"
+-                whileTap="tap"
+-                onClick={() => {
+-                  resetForms();
+-                  setIsUploadExcel(!isUploadExcel);
+-                }}
+-              >
+-                <div>
+-                  {isUploadExcel ? (
+-                    <IoClose className="text-base sm:text-lg group-hover:scale-125 duration-200" />
+-                  ) : (
+-                    <RiFileExcel2Line className="text-base sm:text-lg group-hover:scale-125 duration-200" />
+-                  )}
+-                </div>
+-                <span>{isUploadExcel ? "Close" : "Upload Excel"}</span>
+-              </motion.button>
++              <span className="font-semibold text-gray-900">
++                {hasFilters
++                  ? `${visible.length} of ${plural(machines.length, "machine")}`
++                  : plural(machines.length, "machine")}
++              </span>
++              {pageCount > 1 &&
++                `, showing ${firstIndex + 1} to ${firstIndex + pageMachines.length}`}
+             </>
+           )}
+-        </div>
+-      </motion.div>
+-
+-      {/* Add/Edit Machine Form */}
+-      <AnimatePresence>
+-        {isAddStyle && (
+-          <motion.div
+-            className="card p-4 sm:p-6 mb-6 duration-200 mx-0"
+-            initial={{ opacity: 0, height: 0 }}
+-            animate={{ opacity: 1, height: "auto" }}
+-            exit={{ opacity: 0, height: 0 }}
+-            transition={{ duration: 0.3 }}
++        </p>
++        {hasFilters && (
++          <button
++            type="button"
++            className="btn btn-secondary btn-sm"
++            onClick={clearFilters}
+           >
+-            <h3 className="section-title mb-4">
+-              {editingMachine ? "Edit Machine" : "Add New Machine"}
+-            </h3>
+-            <Formik
+-              initialValues={editingMachine || initialValues}
+-              validationSchema={machineSchema}
+-              onSubmit={handleSubmit}
+-              enableReinitialize
+-            >
+-              {({ isSubmitting, values }) => (
+-                <Form>
+-                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
+-                    <div className="sm:col-span-2 xl:col-span-1">
+-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+-                        Machine Type
+-                      </label>
+-                      <Field
+-                        type="text"
+-                        name="machine_type"
+-                        className="form-input"
+-                      />
+-                      <ErrorMessage
+-                        name="machine_type"
+-                        component="div"
+-                        className="text-red-500 text-xs sm:text-sm mt-1"
+-                      />
+-                    </div>
+-
+-                    <div className="sm:col-span-2 xl:col-span-1">
+-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+-                        Machine Number
+-                      </label>
+-                      <Field
+-                        type="text"
+-                        name="machine_no"
+-                        className="form-input"
+-                        disabled={!!editingMachine}
+-                      />
+-                      <ErrorMessage
+-                        name="machine_no"
+-                        component="div"
+-                        className="text-red-500 text-xs sm:text-sm mt-1"
+-                      />
+-                    </div>
+-
+-                    <div className="sm:col-span-2 xl:col-span-1">
+-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+-                        Machine Name
+-                      </label>
+-                      <Field
+-                        type="text"
+-                        name="machine_name"
+-                        className="form-input"
+-                      />
+-                      <ErrorMessage
+-                        name="machine_name"
+-                        component="div"
+-                        className="text-red-500 text-xs sm:text-sm mt-1"
+-                      />
+-                    </div>
+-
+-                    <div className="sm:col-span-2 xl:col-span-1">
+-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+-                        Machine Brand
+-                      </label>
+-                      <Field
+-                        type="text"
+-                        name="machine_brand"
+-                        className="form-input"
+-                      />
+-                      <ErrorMessage
+-                        name="machine_brand"
+-                        component="div"
+-                        className="text-red-500 text-xs sm:text-sm mt-1"
+-                      />
+-                    </div>
+-
+-                    <div className="sm:col-span-2 xl:col-span-2">
+-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+-                        Machine Location
+-                      </label>
+-                      <Field
+-                        type="text"
+-                        name="machine_location"
+-                        className="form-input"
+-                      />
+-                      <ErrorMessage
+-                        name="machine_location"
+-                        component="div"
+-                        className="text-red-500 text-xs sm:text-sm mt-1"
+-                      />
+-                    </div>
+-
+-                    <div className="sm:col-span-2 xl:col-span-1">
+-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+-                        Purchase Date
+-                      </label>
+-                      <Field
+-                        type="date"
+-                        name="purchase_date"
+-                        className="form-input"
+-                      />
+-                      <ErrorMessage
+-                        name="purchase_date"
+-                        component="div"
+-                        className="text-red-500 text-xs sm:text-sm mt-1"
+-                      />
+-                    </div>
+-
+-                    <div className="sm:col-span-2 xl:col-span-1">
+-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+-                        Supplier
+-                      </label>
+-                      <Field
+-                        type="text"
+-                        name="supplier"
+-                        className="form-input"
+-                      />
+-                      <ErrorMessage
+-                        name="supplier"
+-                        component="div"
+-                        className="text-red-500 text-xs sm:text-sm mt-1"
+-                      />
+-                    </div>
+-
+-                    <div className="sm:col-span-2 xl:col-span-1">
+-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+-                        Last Service Date
+-                      </label>
+-                      <Field
+-                        type="date"
+-                        name="service_date"
+-                        className="form-input"
+-                      />
+-                      <ErrorMessage
+-                        name="service_date"
+-                        component="div"
+-                        className="text-red-500 text-xs sm:text-sm mt-1"
+-                      />
+-                    </div>
+-
+-                    <div className="sm:col-span-2 xl:col-span-3">
+-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+-                        Status
+-                      </label>
+-                      <div className="flex flex-col sm:flex-row gap-2 sm:gap-6">
+-                        <div className="flex gap-4">
+-                          <label
+-                            htmlFor="status_active"
+-                            className="flex items-center gap-2 cursor-pointer"
+-                          >
+-                            <Field
+-                              type="radio"
+-                              id="status_active"
+-                              name="status"
+-                              value="active"
+-                              className="h-4 w-4"
+-                            />
+-                            <span className="text-sm sm:text-base">Active</span>
+-                          </label>
+-
+-                          <label
+-                            htmlFor="status_inactive"
+-                            className="flex items-center gap-2 cursor-pointer"
+-                          >
+-                            <Field
+-                              type="radio"
+-                              id="status_inactive"
+-                              name="status"
+-                              value="inactive"
+-                              className="h-4 w-4"
+-                            />
+-                            <span className="text-sm sm:text-base">
+-                              Inactive
+-                            </span>
+-                          </label>
+-                        </div>
+-                      </div>
+-                      <ErrorMessage
+-                        name="service_date"
+-                        component="div"
+-                        className="text-red-500 text-xs sm:text-sm mt-1"
+-                      />
+-                    </div>
+-
+-                    <AnimatePresence>
+-                      {values.status === "inactive" && (
+-                        <motion.div
+-                          initial={{ opacity: 0, scale: 0 }}
+-                          animate={{ opacity: 1, scale: [1.2, 1] }}
+-                          exit={{ opacity: 0, scale: 0 }}
+-                          transition={{
+-                            type: "spring",
+-                          }}
+-                          className="sm:col-span-2 xl:col-span-3"
+-                        >
+-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+-                            Date of Breakdown
+-                          </label>
+-                          <Field
+-                            type="date"
+-                            name="breakdown_date"
+-                            className="form-input"
+-                          />
+-                        </motion.div>
+-                      )}
+-                    </AnimatePresence>
+-                  </div>
++            <LuX size={14} />
++            Clear all filters
++          </button>
++        )}
++      </div>
+ 
+-                  <fieldset className="mt-6 border rounded-lg p-4 sm:p-6">
+-                    <legend className="text-sm sm:text-base px-2 font-medium">
+-                      Your QR code will appear here
+-                    </legend>
+-                    <div className="flex justify-center">
+-                      <PrintableQRCode
+-                        value={`${values.machine_no} | ${values.machine_name} | ${values.status}`}
+-                      />
+-                    </div>
+-                  </fieldset>
++      <div className="mt-3">
++        {!machineList && !hasError && (
++          <div className="card">
++            <SkeletonRows label="Loading machines" />
++          </div>
++        )}
+ 
+-                  <div className="mt-6 flex flex-col-reverse sm:flex-row justify-end gap-2">
+-                    <button
+-                      type="button"
+-                      className="btn btn-secondary"
+-                      onClick={() => {
+-                        setIsAddStyle(false);
+-                        setEditingMachine(null);
+-                      }}
+-                    >
+-                      Cancel
+-                    </button>
+-                    <button
+-                      type="submit"
+-                      className="btn btn-primary"
+-                      disabled={isSubmitting}
+-                    >
+-                      {editingMachine ? "Update Machine" : "Save Machine"}
+-                    </button>
+-                  </div>
+-                </Form>
+-              )}
+-            </Formik>
+-          </motion.div>
++        {hasError && (
++          <ErrorState
++            title="Machines could not be loaded"
++            text="Check your connection and try again."
++            onRetry={refresh}
++          />
+         )}
+ 
+-        {isUploadExcel && (
+-          <motion.div
+-            initial={{ opacity: 0, scale: 0.2 }}
+-            animate={{ opacity: 1, scale: 1 }}
+-            className="py-4"
+-          >
+-            <UploadMachine />
+-          </motion.div>
++        {isReady && visible.length > 0 && (
++          <>
++            <MachineTable
++              machines={pageMachines}
++              canManage={canManage}
++              deletingId={deletingId}
++              onQr={setQrMachine}
++              onEdit={(machine) => setForm({ machine })}
++              onDelete={handleDelete}
++            />
++            <Pagination page={page} pageCount={pageCount} onChange={handlePage} />
++          </>
+         )}
+-      </AnimatePresence>
+ 
+-      {/* Machines Table Section */}
+-      <div className="mb-4">
+-        <p className="flex items-center text-sm text-gray-600">
+-          Showing :{" "}
+-          <span className="ml-1.5 font-medium text-gray-900">
+-            {Array.isArray(filteredMachines) ? filteredMachines.length : 0} /{" "}
+-            {machineCount}
+-          </span>
+-          {backendSearchResults !== null && (
+-            <span className="text-xs sm:text-sm text-gray-600 ml-2">
+-              (Search results)
+-            </span>
+-          )}
+-        </p>
++        {isReady &&
++          visible.length === 0 &&
++          (hasFilters ? (
++            <EmptyState
++              icon={<LuSearch size={22} />}
++              title="No matching machines"
++              text="No machine matches the search and filters. Clear a filter to see more."
++            />
++          ) : (
++            <EmptyState
++              icon={<MdPrecisionManufacturing size={22} />}
++              title="No machines yet"
++              text={
++                canManage
++                  ? "Add the first machine, or upload an Excel file."
++                  : "An administrator has not added any machines."
++              }
++            >
++              {addButton}
++            </EmptyState>
++          ))}
+       </div>
+ 
+-      <div className="card pb-6 overflow-hidden">
+-        <div className="overflow-auto">
+-          <table className="min-w-full">
+-            <thead className="table-head sticky top-0">
+-              <tr>
+-                <th className="whitespace-nowrap px-3 py-3 sm:px-4 sm:py-3 text-left">
+-                  Machine Type
+-                </th>
+-                <th className="whitespace-nowrap px-3 py-3 sm:px-4 sm:py-3 text-left">
+-                  Machine No
+-                </th>
+-                <th className="whitespace-nowrap px-3 py-3 sm:px-4 sm:py-3 text-left">
+-                  Machine Name
+-                </th>
+-                <th className="whitespace-nowrap px-3 py-3 sm:px-4 sm:py-3 text-left">
+-                  Machine Brand
+-                </th>
+-                <th className="whitespace-nowrap px-3 py-3 sm:px-4 sm:py-3 text-left">
+-                  Machine Location
+-                </th>
+-                {/* <th className="whitespace-nowrap px-3 py-3 sm:px-4 sm:py-3 text-left">
+-                  Existing Style
+-                </th> */}
+-                {(userRole === "Admin" || userRole === "SuperAdmin") && (
+-                  <th className="whitespace-nowrap px-3 py-3 sm:px-4 sm:py-3 text-left">
+-                    Actions
+-                  </th>
+-                )}
+-              </tr>
+-            </thead>
+-            <tbody className="text-sm divide-y divide-gray-200">
+-              {Array.isArray(filteredMachines) &&
+-              filteredMachines.length > 0 ? (
+-                filteredMachines.map((machine) => (
+-                  <tr
+-                    key={machine.machine_id}
+-                    className="bg-white hover:bg-gray-50 transition-colors"
+-                  >
+-                    <td className="py-3 px-3 sm:px-4 whitespace-nowrap">
+-                      <span className="flex items-center gap-x-2">
+-                        {machine.machine_status === "active" ||
+-                        machine.machine_status === "Available" ? (
+-                          <FaCheckCircle className="text-green-600 text-sm sm:text-base" />
+-                        ) : (
+-                          <IoCloseCircle className="text-red-600 text-sm sm:text-base" />
+-                        )}
+-                        <span className="truncate max-w-[120px] sm:max-w-none">
+-                          {machine.machine_type}
+-                        </span>
+-                      </span>
+-                    </td>
+-                    <td className="py-3 px-3 sm:px-4 whitespace-nowrap">
+-                      {machine.machine_no}
+-                    </td>
+-                    <td className="py-3 px-3 sm:px-4 whitespace-nowrap">
+-                      <span className="truncate max-w-[120px] sm:max-w-none block">
+-                        {machine.machine_name}
+-                      </span>
+-                    </td>
+-                    <td className="py-3 px-3 sm:px-4 whitespace-nowrap">
+-                      <span className="truncate max-w-[100px] sm:max-w-none block">
+-                        {machine.machine_brand}
+-                      </span>
+-                    </td>
+-                    <td className="py-3 px-3 sm:px-4 whitespace-nowrap">
+-                      <span className="truncate max-w-[120px] sm:max-w-none block">
+-                        {machine.machine_location}
+-                      </span>
+-                    </td>
+-                    {/* <td className="py-3 px-3 sm:px-4 whitespace-nowrap">
+-                      <span className="truncate max-w-[120px] sm:max-w-none block">
+-                        {getStyleNames(machine)}
+-                      </span>
+-                    </td> */}
+-                    {(userRole === "Admin" || userRole === "SuperAdmin") && (
+-                      <td className="py-3 px-3 sm:px-4 whitespace-nowrap">
+-                        <div className="flex justify-start sm:justify-center gap-2 sm:gap-2">
+-                          <TbEyeSpark
+-                            onClick={() =>
+-                              navigate("/view-machine", { state: machine })
+-                            }
+-                            className="text-lg sm:text-xl text-gray-600 hover:text-blue-600 hover:scale-125 duration-300 cursor-pointer"
+-                            title="View Machine"
+-                          />
+-                          <MdModeEditOutline
+-                            onClick={() => handleEdit(machine)}
+-                            className="text-lg sm:text-xl text-gray-600 hover:text-yellow-600 hover:scale-125 duration-300 cursor-pointer"
+-                            title="Edit Machine"
+-                          />
+-                          <MdDeleteForever
+-                            onClick={() => handleDelete(machine.machine_id)}
+-                            className="text-lg sm:text-xl text-gray-600 hover:text-red-600 hover:scale-125 duration-300 cursor-pointer"
+-                            title="Delete Machine"
+-                          />
+-                        </div>
+-                      </td>
+-                    )}
+-                  </tr>
+-                ))
+-              ) : (
+-                <tr>
+-                  <td
+-                    colSpan={
+-                      userRole === "Admin" || userRole === "SuperAdmin" ? 7 : 6
+-                    }
+-                    className="text-center py-8 text-sm sm:text-base"
+-                  >
+-                    {searchLoading ? (
+-                      <div className="flex items-center justify-center gap-2">
+-                        <div className="animate-spin rounded-full h-5 w-5 sm:h-6 sm:w-6 border-b-2 border-blue-600"></div>
+-                        <span>Searching machines...</span>
+-                      </div>
+-                    ) : searchTerm ? (
+-                      "No machines found matching your search"
+-                    ) : (
+-                      "There are no machines yet"
+-                    )}
+-                  </td>
+-                </tr>
+-              )}
+-            </tbody>
+-          </table>
+-        </div>
+-      </div>
+-    </motion.div>
++      {form && (
++        <MachineDrawer
++          machine={form.machine}
++          machines={machines}
++          onClose={() => setForm(null)}
++          onSaved={() => {
++            setForm(null);
++            refresh();
++          }}
++        />
++      )}
++
++      {qrMachine && (
++        <Modal
++          title="QR label"
++          description="Holds the machine number, name and status"
++          onClose={() => setQrMachine(null)}
++        >
++          <PrintableQRCode
++            value={getQrValue({ ...qrMachine, status: qrMachine.machine_status })}
++            number={qrMachine.machine_no}
++            name={qrMachine.machine_name}
++          />
++        </Modal>
++      )}
++
++      {isUploadOpen && (
++        <UploadMachine
++          onClose={() => setIsUploadOpen(false)}
++          onImported={refresh}
++        />
++      )}
++    </div>
+   );
+ };
+ 
+diff --git b/client/src/components/admin/MachineBadges.jsx b/client/src/components/admin/MachineBadges.jsx
+new file mode 100644
+index 0000000..10b8f31
+--- /dev/null
++++ b/client/src/components/admin/MachineBadges.jsx
+@@ -0,0 +1,39 @@
++import { LuCircleCheck, LuCircleX } from "react-icons/lu";
++import { getAccent } from "../../utils/accents";
++import { getStatusLabel, getTypeCode, isWorking } from "../../utils/machines";
++
++// The colour follows the short code, so the same type always looks the same
++const getColour = (code) =>
++  getAccent([...code].reduce((sum, letter) => sum + letter.charCodeAt(0), 0));
++
++export const MachineType = ({ type }) => {
++  const code = getTypeCode(type);
++  if (!code) return "N/A";
++  return (
++    <span className="flex items-center gap-2.5" title={type}>
++      <span
++        aria-hidden="true"
++        className={`flex h-8 w-9 shrink-0 items-center justify-center rounded-md text-xs font-bold ${getColour(code)}`}
++      >
++        {code}
++      </span>
++      <span className="line-clamp-2">{type}</span>
++    </span>
++  );
++};
++
++export const MachineStatus = ({ status }) => {
++  const Icon = isWorking(status) ? LuCircleCheck : LuCircleX;
++  return (
++    <span
++      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${
++        isWorking(status)
++          ? "bg-green-50 text-green-700"
++          : "bg-red-50 text-red-700"
++      }`}
++    >
++      <Icon size={14} className="shrink-0" />
++      {getStatusLabel(status)}
++    </span>
++  );
++};
+diff --git b/client/src/components/admin/MachineDrawer.jsx b/client/src/components/admin/MachineDrawer.jsx
+new file mode 100644
+index 0000000..0c916e3
+--- /dev/null
++++ b/client/src/components/admin/MachineDrawer.jsx
+@@ -0,0 +1,246 @@
++import { useState } from "react";
++import { useNavigate } from "react-router-dom";
++import { useFormik } from "formik";
++import * as yup from "yup";
++import axios from "axios";
++import { MdPrecisionManufacturing } from "react-icons/md";
++import { useSingleSave } from "../../hooks/useSingleSave";
++import { alertNotAllowed, toastSuccess } from "../../utils/dialogs";
++import { getChoices, getQrValue, getStatusLabel } from "../../utils/machines";
++import PrintableQRCode from "../PrintableQRCode";
++import FormDrawer from "../ui/FormDrawer";
++import FormField from "../ui/FormField";
++
++const apiUrl = import.meta.env.VITE_API_URL;
++const STATUSES = ["active", "inactive"];
++
++const validations = yup.object({
++  machine_type: yup.string().required("Machine type is required"),
++  machine_no: yup.string().required("Machine number is required"),
++  machine_name: yup.string().required("Machine name is required"),
++  machine_brand: yup.string().required("Machine brand is required"),
++  machine_location: yup.string().required("Machine location is required"),
++});
++
++const toDateInput = (value) =>
++  value ? new Date(value).toISOString().split("T")[0] : "";
++
++// A free text field that suggests the values other machines already have
++const SuggestField = ({ options, ...props }) => (
++  <>
++    <FormField {...props} list={`${props.name}-options`} />
++    <datalist id={`${props.name}-options`}>
++      {options.map(({ id, name }) => (
++        <option key={id} value={name} />
++      ))}
++    </datalist>
++  </>
++);
++
++// Adds a machine, or edits the one passed in
++const MachineDrawer = ({ machine, machines, onClose, onSaved }) => {
++  const navigate = useNavigate();
++  const [saveError, setSaveError] = useState(null);
++  const isEditing = Boolean(machine);
++  // An imported machine has a status that the form can't give. Keep it.
++  const statuses =
++    machine?.machine_status && !STATUSES.includes(machine.machine_status)
++      ? [machine.machine_status, ...STATUSES]
++      : STATUSES;
++
++  const handleSubmit = useSingleSave(async (values) => {
++    setSaveError(null);
++    // The database refuses an empty text as a date
++    const data = {
++      ...values,
++      purchase_date: values.purchase_date || null,
++      service_date: values.service_date || null,
++      breakdown_date: values.breakdown_date || null,
++      supplier: values.supplier || null,
++    };
++    try {
++      if (isEditing) {
++        await axios.put(
++          `${apiUrl}/api/machine/editMachine/${machine.machine_id}`,
++          { ...data, machine_id: machine.machine_id },
++          { withCredentials: true },
++        );
++      } else {
++        await axios.post(`${apiUrl}/api/machine/createMachine`, data, {
++          withCredentials: true,
++        });
++      }
++      toastSuccess(
++        isEditing ? "Machine updated" : "Machine created",
++        values.machine_no,
++      );
++      onSaved();
++    } catch (error) {
++      const res = error.response;
++      console.error("Machine operation error:", error);
++      if (res?.status === 400) {
++        formik.setFieldError(
++          res.data?.field || "machine_no",
++          res.data?.message || "Check this value",
++        );
++      } else if (res?.status === 401) {
++        await alertNotAllowed();
++        navigate("/");
++      } else {
++        setSaveError(
++          `The machine was not ${
++            isEditing ? "updated" : "created"
++          }. Check your connection and try again.`,
++        );
++      }
++    }
++  });
++
++  const formik = useFormik({
++    initialValues: {
++      machine_type: machine?.machine_type ?? "",
++      machine_no: machine?.machine_no ?? "",
++      machine_name: machine?.machine_name ?? "",
++      machine_brand: machine?.machine_brand ?? "",
++      machine_location: machine?.machine_location ?? "",
++      purchase_date: toDateInput(machine?.purchase_date),
++      supplier: machine?.supplier ?? "",
++      service_date: toDateInput(machine?.service_date),
++      status: machine ? (machine.machine_status ?? "") : "active",
++      breakdown_date: toDateInput(machine?.breakdown_date),
++    },
++    validationSchema: validations,
++    onSubmit: handleSubmit,
++  });
++  const { values } = formik;
++  const optional = { formik, "aria-required": false };
++
++  return (
++    <FormDrawer
++      wide
++      formik={formik}
++      title={isEditing ? "Edit machine" : "Add machine"}
++      description={
++        isEditing
++          ? machine.machine_no
++          : "Its QR label is ready as soon as the number and name are filled in."
++      }
++      icon={
++        <span
++          aria-hidden="true"
++          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600"
++        >
++          <MdPrecisionManufacturing size={19} />
++        </span>
++      }
++      saveLabel="Save Machine"
++      saveError={saveError}
++      onClose={onClose}
++    >
++      <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
++        <FormField
++          formik={formik}
++          name="machine_no"
++          label="Machine number"
++          hint={
++            isEditing
++              ? "The number can't be changed"
++              : "Each number can be used once"
++          }
++          disabled={isEditing}
++          data-autofocus={!isEditing || undefined}
++        />
++        <FormField
++          formik={formik}
++          name="machine_name"
++          label="Machine name"
++          data-autofocus={isEditing || undefined}
++        />
++        <SuggestField
++          formik={formik}
++          name="machine_type"
++          label="Machine type"
++          options={getChoices(machines, "machine_type")}
++        />
++        <SuggestField
++          formik={formik}
++          name="machine_brand"
++          label="Brand"
++          options={getChoices(machines, "machine_brand")}
++        />
++        <SuggestField
++          formik={formik}
++          name="machine_location"
++          label="Location"
++          options={getChoices(machines, "machine_location")}
++        />
++        <FormField {...optional} name="supplier" label="Supplier (optional)" />
++        <FormField
++          {...optional}
++          name="purchase_date"
++          label="Purchase date (optional)"
++          type="date"
++        />
++        <FormField
++          {...optional}
++          name="service_date"
++          label="Last service date (optional)"
++          type="date"
++        />
++      </div>
++
++      <fieldset>
++        <legend className="mb-2 text-sm font-medium text-gray-700">
++          Status
++        </legend>
++        <div className="flex flex-wrap gap-3">
++          {statuses.map((status) => (
++            <label
++              key={status}
++              className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-control px-3 text-sm hover:border-blue-600 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50"
++            >
++              <input
++                type="radio"
++                name="status"
++                value={status}
++                checked={values.status === status}
++                onChange={formik.handleChange}
++                className="h-4 w-4 accent-blue-600"
++              />
++              {getStatusLabel(status)}
++            </label>
++          ))}
++        </div>
++      </fieldset>
++      {values.status === "inactive" && (
++        <FormField
++          {...optional}
++          name="breakdown_date"
++          label="Date of breakdown (optional)"
++          type="date"
++        />
++      )}
++
++      <section>
++        <h3 className="drawer-section mb-1">QR label</h3>
++        <p className="mb-3 text-[13px] text-gray-600">
++          It holds the number, name and status above. Save the machine before
++          you print it.
++        </p>
++        {values.machine_no && values.machine_name ? (
++          <PrintableQRCode
++            value={getQrValue(values)}
++            number={values.machine_no}
++            name={values.machine_name}
++          />
++        ) : (
++          <p className="rounded-xl border border-dashed border-gray-300 px-5 py-8 text-center text-[13px] text-gray-600">
++            Fill in the number and name to see the label.
++          </p>
++        )}
++      </section>
++    </FormDrawer>
++  );
++};
++
++export default MachineDrawer;
+diff --git b/client/src/components/admin/MachineTable.jsx b/client/src/components/admin/MachineTable.jsx
+new file mode 100644
+index 0000000..406a20e
+--- /dev/null
++++ b/client/src/components/admin/MachineTable.jsx
+@@ -0,0 +1,121 @@
++import { Link } from "react-router-dom";
++import { LuEye, LuQrCode } from "react-icons/lu";
++import RowActions from "../ui/RowActions";
++import Tooltip from "../ui/Tooltip";
++import { MachineStatus, MachineType } from "./MachineBadges";
++
++// Below 1280 px the location moves under the brand, so the table fits
++const COLUMNS = [
++  { name: "Machine" },
++  { name: "Type" },
++  { name: "Brand" },
++  { name: "Location", className: "hidden xl:table-cell" },
++  { name: "Status" },
++];
++const cell = "px-2 py-2.5 xl:px-3";
++
++const MachineTable = ({
++  machines,
++  canManage,
++  deletingId,
++  onQr,
++  onEdit,
++  onDelete,
++}) => (
++  <div className="card overflow-x-auto">
++    <table className="w-full">
++      <thead className="table-head">
++        <tr>
++          {COLUMNS.map(({ name, className = "" }) => (
++            <th
++              key={name}
++              scope="col"
++              className={`whitespace-nowrap px-2 py-2.5 text-left first:pl-5 xl:px-3 ${className}`}
++            >
++              {name}
++            </th>
++          ))}
++          {canManage && (
++            <th scope="col" className="py-2.5 pl-3 pr-5 text-right">
++              Actions
++            </th>
++          )}
++        </tr>
++      </thead>
++      <tbody className="divide-y divide-gray-200">
++        {machines.map((machine) => {
++          const isDeleting = deletingId === machine.machine_id;
++          return (
++            <tr
++              key={machine.machine_id}
++              className={isDeleting ? "opacity-50" : undefined}
++            >
++              <td className={`${cell} min-w-40 !pl-5`}>
++                <span className="block font-semibold text-gray-900 [overflow-wrap:anywhere]">
++                  {machine.machine_no}
++                </span>
++                <span
++                  className="line-clamp-2 text-gray-600 [overflow-wrap:anywhere]"
++                  title={machine.machine_name}
++                >
++                  {machine.machine_name}
++                </span>
++              </td>
++              <td className={`${cell} text-gray-700`}>
++                <MachineType type={machine.machine_type} />
++              </td>
++              <td className={`${cell} text-gray-700`}>
++                {machine.machine_brand || "N/A"}
++                {/* Below xl, where the location has no column */}
++                <span className="block text-gray-500 xl:hidden">
++                  {machine.machine_location}
++                </span>
++              </td>
++              <td className={`${cell} hidden text-gray-700 xl:table-cell`}>
++                {machine.machine_location || "N/A"}
++              </td>
++              <td className={cell}>
++                <MachineStatus status={machine.machine_status} />
++              </td>
++              {canManage && (
++                <td className="py-2 pl-3 pr-4">
++                  <RowActions
++                    type="machine"
++                    name={machine.machine_no}
++                    disabled={isDeleting}
++                    onEdit={() => onEdit(machine)}
++                    onDelete={() => onDelete(machine)}
++                  >
++                    <Tooltip label="View details">
++                      <Link
++                        to="/view-machine"
++                        state={machine}
++                        className="icon-btn p-2"
++                        aria-label={`View ${machine.machine_no}`}
++                      >
++                        <LuEye size={16} />
++                      </Link>
++                    </Tooltip>
++                    <Tooltip label="QR label">
++                      <button
++                        type="button"
++                        className="icon-btn p-2"
++                        aria-label={`QR label of ${machine.machine_no}`}
++                        disabled={isDeleting}
++                        onClick={() => onQr(machine)}
++                      >
++                        <LuQrCode size={16} />
++                      </button>
++                    </Tooltip>
++                  </RowActions>
++                </td>
++              )}
++            </tr>
++          );
++        })}
++      </tbody>
++    </table>
++  </div>
++);
++
++export default MachineTable;
+diff --git a/client/src/data/routeMeta.js b/client/src/data/routeMeta.js
+index 70bf1ec..85d0901 100644
+--- a/client/src/data/routeMeta.js
++++ b/client/src/data/routeMeta.js
+@@ -11,7 +11,7 @@ const routes = [
+   { path: "/customer", nav: "/customer", title: "Customers" },
+   { path: "/season", nav: "/season", title: "Seasons" },
+   { path: "/style", nav: "/style", title: "Styles" },
+-  { path: "/machine", nav: "/machine", title: "Machines", intro: "Manage sewing machines and QR labels" },
++  { path: "/machine", nav: "/machine", title: "Machines" },
+   { path: "/view-machine", nav: "/machine", title: "Machine Details" },
+   { path: "/needleThreats", nav: "/needleThreats", title: "Needles & Threads", intro: "Manage needle types and thread categories" },
+   { path: "/operation-bulletin/add", nav: "/operation-bulletin/add", title: "Add Operations", intro: "Import operations from Excel or enter them by hand" },
+diff --git a/client/src/hooks/useAllMachines.js b/client/src/hooks/useAllMachines.js
+index cb3b1cd..0f1b68c 100644
+--- a/client/src/hooks/useAllMachines.js
++++ b/client/src/hooks/useAllMachines.js
+@@ -5,6 +5,7 @@ export function useAllMachine() {
+   const apiUrl = import.meta.env.VITE_API_URL; // Check your Vite env variable naming
+   const [machines, setMachies] = useState(null);
+   const [isLoading, setIsLoading] = useState(false);
++  const [error, setError] = useState(null);
+ 
+   const getMachine = useCallback(async () => {
+     setIsLoading(true);
+@@ -12,12 +13,14 @@ export function useAllMachine() {
+       const response = await axios.get(`${apiUrl}/api/machine/getMachiens`);
+       if (response.status === 200) {
+         setMachies(response.data.data);
++        setError(null);
+       } else {
+         setMachies(null);
+         throw new Error("Data cannot be fetched...");
+       }
+     } catch (error) {
+       console.error(error);
++      setError(error);
+     } finally {
+       setIsLoading(false);
+     }
+@@ -29,6 +32,7 @@ export function useAllMachine() {
+ 
+   return {
+     isLoading,
++    error,
+     machineList: machines,
+     refresh: getMachine,
+   };
+diff --git a/client/src/hooks/useLimitedMachines.js a/client/src/hooks/useLimitedMachines.js
+deleted file mode 100644
+index d40bf1e..0000000
+--- a/client/src/hooks/useLimitedMachines.js
++++ /dev/null
+@@ -1,39 +0,0 @@
+-import { useState, useEffect, useCallback } from "react";
+-import axios from "axios";
+-
+-export function useLimitedMachine() {
+-  const apiUrl = import.meta.env.VITE_API_URL; // Check your Vite env variable naming
+-  const [machines, setMachies] = useState(null);
+-  const [isLoading, setIsLoading] = useState(false);
+-
+-  const getMachine = useCallback(async () => {
+-    setIsLoading(true);
+-    try {
+-      const response = await axios.get(
+-        `${apiUrl}/api/machine/getMachiensLimited`
+-      );
+-      if (response.status === 200) {
+-        setMachies(response.data.data);
+-      } else {
+-        setMachies(null);
+-        throw new Error("Data cannot be fetched...");
+-      }
+-    } catch (error) {
+-      console.error(error);
+-    } finally {
+-      setIsLoading(false);
+-    }
+-  }, [apiUrl]);
+-
+-  useEffect(() => {
+-    getMachine();
+-  }, [getMachine]);
+-
+-  return {
+-    isLoading,
+-    machineList: machines,
+-    refresh: getMachine,
+-  };
+-}
+-
+-export default useLimitedMachine;
+diff --git a/client/src/pages/MachinePage.jsx b/client/src/pages/MachinePage.jsx
+index a7a6897..1b1ea10 100644
+--- a/client/src/pages/MachinePage.jsx
++++ b/client/src/pages/MachinePage.jsx
+@@ -1,17 +1,13 @@
+-import React, { useEffect } from "react";
+-import PageLoader from "../components/PageLoader";
+-import { motion, AnimatePresence } from "framer-motion";
+-import AddCustomer from "../components/admin/AddCustomer";
+-import AddSeason from "../components/admin/AddSeason";
+-import AddStyle from "../components/admin/AddStyle";
++import { useEffect } from "react";
+ import AddMachine from "../components/admin/AddMachine";
++import PageLoader from "../components/PageLoader";
+ import { useNavigate } from "react-router-dom";
+ import { useAuth } from "../hooks/useAuth";
+ import Swal from "../utils/dialogs";
+ 
+ const MachinePage = () => {
+   const navigate = useNavigate();
+-  const { user, loading, error } = useAuth();
++  const { user, loading } = useAuth();
+ 
+   useEffect(() => {
+     if (!loading && !user) {
+@@ -23,30 +19,10 @@ const MachinePage = () => {
+     }
+   }, [user, loading, navigate]);
+ 
+-  if (loading) {
+-    return <PageLoader />;
+-  }
+-
+-  if (!user) {
+-    return null;
+-  }
++  if (loading) return <PageLoader />;
++  if (!user) return null;
+ 
+-  return (
+-    <>
+-      <main className="flex-1 overflow-auto">
+-        <AnimatePresence mode="wait">
+-          <motion.div
+-            initial={{ opacity: 0, y: 20 }}
+-            animate={{ opacity: 1, y: 0 }}
+-            exit={{ opacity: 0, y: -20 }}
+-            transition={{ duration: 0.3 }}
+-          >
+-            <AddMachine userRole={user.userRole} />
+-          </motion.div>
+-        </AnimatePresence>
+-      </main>
+-    </>
+-  );
++  return <AddMachine userRole={user.userRole} />;
+ };
+ 
+ export default MachinePage;
+diff --git a/client/src/pages/ViewMachinePage.jsx b/client/src/pages/ViewMachinePage.jsx
+index d5ae6f1..127ad1c 100644
+--- a/client/src/pages/ViewMachinePage.jsx
++++ b/client/src/pages/ViewMachinePage.jsx
+@@ -1,314 +1,153 @@
+-import React, { useState, useEffect } from "react";
+-import { motion } from "framer-motion";
+-import { useLocation, useParams } from "react-router-dom";
+-import { MdOutlineArrowBack } from "react-icons/md";
+-import { useNavigate } from "react-router-dom";
+-import axios from "axios";
+-import { BeatLoader } from "react-spinners";
+-import Swal from "../utils/dialogs";
++import { useLocation, useNavigate } from "react-router-dom";
++import { LuArrowLeft, LuShirt } from "react-icons/lu";
++import { MdPrecisionManufacturing } from "react-icons/md";
++import { MachineStatus, MachineType } from "../components/admin/MachineBadges";
++import PageHeader from "../components/PageHeader";
++import PrintableQRCode from "../components/PrintableQRCode";
++import { EmptyState } from "../components/ui/States";
++import { formatDate } from "../utils/format";
++import { getQrValue } from "../utils/machines";
++
++const Detail = ({ label, children }) => (
++  <div className="min-w-0">
++    <dt className="text-xs font-medium text-gray-500">{label}</dt>
++    <dd className="mt-1 text-sm text-gray-900 [overflow-wrap:anywhere]">
++      {children || "N/A"}
++    </dd>
++  </div>
++);
+ 
+-const ViewMachine = () => {
+-  const location = useLocation();
++// Styles that use the machine, through their operations
++const getStyles = ({ sub_operations }) => [
++  ...new Map(
++    (sub_operations ?? [])
++      .map(({ mainOperation }) => mainOperation?.style)
++      .filter(Boolean)
++      .map((style) => [style.style_id, style]),
++  ).values(),
++];
++
++// Details of the machine that was chosen in the table
++const ViewMachinePage = () => {
++  const { state: machine } = useLocation();
+   const navigate = useNavigate();
+-  const params = useParams();
+-
+-  const [machine, setMachine] = useState(location.state || null);
+-  const [loading, setLoading] = useState(!location.state);
+-  const [error, setError] = useState(null);
+-
+-  const machineId = params.id || location.state?.machine_id;
+-
+-  useEffect(() => {
+-    if (!machine && machineId) {
+-      fetchMachineData(machineId);
+-    } else if (machine) {
+-      setLoading(false);
+-    }
+-  }, [machineId, machine]);
+-
+-  const fetchMachineData = async (id) => {
+-    setLoading(true);
+-    setError(null);
+-
+-    try {
+-      const response = await axios.get(
+-        `${import.meta.env.VITE_API_URL}/api/machine/getMachine/${id}`,
+-        { withCredentials: true }
+-      );
+-
+-      if (response.data.status === "success") {
+-        setMachine(response.data.data);
+-      } else {
+-        throw new Error(
+-          response.data.message || "Failed to fetch machine data"
+-        );
+-      }
+-    } catch (error) {
+-      console.error("❌ Error fetching machine data:", error);
+-      setError(error.message);
+-
+-      Swal.fire({
+-        title: "Error",
+-        text: error.response?.data?.message || "Failed to load machine details",
+-        icon: "error",
+-        confirmButtonText: "OK",
+-      }).then(() => navigate(-1));
+-    } finally {
+-      setLoading(false);
+-    }
+-  };
+-
+-  const formatDate = (dateString) => {
+-    if (!dateString) return "N/A";
+-    try {
+-      const date = new Date(dateString);
+-      if (isNaN(date.getTime())) return "N/A";
+-      return date.toLocaleDateString("en-US", {
+-        year: "numeric",
+-        month: "short",
+-        day: "numeric",
+-      });
+-    } catch (e) {
+-      return "N/A";
+-    }
+-  };
+-
+-  // Get unique styles from sub_operations -> mainOperation -> style
+-  const getUniqueStyles = () => {
+-    if (!machine?.sub_operations) return [];
+-
+-    const stylesMap = new Map();
+-
+-    machine.sub_operations.forEach((subOp) => {
+-      const style = subOp.mainOperation?.style;
+-      if (style && style.style_id) {
+-        stylesMap.set(style.style_id, style);
+-      }
+-    });
+-
+-    return Array.from(stylesMap.values());
+-  };
+-
+-  const styles = getUniqueStyles();
+-
+-  if (loading) {
+-    return (
+-      <div className="flex items-center justify-center min-h-[60vh]">
+-        <div className="text-center">
+-          <BeatLoader color="#5f62f0" size={15} />
+-          <p className="mt-4 text-gray-600">Loading machine details...</p>
+-        </div>
+-      </div>
+-    );
+-  }
+-
+-  if (error) {
+-    return (
+-      <div className="flex items-center justify-center min-h-[60vh]">
+-        <div className="text-center">
+-          <h2 className="text-xl font-semibold text-red-600 mb-2">
+-            Error Loading Machine
+-          </h2>
+-          <p className="text-gray-600 mb-4">{error}</p>
+-          <button
+-            onClick={() => navigate(-1)}
+-            className="btn btn-primary"
+-          >
+-            Go Back
+-          </button>
+-        </div>
+-      </div>
+-    );
+-  }
+ 
+   if (!machine) {
+     return (
+-      <div className="flex items-center justify-center min-h-[60vh]">
+-        <div className="text-center">
+-          <h2 className="section-title mb-2">
+-            Machine Not Found
+-          </h2>
+-          <p className="text-gray-500 mb-4">
+-            The requested machine could not be found.
+-          </p>
++      <div className="px-4 py-6 md:px-8">
++        <EmptyState
++          icon={<MdPrecisionManufacturing size={22} />}
++          title="No machine chosen"
++          text="Open a machine from the list to see its details."
++        >
+           <button
+-            onClick={() => navigate(-1)}
++            type="button"
+             className="btn btn-primary"
++            onClick={() => navigate("/machine")}
+           >
+-            Go Back
++            Go to Machines
+           </button>
+-        </div>
++        </EmptyState>
+       </div>
+     );
+   }
+ 
+-  return (
+-    <motion.div
+-      initial={{ opacity: 0 }}
+-      animate={{ opacity: 1 }}
+-      exit={{ opacity: 0 }}
+-      className="p-4 md:p-8"
+-    >
+-      <div className="card max-w-4xl mx-auto overflow-hidden">
+-        {/* Header with back button */}
+-        <div className="flex items-center justify-between border-b border-gray-200 p-4">
+-          <button
+-            onClick={() => navigate(-1)}
+-            className="icon-btn flex items-center gap-2 text-sm font-medium"
+-          >
+-            <MdOutlineArrowBack className="text-xl" />
+-            <span className="hidden sm:inline">Back</span>
+-          </button>
+-          <h1 className="section-title text-center">
+-            Machine Details: {machine.machine_name}
+-          </h1>
+-          <div className="w-8"></div>
+-        </div>
+-
+-        {/* Main content */}
+-        <div className="p-4 md:p-6">
+-          {/* Machine Basic Info */}
+-          <div className="mb-8">
+-            <h2 className="section-title mb-4">
+-              Machine Information
+-            </h2>
+-
+-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+-              <InfoCard label="Machine Name" value={machine.machine_name} />
+-              <InfoCard label="Machine Number" value={machine.machine_no} />
+-              <InfoCard label="Type" value={machine.machine_type} />
+-              <InfoCard label="Brand" value={machine.machine_brand} />
+-              <InfoCard label="Location" value={machine.machine_location} />
++  const styles = getStyles(machine);
+ 
+-              <div className="bg-gray-50 p-4 rounded-lg">
+-                <p className="text-sm text-gray-500">Status</p>
+-                <StatusBadge status={machine.machine_status} />
+-              </div>
+-
+-              <InfoCard label="Machine ID" value={machine.machine_id} />
+-              <InfoCard
+-                label="Purchase Date"
+-                value={formatDate(machine.purchase_date)}
+-              />
+-              <InfoCard
+-                label="Last Service Date"
+-                value={formatDate(machine.service_date)}
+-              />
+-            </div>
+-          </div>
++  return (
++    <div className="px-4 py-6 md:px-8">
++      <PageHeader title={machine.machine_no} intro={machine.machine_name}>
++        <button
++          type="button"
++          className="btn btn-secondary"
++          onClick={() => navigate(-1)}
++        >
++          <LuArrowLeft size={16} />
++          Back
++        </button>
++      </PageHeader>
++
++      <div className="mt-6 grid items-start gap-5 xl:grid-cols-[1fr_20rem]">
++        <div className="space-y-5">
++          <section className="card p-5">
++            <h2 className="section-title mb-4">Machine information</h2>
++            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-3">
++              <Detail label="Type">
++                <MachineType type={machine.machine_type} />
++              </Detail>
++              <Detail label="Brand">{machine.machine_brand}</Detail>
++              <Detail label="Location">{machine.machine_location}</Detail>
++              <Detail label="Status">
++                <MachineStatus status={machine.machine_status} />
++              </Detail>
++              <Detail label="Purchase date">
++                {formatDate(machine.purchase_date)}
++              </Detail>
++              <Detail label="Last service date">
++                {formatDate(machine.service_date)}
++              </Detail>
++              {machine.breakdown_date && (
++                <Detail label="Date of breakdown">
++                  {formatDate(machine.breakdown_date)}
++                </Detail>
++              )}
++              <Detail label="Supplier">{machine.supplier}</Detail>
++              <Detail label="Machine ID">{machine.machine_id}</Detail>
++              <Detail label="Added">{formatDate(machine.createdAt)}</Detail>
++              <Detail label="Last updated">
++                {formatDate(machine.updatedAt)}
++              </Detail>
++            </dl>
++          </section>
+ 
+-          {/* Styles Section */}
+-          <div>
++          <section className="card p-5">
+             <h2 className="section-title mb-4">
+-              Associated Styles ({styles.length})
++              Styles that use it ({styles.length})
+             </h2>
+-
+             {styles.length > 0 ? (
+-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
++              <ul className="divide-y divide-gray-200">
+                 {styles.map((style) => (
+-                  <StyleCard
++                  <li
+                     key={style.style_id}
+-                    style={style}
+-                    formatDate={formatDate}
+-                  />
++                    className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
++                  >
++                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
++                      <LuShirt size={18} />
++                    </span>
++                    <div className="min-w-0 [overflow-wrap:anywhere]">
++                      <p className="font-semibold text-gray-900">
++                        {style.style_no} · {style.style_name}
++                      </p>
++                      <p className="text-gray-600">
++                        {[
++                          style.style_description?.trim(),
++                          style.po_number && `PO ${style.po_number}`,
++                          `Added ${formatDate(style.createdAt)}`,
++                        ]
++                          .filter(Boolean)
++                          .join(" · ")}
++                      </p>
++                    </div>
++                  </li>
+                 ))}
+-              </div>
++              </ul>
+             ) : (
+-              <div className="text-center py-8 bg-gray-50 rounded-lg">
+-                <p className="text-sm text-gray-500">
+-                  No styles associated with this machine
+-                </p>
+-              </div>
++              <p className="text-gray-600">No style uses this machine yet.</p>
+             )}
+-          </div>
+-
+-          {/* Additional Info */}
+-          <div className="mt-8 pt-6 border-t border-gray-200">
+-            <div className="flex flex-wrap gap-4 text-sm text-gray-600">
+-              <div>
+-                <span className="text-gray-500">Created At:</span>{" "}
+-                {formatDate(machine.createdAt)}
+-              </div>
+-              <div>
+-                <span className="text-gray-500">Last Updated:</span>{" "}
+-                {formatDate(machine.updatedAt)}
+-              </div>
+-              {machine.supplier && (
+-                <div>
+-                  <span className="text-gray-500">Supplier:</span>{" "}
+-                  {machine.supplier}
+-                </div>
+-              )}
+-            </div>
+-          </div>
++          </section>
+         </div>
+-      </div>
+-    </motion.div>
+-  );
+-};
+ 
+-// Helper Components
+-const InfoCard = ({ label, value }) => (
+-  <div className="bg-gray-50 p-4 rounded-lg">
+-    <p className="text-sm text-gray-500">{label}</p>
+-    <p className="font-medium">{value || "N/A"}</p>
+-  </div>
+-);
+-
+-const StatusBadge = ({ status }) => {
+-  const getStatusClasses = () => {
+-    switch (status) {
+-      case "Available":
+-        return "bg-green-100 text-green-800";
+-      case "Not Assigned":
+-        return "bg-yellow-100 text-yellow-800";
+-      default:
+-        return "bg-gray-100 text-gray-800";
+-    }
+-  };
+-
+-  return (
+-    <span
+-      className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium mt-1 ${getStatusClasses()}`}
+-    >
+-      {status || "Unknown"}
+-    </span>
+-  );
+-};
+-
+-const StyleCard = ({ style, formatDate }) => (
+-  <div className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow bg-white">
+-    <div className="flex justify-between items-start mb-3">
+-      <div>
+-        <h3 className="section-title">{style.style_name}</h3>
+-        <p className="text-sm text-gray-600 mt-1">
+-          Style No: <span className="font-medium">{style.style_no}</span>
+-        </p>
++        <section className="card p-5">
++          <h2 className="section-title mb-4">QR label</h2>
++          <PrintableQRCode
++            value={getQrValue({ ...machine, status: machine.machine_status })}
++            number={machine.machine_no}
++            name={machine.machine_name}
++          />
++        </section>
+       </div>
+-      <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
+-        ID: {style.style_id}
+-      </span>
+     </div>
++  );
++};
+ 
+-    <div className="space-y-2 text-sm">
+-      <div className="flex justify-between">
+-        <span className="text-gray-500">PO Number:</span>
+-        <span className="font-medium">{style.po_number || "N/A"}</span>
+-      </div>
+-
+-      <div className="flex justify-between">
+-        <span className="text-gray-500">Description:</span>
+-        <span className="font-medium text-right">
+-          {style.style_description || "N/A"}
+-        </span>
+-      </div>
+-
+-      <div className="flex justify-between">
+-        <span className="text-gray-500">Created:</span>
+-        <span>{formatDate(style.createdAt)}</span>
+-      </div>
+-    </div>
+-  </div>
+-);
+-
+-export default ViewMachine;
++export default ViewMachinePage;
+diff --git b/client/src/utils/machines.js b/client/src/utils/machines.js
+new file mode 100644
+index 0000000..2213ab6
+--- /dev/null
++++ b/client/src/utils/machines.js
+@@ -0,0 +1,70 @@
++export const PAGE_SIZE = 25;
++
++// The same word is often stored with other capitals or spaces
++export const getKey = (text) =>
++  (text ?? "").trim().replace(/\s+/g, " ").toLowerCase();
++
++// Choices for a filter, taken from the machines, A-Z
++export const getChoices = (machines, field) => {
++  const choices = new Map();
++  for (const machine of machines) {
++    const id = getKey(machine[field]);
++    if (id && !choices.has(id)) {
++      choices.set(id, { id, name: machine[field].trim().replace(/\s+/g, " ") });
++    }
++  }
++  return [...choices.values()].sort((a, b) => a.name.localeCompare(b.name));
++};
++
++const FILTER_FIELDS = {
++  type: "machine_type",
++  brand: "machine_brand",
++  location: "machine_location",
++  status: "machine_status",
++};
++
++// Every word of the search has to appear somewhere in the machine
++export const filterMachines = (machines, { search, ...filters }) => {
++  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
++  return machines.filter((machine) => {
++    for (const [filter, field] of Object.entries(FILTER_FIELDS)) {
++      if (filters[filter] && getKey(machine[field]) !== filters[filter]) {
++        return false;
++      }
++    }
++    if (!words.length) return true;
++    const text = [
++      machine.machine_no,
++      machine.machine_name,
++      machine.machine_type,
++      machine.machine_brand,
++      machine.machine_location,
++    ]
++      .join(" ")
++      .toLowerCase();
++    return words.every((word) => text.includes(word));
++  });
++};
++
++// Content of the QR label. Labels that are already printed use it, so it must
++// stay exactly the same.
++export const getQrValue = ({ machine_no, machine_name, status }) =>
++  `${machine_no} | ${machine_name} | ${status}`;
++
++// First letters of the type, "DN" for "DOUBLE NEEDLE MACHINE"
++export const getTypeCode = (type) => {
++  const words = getKey(type)
++    .split(/[^a-z0-9]+/)
++    .filter((word) => word && word !== "machine");
++  const code =
++    words.length > 1 ? words.map((word) => word[0]).join("") : words[0] ?? "";
++  return code.slice(0, words.length > 1 ? 3 : 2).toUpperCase();
++};
++
++// "active" comes from the form and "Available" from the Excel file. Both mean
++// that the machine can be used.
++export const isWorking = (status) =>
++  status === "active" || status === "Available";
++
++export const getStatusLabel = (status) =>
++  status ? status[0].toUpperCase() + status.slice(1) : "No status";

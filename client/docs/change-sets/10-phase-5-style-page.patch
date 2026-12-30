@@ -1,0 +1,3445 @@
+diff --git a/client/src/components/admin/AddStyle.jsx b/client/src/components/admin/AddStyle.jsx
+index 11a7a6c..4b9d094 100644
+--- a/client/src/components/admin/AddStyle.jsx
++++ b/client/src/components/admin/AddStyle.jsx
+@@ -1,1160 +1,490 @@
+-import React, { useEffect, useState, useMemo } from "react";
+-import { motion, AnimatePresence } from "framer-motion";
+-import { IoSearchSharp, IoCloudUploadOutline, IoClose } from "react-icons/io5";
+-import { MdModeEditOutline, MdDeleteForever } from "react-icons/md";
+-import useFactories from "../../hooks/useFactories";
++import { useCallback, useEffect, useMemo, useRef, useState } from "react";
++import { useNavigate } from "react-router-dom";
++import ReactPaginate from "react-paginate";
++import axios from "axios";
++import {
++  LuChevronLeft,
++  LuChevronRight,
++  LuDownload,
++  LuLayoutGrid,
++  LuPlus,
++  LuSearch,
++  LuShirt,
++  LuTable2,
++  LuX,
++} from "react-icons/lu";
+ import useCustomer from "../../hooks/useCustomer";
++import useFactories from "../../hooks/useFactories";
+ import useSeasons from "../../hooks/useSeasons";
+-import { useFormik } from "formik";
+-import * as yup from "yup";
+-import axios from "axios";
+-import { useUser } from "../../contexts/userContext.jsx";
+-import useStyles from "../../hooks/useStyles.js";
+-import swal from "../../utils/dialogs";
+-import Swal from "../../utils/dialogs";
+-import { useNavigate } from "react-router-dom";
++import { useStyleFilters } from "../../hooks/useStyleFilters";
++import useStyles from "../../hooks/useStyles";
++import {
++  alertNotAllowed,
++  confirmDelete,
++  toastError,
++  toastSuccess,
++} from "../../utils/dialogs";
++import {
++  downloadFile,
++  filterStyles,
++  getOptions,
++  getSeasonKey,
++  getStyleImages,
++  PAGE_SIZE,
++  SORTS,
++} from "../../utils/styles";
++import PageHeader from "../PageHeader";
++import FilePreview from "../ui/FilePreview";
++import { EmptyState, ErrorState, SkeletonRows } from "../ui/States";
++import StyleCard from "./StyleCard";
++import StyleDrawer from "./StyleDrawer";
++import StyleFilters from "./StyleFilters";
++import StylePreview from "./StylePreview";
++import StyleTable from "./StyleTable";
++
++const apiUrl = import.meta.env.VITE_API_URL;
++const VIEW_KEY = "styleView";
++const VIEWS = [
++  { id: "grid", label: "Grid", icon: <LuLayoutGrid size={15} /> },
++  { id: "table", label: "Table", icon: <LuTable2 size={15} /> },
++];
++
++const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
++
++const SkeletonCards = () => (
++  <div role="status" aria-label="Loading styles" className="style-grid">
++    {Array.from({ length: 8 }, (_, index) => (
++      <div key={index} className="card overflow-hidden">
++        <div className="skeleton aspect-[4/3] rounded-none" />
++        <div className="space-y-2.5 p-4">
++          <div className="skeleton h-5 w-20" />
++          <div className="skeleton h-3 w-28" />
++          <div className="skeleton h-3 w-24" />
++        </div>
++      </div>
++    ))}
++  </div>
++);
+ 
+ const AddStyle = ({ userRole }) => {
+-  const { user } = useUser();
++  const canManage = userRole === "Admin" || userRole === "SuperAdmin";
+   const navigate = useNavigate();
+-  // State management
+-  const { factories } = useFactories();
++  const { stylesList, isLoading, error, refresh } = useStyles();
++  const { factories, loading: factoriesLoading } = useFactories();
+   const { customerList } = useCustomer();
+   const { seasonsList } = useSeasons();
+-  const [isAddStyle, setIsAddStyle] = useState(false);
+-  const [currentCustomer, setCurrentCustomer] = useState(null);
+-  const [filteredSeasons, setFilteredSeasons] = useState([]);
+-  const [frontImage, setFrontImage] = useState(null);
+-  const [backImage, setBackImage] = useState(null);
+-  const [frontPreview, setFrontPreview] = useState(null);
+-  const [backPreview, setBackPreview] = useState(null);
+-  const [isSubmitting, setIsSubmitting] = useState(false);
+-  const [loadingStyles, setLoadingStyles] = useState(false);
+-  const [errorStyles, setErrorStyles] = useState(null);
+-  const [editingStyle, setEditingStyle] = useState(null);
+-  const [searchTerm, setSearchTerm] = useState("");
+-  const [searchTimeout, setSearchTimeout] = useState(null);
+-  const { stylesList, isLoading: styleLoading, refresh } = useStyles();
+-  const apiUrl = import.meta.env.VITE_API_URL;
++  const {
++    state: filters,
++    hasFilters,
++    setFilters,
++    clearFilters,
++    setPage,
++    openStyle,
++    closeStyle,
++  } = useStyleFilters();
++
++  const [view, setView] = useState(
++    localStorage.getItem(VIEW_KEY) === "table" ? "table" : "grid",
++  );
++  // { style } while the form is open. No style means a new one
++  const [form, setForm] = useState(null);
++  // { style, index } of the drawing that is enlarged
++  const [viewer, setViewer] = useState(null);
++  const [deletingId, setDeletingId] = useState(null);
++  const [isDownloading, setIsDownloading] = useState(false);
++  // Operations per style. Null until loaded, empty if that failed
++  const [counts, setCounts] = useState(null);
++  const top = useRef(null);
++
++  const styles = useMemo(() => stylesList ?? [], [stylesList]);
++  const matches = useMemo(() => filterStyles(styles, filters), [styles, filters]);
++
++  const factoryOptions = useMemo(
++    () =>
++      getOptions(styles, ({ factory_id, factory }) => ({
++        id: factory_id.toString(),
++        name: factory?.factory_name,
++      })),
++    [styles],
++  );
++  const customerOptions = useMemo(
++    () =>
++      getOptions(styles, ({ customer_id, customer }) => ({
++        id: customer_id.toString(),
++        name: customer?.customer_name,
++      })),
++    [styles],
++  );
++  const seasonOptions = useMemo(
++    () =>
++      getOptions(styles, (style) => ({
++        id: getSeasonKey(style),
++        name: style.season?.season.trim(),
++      })).map((option) => ({
++        ...option,
++        count: matches.filter((style) => getSeasonKey(style) === option.id)
++          .length,
++      })),
++    [styles, matches],
++  );
+ 
+-  // Track which existing images have been removed
+-  const [removedExistingImages, setRemovedExistingImages] = useState({
+-    front: false,
+-    back: false,
+-  });
++  const visible = useMemo(() => {
++    const inSeason = filters.season
++      ? matches.filter((style) => getSeasonKey(style) === filters.season)
++      : matches;
++    const { compare } = SORTS[filters.sort];
++    return compare ? [...inSeason].sort(compare) : inSeason;
++  }, [matches, filters.season, filters.sort]);
++
++  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
++  const page = Math.min(pageCount, Math.max(1, parseInt(filters.page) || 1));
++  const firstIndex = (page - 1) * PAGE_SIZE;
++  const pageStyles = visible.slice(firstIndex, firstIndex + PAGE_SIZE);
++
++  // Keep the styles on screen while the list is refreshed after a change
++  const isFirstLoad = !stylesList && !(error && !isLoading);
++  const isReady = Boolean(stylesList) && !error;
++  const opened = styles.find(
++    ({ style_id }) => style_id.toString() === filters.style,
++  );
++  const isPreviewOpen = isReady && Boolean(opened) && !form;
++
++  const loadCounts = useCallback(async () => {
++    try {
++      const response = await axios.get(`${apiUrl}/api/layout/getLayouts`, {
++        withCredentials: true,
++      });
++      const loaded = Object.fromEntries(
++        response.data.data.map((style) => [style.style_id, style]),
++      );
++      setCounts(loaded);
++      return loaded;
++    } catch (err) {
++      console.error("Error fetching operation counts:", err);
++      setCounts({});
++      return {};
++    }
++  }, []);
+ 
+-  // Track original existing images for comparison
+-  const [originalExistingImages, setOriginalExistingImages] = useState({
+-    front: null,
+-    back: null,
+-  });
++  useEffect(() => {
++    if (isPreviewOpen && !counts) loadCounts();
++  }, [isPreviewOpen, counts, loadCounts]);
+ 
+-  // Memoized filtered styles based on search term
+-  const filteredStyles = useMemo(() => {
+-    if (!searchTerm) return stylesList;
++  const changeView = (id) => {
++    setView(id);
++    localStorage.setItem(VIEW_KEY, id);
++  };
+ 
+-    return stylesList.filter(
+-      (style) =>
+-        style.style_no?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+-        style.style_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+-        style.factory?.factory_name
+-          ?.toLowerCase()
+-          .includes(searchTerm.toLowerCase()) ||
+-        style.customer?.customer_name
+-          ?.toLowerCase()
+-          .includes(searchTerm.toLowerCase()) ||
+-        style.season?.season
+-          ?.toLowerCase()
+-          .includes(searchTerm.toLowerCase()) ||
+-        style.style_description
+-          ?.toLowerCase()
+-          .includes(searchTerm.toLowerCase()),
+-    );
+-  }, [stylesList, searchTerm]);
++  const handlePage = ({ selected }) => {
++    setPage(selected + 1);
++    top.current?.scrollIntoView({ block: "start" });
++  };
+ 
+-  const excelDownload = async () => {
++  const handleExcel = async () => {
++    setIsDownloading(true);
+     try {
+       const response = await axios.get(`${apiUrl}/api/styles/getExcel`, {
+         withCredentials: true,
+         responseType: "blob",
+       });
+-
+-      const url = window.URL.createObjectURL(new Blob([response.data]));
++      const url = URL.createObjectURL(new Blob([response.data]));
+       const link = document.createElement("a");
+       link.href = url;
+-      link.setAttribute("download", "styles.xlsx");
++      link.download = "styles.xlsx";
+       document.body.appendChild(link);
+       link.click();
+       link.remove();
+-    } catch (error) {
+-      console.error("Excel download failed:", error);
++      URL.revokeObjectURL(url);
++    } catch (err) {
++      console.error("Excel download failed:", err);
++      toastError(
++        "Excel file not downloaded",
++        "Check your connection and try again.",
++      );
++    } finally {
++      setIsDownloading(false);
+     }
+   };
+ 
+-  // Improved search function with debounce
+-  const handleSearch = (e) => {
+-    const value = e.target.value;
+-
+-    if (searchTimeout) {
+-      clearTimeout(searchTimeout);
+-    }
+-
+-    setSearchTimeout(
+-      setTimeout(() => {
+-        setSearchTerm(value);
+-      }, 300),
++  const handleDelete = async (style) => {
++    const { style_id, style_no, style_name, attachment_count } = style;
++    setDeletingId(style_id);
++    // The question has to say what is lost, so read the current numbers
++    const { mainOperationCount: main, subOperationCount: sub } =
++      (await loadCounts())[style_id] ?? {};
++    const files = Number(attachment_count);
++    const linked = [
++      main > 0 && plural(main, "main operation"),
++      sub > 0 && plural(sub, "sub-operation"),
++      files > 0 && plural(files, "file"),
++    ].filter(Boolean);
++    const isConfirmed = await confirmDelete(
++      "Delete this style?",
++      `${
++        linked.length ? `It has ${linked.join(", ")}. ` : ""
++      }Its images, operations, layouts and files are deleted with it. This can't be undone.`,
++      { record: `${style_no} · ${style_name}`, confirmText: "Delete Style" },
+     );
+-  };
+-
+-  // Clean up timeout on component unmount
+-  useEffect(() => {
+-    return () => {
+-      if (searchTimeout) {
+-        clearTimeout(searchTimeout);
+-      }
+-    };
+-  }, [searchTimeout]);
+-
+-  // Toggle add/edit form
+-  const handleIsAddingStyle = () => {
+-    setIsAddStyle(!isAddStyle);
+-    setEditingStyle(null);
+-    setIsSubmitting(false);
+-    setRemovedExistingImages({ front: false, back: false });
+-    setOriginalExistingImages({ front: null, back: null });
+-    if (!isAddStyle) {
+-      formik.resetForm();
+-      setFrontImage(null);
+-      setBackImage(null);
+-      setFrontPreview(null);
+-      setBackPreview(null);
+-    }
+-  };
+-
+-  // Handle style edit
+-  const handleEditStyle = (style) => {
+-    setEditingStyle(style);
+-    setIsAddStyle(true);
+-    setIsSubmitting(false);
+-    setRemovedExistingImages({ front: false, back: false });
+-
+-    formik.setValues({
+-      styleFactory: style.factory_id,
+-      styleCustomer: style.customer_id,
+-      styleSeason: style.season_id,
+-      styleNo: style.style_no,
+-      styleName: style.style_name,
+-      styleDescription: style.style_description || "",
+-      poNumber: style.po_number || "",
+-      userId: localStorage.getItem("userId"),
+-    });
+-    setCurrentCustomer(style.customer_id);
+-
+-    const mediaArray = style.style_medias || style.StyleMedia || [];
+-    const frontMedia = mediaArray.find((media) => media.media_type === "front");
+-    const backMedia = mediaArray.find((media) => media.media_type === "back");
+-
+-    // Store original image URLs for comparison
+-    setOriginalExistingImages({
+-      front: frontMedia ? getImageUrl(frontMedia.media_url) : null,
+-      back: backMedia ? getImageUrl(backMedia.media_url) : null,
+-    });
+-
+-    // Set previews
+-    if (frontMedia) {
+-      setFrontPreview(getImageUrl(frontMedia.media_url));
+-    } else {
+-      setFrontPreview(null);
+-    }
+-
+-    if (backMedia) {
+-      setBackPreview(getImageUrl(backMedia.media_url));
+-    } else {
+-      setBackPreview(null);
+-    }
+-  };
+-
+-  // Handle style deletion
+-  const handleDeleteStyle = async (styleId) => {
+-    const result = await swal.fire({
+-      icon: "warning",
+-      title: "Are you sure?",
+-      text: "After deleting style you can't recorver it again.",
+-      confirmButtonText: "Delete",
+-      showCancelButton: true,
+-      cancelButtonText: "Cancel",
+-    });
+-
+-    if (!result.isConfirmed) {
++    if (!isConfirmed) {
++      setDeletingId(null);
+       return;
+     }
+ 
+     try {
+-      const respons = await axios.delete(
+-        `${apiUrl}/api/styles/deleteStyle/${styleId}`,
+-        { withCredentials: true },
+-      );
+-      refresh();
+-      swal.fire({
+-        icon: "success",
+-        title: "Success",
+-        text: "Style delete success",
+-        confirmButtonText: "Ok",
++      await axios.delete(`${apiUrl}/api/styles/deleteStyle/${style_id}`, {
++        withCredentials: true,
+       });
++      toastSuccess("Style deleted", `${style_no} · ${style_name}`);
++      closeStyle();
++      await refresh();
+     } catch (err) {
++      const res = err.response;
+       console.error("Error deleting style:", err);
+-      if (err.response?.status === 401) {
+-        Swal.fire({
+-          title: "Unauthorized",
+-          text: "You don't have permission to perform this action please login again",
+-          icon: "error",
+-        }).then(() => navigate("./"));
+-      }
+-      alert("Failed to delete style");
+-    }
+-  };
+-
+-  // Handle removing an image - FIXED VERSION
+-  const handleRemoveImage = (type) => {
+-    if (type === "front") {
+-      // Clean up blob URL if it exists
+-      if (frontPreview && frontPreview.startsWith("blob:")) {
+-        URL.revokeObjectURL(frontPreview);
+-      }
+-
+-      // Clear the new image if any
+-      setFrontImage(null);
+-      setFrontPreview(null);
+-
+-      // If we're editing and this was an existing image, mark it as removed
+-      if (editingStyle && originalExistingImages.front) {
+-        setRemovedExistingImages((prev) => ({ ...prev, front: true }));
+-      }
+-    } else if (type === "back") {
+-      // Clean up blob URL if it exists
+-      if (backPreview && backPreview.startsWith("blob:")) {
+-        URL.revokeObjectURL(backPreview);
+-      }
+-
+-      // Clear the new image if any
+-      setBackImage(null);
+-      setBackPreview(null);
+-
+-      // If we're editing and this was an existing image, mark it as removed
+-      if (editingStyle && originalExistingImages.back) {
+-        setRemovedExistingImages((prev) => ({ ...prev, back: true }));
+-      }
+-    }
+-  };
+-
+-  // Animation variants
+-  const containerVariants = {
+-    hidden: { opacity: 0 },
+-    visible: {
+-      opacity: 1,
+-      transition: {
+-        staggerChildren: 0.02,
+-        when: "beforeChildren",
+-      },
+-    },
+-    exit: {
+-      opacity: 0,
+-      transition: {
+-        when: "afterChildren",
+-        staggerChildren: 0.02,
+-        staggerDirection: -1,
+-      },
+-    },
+-  };
+-
+-  const itemVariants = {
+-    hidden: { y: 20, opacity: 0 },
+-    visible: {
+-      y: 0,
+-      opacity: 1,
+-      transition: {
+-        type: "spring",
+-        stiffness: 100,
+-        damping: 10,
+-      },
+-    },
+-    exit: {
+-      y: -20,
+-      opacity: 0,
+-      transition: {
+-        duration: 0.1,
+-      },
+-    },
+-  };
+-
+-  const formVariants = {
+-    hidden: {
+-      opacity: 0,
+-      y: 50,
+-      scale: 0.95,
+-    },
+-    visible: {
+-      opacity: 1,
+-      y: 0,
+-      scale: 1,
+-      transition: {
+-        type: "spring",
+-        stiffness: 120,
+-        damping: 15,
+-        when: "beforeChildren",
+-        staggerChildren: 0.02,
+-      },
+-    },
+-    exit: {
+-      opacity: 0,
+-      y: -50,
+-      scale: 0.95,
+-      transition: {
+-        duration: 0.1,
+-        ease: "easeInOut",
+-      },
+-    },
+-  };
+-
+-  const buttonVariants = {
+-    hover: { scale: 1.03, boxShadow: "0px 5px 15px rgba(0,0,0,0.1)" },
+-    tap: { scale: 0.98 },
+-    hidden: { opacity: 0, y: 10 },
+-    visible: { opacity: 1, y: 0 },
+-  };
+-
+-  // Form validation schema
+-  const validationSchema = yup.object({
+-    styleFactory: yup.string().required("Factory is required"),
+-    styleCustomer: yup.string().required("Customer is required"),
+-    styleSeason: yup.string().required("Season is required"),
+-    styleNo: yup
+-      .string()
+-      .required("Style no is required")
+-      .matches(
+-        /^[A-Za-z0-9- /]+$/,
+-        "Style number can only contain letters and numbers",
+-      ),
+-    styleName: yup
+-      .string()
+-      .required("Style name is required")
+-      .matches(
+-        /^[A-Za-z0-9- /]+$/,
+-        "Style number can only contain letters and numbers",
+-      ),
+-  });
+-
+-  // Formik form handling - FIXED SUBMISSION LOGIC
+-  const formik = useFormik({
+-    initialValues: {
+-      styleFactory: "",
+-      styleCustomer: "",
+-      styleSeason: "",
+-      styleNo: "",
+-      poNumber: "",
+-      styleName: "",
+-      styleDescription: "",
+-      userId: localStorage.getItem("userId"),
+-    },
+-    validationSchema: validationSchema,
+-    onSubmit: async (values) => {
+-      setIsSubmitting(true);
+-      try {
+-        const formData = new FormData();
+-
+-        // Append all form values with correct field names
+-        Object.entries(values).forEach(([key, value]) => {
+-          formData.append(key, value);
+-        });
+-
+-        // Append front image if exists (new upload)
+-        if (frontImage) {
+-          formData.append("frontImage", frontImage);
+-        }
+-
+-        // Append back image if exists (new upload)
+-        if (backImage) {
+-          formData.append("backImage", backImage);
+-        }
+-
+-        // For editing, handle existing images properly
+-        if (editingStyle) {
+-          const existingImages = [];
+-
+-          // Check front image - only include if NOT removed and NO new image uploaded
+-          if (
+-            originalExistingImages.front &&
+-            !removedExistingImages.front &&
+-            !frontImage
+-          ) {
+-            existingImages.push({
+-              path: originalExistingImages.front,
+-              type: "front",
+-            });
+-          }
+-
+-          // Check back image - only include if NOT removed and NO new image uploaded
+-          if (
+-            originalExistingImages.back &&
+-            !removedExistingImages.back &&
+-            !backImage
+-          ) {
+-            existingImages.push({
+-              path: originalExistingImages.back,
+-              type: "back",
+-            });
+-          }
+-
+-          // Add flags for removed images to let backend know they should be deleted
+-          if (removedExistingImages.front && originalExistingImages.front) {
+-            formData.append("removeFrontImage", "true");
+-          }
+-
+-          if (removedExistingImages.back && originalExistingImages.back) {
+-            formData.append("removeBackImage", "true");
+-          }
+-
+-          formData.append("existingImages", JSON.stringify(existingImages));
+-        }
+-
+-        // Create config with timeout to prevent premature termination
+-        const config = {
+-          headers: {
+-            "Content-Type": "multipart/form-data",
+-          },
+-          withCredentials: true,
+-          timeout: 30000, // 30 second timeout
+-        };
+-
+-        let response;
+-        if (editingStyle) {
+-          response = await axios.put(
+-            `${apiUrl}/api/styles/editStyle/${editingStyle.style_id}`,
+-            formData,
+-            config,
+-          );
+-        } else {
+-          response = await axios.post(
+-            `${apiUrl}/api/styles/addStyle`,
+-            formData,
+-            config,
+-          );
+-        }
+-
+-        // Reset form and show success message
+-        formik.resetForm();
+-        setFrontImage(null);
+-        setBackImage(null);
+-        setFrontPreview(null);
+-        setBackPreview(null);
+-        setCurrentCustomer(null);
+-        setRemovedExistingImages({ front: false, back: false });
+-        setOriginalExistingImages({ front: null, back: null });
+-
+-        swal.fire({
+-          icon: "success",
+-          title: "Success",
+-          text: `Style ${editingStyle ? "updated" : "created"} successfully!`,
+-          confirmButtonText: "Ok",
+-        });
+-
+-        setIsAddStyle(false);
+-        setEditingStyle(null);
+-        refresh();
+-      } catch (err) {
+-        console.error("Error:", err);
+-        if (err.response?.status === 401) {
+-          Swal.fire({
+-            title: "Unauthorized",
+-            text: "You don't have permission to perform this action please login again",
+-            icon: "error",
+-          }).then(() => navigate("/"));
+-        } else if (err.code === "ECONNABORTED") {
+-          swal.fire({
+-            icon: "error",
+-            title: "Timeout",
+-            text: "The request took too long. Please try again.",
+-            confirmButtonText: "Ok",
+-          });
+-        } else {
+-          swal.fire({
+-            icon: "error",
+-            title: "Error",
+-            text: `Failed to ${editingStyle ? "update" : "create"} style! ${
+-              err.response?.data?.message || err.message
+-            }`,
+-            confirmButtonText: "Ok",
+-          });
+-        }
+-      } finally {
+-        setIsSubmitting(false);
++      if (res?.status === 401) {
++        await alertNotAllowed();
++        navigate("/");
++        return;
+       }
+-    },
+-    validateOnBlur: true,
+-    validateOnChange: true,
+-  });
+-
+-  // Filter seasons based on selected customer
+-  useEffect(() => {
+-    if (currentCustomer && seasonsList) {
+-      const seasons = seasonsList.filter(
+-        (season) => season.customer_id == currentCustomer,
++      toastError(
++        "Style not deleted",
++        (res?.status < 500 && res.data?.message) ||
++          (res
++            ? "The server refused to delete it. Other records may still depend on it."
++            : "The server could not be reached. Check your connection."),
+       );
+-      setFilteredSeasons(seasons);
+-    } else {
+-      setFilteredSeasons([]);
+-    }
+-  }, [currentCustomer, seasonsList]);
+-
+-  // Handle file upload for specific image type - FIXED to clear removed flag when uploading new image
+-  const handleFileChange = (e, type) => {
+-    const file = e.target.files[0];
+-    if (!file) return;
+-
+-    if (type === "front") {
+-      // Clean up old blob URL if exists
+-      if (frontPreview && frontPreview.startsWith("blob:")) {
+-        URL.revokeObjectURL(frontPreview);
+-      }
+-
+-      setFrontImage(file);
+-      setFrontPreview(URL.createObjectURL(file));
+-
+-      // If we're editing and this replaces an existing image, clear the removed flag
+-      if (editingStyle) {
+-        setRemovedExistingImages((prev) => ({ ...prev, front: false }));
+-      }
+-    } else if (type === "back") {
+-      // Clean up old blob URL if exists
+-      if (backPreview && backPreview.startsWith("blob:")) {
+-        URL.revokeObjectURL(backPreview);
+-      }
+-
+-      setBackImage(file);
+-      setBackPreview(URL.createObjectURL(file));
+-
+-      // If we're editing and this replaces an existing image, clear the removed flag
+-      if (editingStyle) {
+-        setRemovedExistingImages((prev) => ({ ...prev, back: false }));
+-      }
++    } finally {
++      setDeletingId(null);
+     }
+   };
+ 
+-  // Clean up object URLs
+-  useEffect(() => {
+-    return () => {
+-      if (frontPreview && frontPreview.startsWith("blob:")) {
+-        URL.revokeObjectURL(frontPreview);
+-      }
+-      if (backPreview && backPreview.startsWith("blob:")) {
+-        URL.revokeObjectURL(backPreview);
+-      }
+-    };
+-  }, [frontPreview, backPreview]);
++  const enlarge = (style, index = 0) => setViewer({ style, index });
++  const viewerImages = viewer ? getStyleImages(viewer.style) : [];
+ 
+-  const getImageUrl = (mediaUrl) => {
+-    if (!mediaUrl) return null;
+-    if (mediaUrl.startsWith("http")) return mediaUrl;
+-    console.log("requesting image: ", "apiUrl/b2-files/", mediaUrl);
+-    return `${apiUrl}/api/b2-files/${mediaUrl}`;
+-  };
++  const addButton = canManage && (
++    <button
++      type="button"
++      className="btn btn-primary"
++      onClick={() => setForm({})}
++    >
++      <LuPlus size={18} />
++      Add Style
++    </button>
++  );
+ 
+   return (
+-    <motion.div
+-      initial="hidden"
+-      animate="visible"
+-      variants={containerVariants}
+-      className="mx-auto px-4 py-6 md:px-8"
+-    >
+-      {/* Header Section */}
+-      <motion.div
+-        className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between mb-6"
+-        variants={itemVariants}
++    <div className="px-4 py-6 md:px-8">
++      <PageHeader
++        title="Styles"
++        intro={
++          canManage
++            ? "Manage garment styles, drawings and files"
++            : "Garment styles, drawings and files"
++        }
+       >
+-        {/* Search Input - Full width on mobile, auto on desktop */}
+-        <motion.div
+-          className="relative w-full lg:w-auto lg:flex-1 max-w-2xl"
+-          whileHover={{ scale: 1.01 }}
+-          whileFocus={{ scale: 1.01 }}
++        <button
++          type="button"
++          className="btn btn-success"
++          disabled={isDownloading}
++          onClick={handleExcel}
+         >
+-          <input
+-            type="text"
+-            placeholder="Search styles..."
+-            className="form-input pl-10 pr-4"
+-            onChange={handleSearch}
+-          />
+-          <IoSearchSharp className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-xl" />
+-        </motion.div>
+-
+-        {/* Buttons Container - Stack on mobile, row on desktop */}
+-        <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+-          <motion.button
+-            type="button"
+-            className="btn btn-success min-w-[120px]"
+-            variants={buttonVariants}
+-            whileHover="hover"
+-            whileTap="tap"
+-            onClick={() => excelDownload()}
+-          >
+-            Download
+-          </motion.button>
+-
+-          {(userRole === "Admin" || userRole === "SuperAdmin") && (
+-            <motion.button
++          <LuDownload size={16} />
++          {isDownloading ? "Preparing..." : "Download Excel"}
++        </button>
++        {addButton}
++      </PageHeader>
++
++      <StyleFilters
++        filters={filters}
++        factories={factoryOptions}
++        customers={customerOptions}
++        seasons={seasonOptions}
++        onChange={setFilters}
++      />
++
++      <div
++        ref={top}
++        className="mt-5 flex scroll-mt-24 flex-wrap items-center justify-between gap-3"
++      >
++        <div className="flex flex-wrap items-center gap-3">
++          <p aria-live="polite" className="text-sm text-gray-600">
++            {isReady && (
++              <>
++                <span className="font-semibold text-gray-900">
++                  {hasFilters
++                    ? `${visible.length} of ${plural(styles.length, "style")}`
++                    : plural(styles.length, "style")}
++                </span>
++                {pageCount > 1 &&
++                  `, showing ${firstIndex + 1} to ${firstIndex + pageStyles.length}`}
++              </>
++            )}
++          </p>
++          {hasFilters && (
++            <button
+               type="button"
+-              className="btn btn-primary min-w-[120px]"
+-              variants={buttonVariants}
+-              whileHover="hover"
+-              whileTap="tap"
+-              onClick={handleIsAddingStyle}
++              className="btn btn-secondary btn-sm"
++              onClick={clearFilters}
+             >
+-              {isAddStyle ? "Close" : "Add Style"}
+-            </motion.button>
++              <LuX size={14} />
++              Clear all filters
++            </button>
+           )}
+         </div>
+-      </motion.div>
+-
+-      {/* Form Section */}
+-      <AnimatePresence>
+-        {isAddStyle && (
+-          <motion.form
+-            onSubmit={formik.handleSubmit}
+-            className="card p-4 md:p-16 mb-6"
+-            variants={formVariants}
+-            initial="hidden"
+-            animate="visible"
+-            exit="exit"
+-            key="add-style-form"
++        <div className="flex items-center gap-3">
++          <select
++            aria-label="Sort styles"
++            value={filters.sort}
++            onChange={(event) => setFilters({ sort: event.target.value })}
++            className="form-input w-40"
+           >
+-            <div className="">
+-              <motion.h1
+-                className="section-title text-center md:text-center mb-4 md:mb-10 mt-2 md:-mt-9"
+-                variants={itemVariants}
++            {Object.entries(SORTS).map(([id, { label }]) => (
++              <option key={id} value={id}>
++                {label}
++              </option>
++            ))}
++          </select>
++          <div className="tabs" role="group" aria-label="View">
++            {VIEWS.map(({ id, label, icon }) => (
++              <button
++                key={id}
++                type="button"
++                aria-pressed={view === id}
++                className={`tab flex items-center gap-1.5 ${
++                  view === id ? "tab-active bg-white shadow-card" : ""
++                }`}
++                onClick={() => changeView(id)}
+               >
+-                {editingStyle ? "Edit Style" : "Add New Style"}
+-              </motion.h1>
+-            </div>
+-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 mb-4">
+-              {/* Factory */}
+-              <motion.div variants={itemVariants}>
+-                <label className="block text-sm font-medium text-gray-700 mb-1">
+-                  Factory
+-                </label>
+-                <select
+-                  name="styleFactory"
+-                  onChange={formik.handleChange}
+-                  value={formik.values.styleFactory}
+-                  onBlur={formik.handleBlur}
+-                  className="form-input"
+-                >
+-                  <option value="">Select factory</option>
+-                  {factories?.map((f) => (
+-                    <option key={f.factory_id} value={f.factory_id}>
+-                      {f.factory_name}
+-                    </option>
+-                  ))}
+-                </select>
+-                {formik.touched.styleFactory && formik.errors.styleFactory && (
+-                  <motion.div
+-                    className="text-red-500 text-xs mt-1"
+-                    initial={{ opacity: 0, y: -5 }}
+-                    animate={{ opacity: 1, y: 0 }}
+-                    exit={{ opacity: 0 }}
+-                  >
+-                    {formik.errors.styleFactory}
+-                  </motion.div>
+-                )}
+-              </motion.div>
+-
+-              {/* Customer */}
+-              <motion.div variants={itemVariants}>
+-                <label className="block text-sm font-medium text-gray-700 mb-1">
+-                  Customer
+-                </label>
+-                <select
+-                  name="styleCustomer"
+-                  onChange={(e) => {
+-                    formik.handleChange(e);
+-                    setCurrentCustomer(e.target.value);
+-                  }}
+-                  value={formik.values.styleCustomer}
+-                  onBlur={formik.handleBlur}
+-                  className="form-input"
+-                >
+-                  <option value="">Select customer</option>
+-                  {customerList?.map((c) => (
+-                    <option key={c.customer_id} value={c.customer_id}>
+-                      {c.customer_name}
+-                    </option>
+-                  ))}
+-                </select>
+-                {formik.touched.styleCustomer &&
+-                  formik.errors.styleCustomer && (
+-                    <motion.div
+-                      className="text-red-500 text-xs mt-1"
+-                      initial={{ opacity: 0, y: -5 }}
+-                      animate={{ opacity: 1, y: 0 }}
+-                      exit={{ opacity: 0 }}
+-                    >
+-                      {formik.errors.styleCustomer}
+-                    </motion.div>
+-                  )}
+-              </motion.div>
+-
+-              {/* Season */}
+-              <motion.div variants={itemVariants}>
+-                <label className="block text-sm font-medium text-gray-700 mb-1">
+-                  Season
+-                </label>
+-                <select
+-                  name="styleSeason"
+-                  onChange={formik.handleChange}
+-                  value={formik.values.styleSeason}
+-                  onBlur={formik.handleBlur}
+-                  disabled={!currentCustomer}
+-                  className="form-input"
+-                >
+-                  <option value="">Select season</option>
+-                  {filteredSeasons.map((s) => (
+-                    <option key={s.season_id} value={s.season_id}>
+-                      {s.season}
+-                    </option>
+-                  ))}
+-                </select>
+-                {formik.touched.styleSeason && formik.errors.styleSeason && (
+-                  <motion.div
+-                    className="text-red-500 text-xs mt-1"
+-                    initial={{ opacity: 0, y: -5 }}
+-                    animate={{ opacity: 1, y: 0 }}
+-                    exit={{ opacity: 0 }}
+-                  >
+-                    {formik.errors.styleSeason}
+-                  </motion.div>
+-                )}
+-              </motion.div>
++                {icon}
++                {label}
++              </button>
++            ))}
++          </div>
++        </div>
++      </div>
+ 
+-              {/* Style No */}
+-              <motion.div variants={itemVariants}>
+-                <label className="block text-sm font-medium text-gray-700 mb-1">
+-                  Style Number
+-                </label>
+-                <input
+-                  type="text"
+-                  name="styleNo"
+-                  value={formik.values.styleNo}
+-                  onChange={formik.handleChange}
+-                  onBlur={formik.handleBlur}
+-                  className="form-input"
+-                  placeholder="ST-2023-001"
+-                />
+-                {formik.touched.styleNo && formik.errors.styleNo && (
+-                  <motion.div
+-                    className="text-red-500 text-xs mt-1"
+-                    initial={{ opacity: 0, y: -5 }}
+-                    animate={{ opacity: 1, y: 0 }}
+-                    exit={{ opacity: 0 }}
+-                  >
+-                    {formik.errors.styleNo}
+-                  </motion.div>
+-                )}
+-              </motion.div>
++      <div className="mt-4">
++        {isFirstLoad &&
++          (view === "grid" ? (
++            <SkeletonCards />
++          ) : (
++            <div className="card">
++              <SkeletonRows label="Loading styles" />
+             </div>
++          ))}
+ 
+-            {/* Style Name */}
+-            <motion.div variants={itemVariants} className="mb-6">
+-              <label className="block text-sm font-medium text-gray-700 mb-1">
+-                Style Name
+-              </label>
+-              <input
+-                type="text"
+-                name="styleName"
+-                value={formik.values.styleName}
+-                onChange={formik.handleChange}
+-                onBlur={formik.handleBlur}
+-                className="form-input"
+-                placeholder="T-Shirt"
+-              />
+-              {formik.touched.styleName && formik.errors.styleName && (
+-                <motion.div
+-                  className="text-red-500 text-xs mt-1"
+-                  initial={{ opacity: 0, y: -5 }}
+-                  animate={{ opacity: 1, y: 0 }}
+-                  exit={{ opacity: 0 }}
+-                >
+-                  {formik.errors.styleName}
+-                </motion.div>
+-              )}
+-            </motion.div>
+-
+-            {/* Description */}
+-            <motion.div variants={itemVariants} className="mb-6">
+-              <label className="block text-sm font-medium text-gray-700 mb-1">
+-                Description
+-              </label>
+-              <textarea
+-                name="styleDescription"
+-                rows={3}
+-                placeholder="Enter style description..."
+-                className="form-input"
+-                onChange={formik.handleChange}
+-                onBlur={formik.handleBlur}
+-                value={formik.values.styleDescription}
+-              />
+-            </motion.div>
+-
+-            {/* File Upload Section */}
+-            <motion.div variants={itemVariants} className="mb-8">
+-              <label className="block text-sm font-medium text-gray-700 mb-4">
+-                Style Images (Optional)
+-              </label>
+-
+-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+-                {/* Front Image Upload */}
+-                <div>
+-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+-                    Front Image
+-                  </label>
+-                  <motion.label
+-                    whileHover={{ scale: 1.01 }}
+-                    whileTap={{ scale: 0.99 }}
+-                    className="flex flex-col items-center justify-center w-full p-4 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-500 transition-colors"
+-                  >
+-                    <IoCloudUploadOutline className="w-8 h-8 text-gray-400 mb-2" />
+-                    <p className="text-sm text-gray-500 mb-1">
+-                      <span className="font-semibold text-blue-600">
+-                        Click to upload
+-                      </span>{" "}
+-                      or drag and drop
+-                    </p>
+-                    <p className="text-xs text-gray-500">
+-                      PNG, JPG, GIF up to 5MB
+-                    </p>
+-                    <input
+-                      type="file"
+-                      accept="image/*"
+-                      onChange={(e) => handleFileChange(e, "front")}
+-                      className="hidden"
+-                    />
+-                  </motion.label>
+-
+-                  {/* Front Image Preview */}
+-                  <AnimatePresence>
+-                    {frontPreview && (
+-                      <motion.div
+-                        className="relative mt-4"
+-                        initial={{ opacity: 0, height: 0 }}
+-                        animate={{ opacity: 1, height: "auto" }}
+-                        exit={{ opacity: 0, height: 0 }}
+-                        transition={{ duration: 0.1 }}
+-                      >
+-                        <div className="relative group">
+-                          <img
+-                            src={frontPreview}
+-                            alt="Front preview"
+-                            className="w-full h-40 object-contain rounded-md shadow"
+-                            onError={(e) => {
+-                              e.target.style.display = "none";
+-                            }}
+-                          />
+-                          <motion.button
+-                            type="button"
+-                            className="absolute top-1 right-1 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+-                            onClick={() => handleRemoveImage("front")}
+-                            whileHover={{ scale: 1.1 }}
+-                            whileTap={{ scale: 0.9 }}
+-                          >
+-                            <IoClose className="w-4 h-4" />
+-                          </motion.button>
+-                        </div>
+-                      </motion.div>
+-                    )}
+-                  </AnimatePresence>
+-                </div>
+-
+-                {/* Back Image Upload */}
+-                <div>
+-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+-                    Back Image
+-                  </label>
+-                  <motion.label
+-                    whileHover={{ scale: 1.01 }}
+-                    whileTap={{ scale: 0.99 }}
+-                    className="flex flex-col items-center justify-center w-full p-4 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-500 transition-colors"
+-                  >
+-                    <IoCloudUploadOutline className="w-8 h-8 text-gray-400 mb-2" />
+-                    <p className="text-sm text-gray-500 mb-1">
+-                      <span className="font-semibold text-blue-600">
+-                        Click to upload
+-                      </span>{" "}
+-                      or drag and drop
+-                    </p>
+-                    <p className="text-xs text-gray-500">
+-                      PNG, JPG, GIF up to 5MB
+-                    </p>
+-                    <input
+-                      type="file"
+-                      accept="image/*"
+-                      onChange={(e) => handleFileChange(e, "back")}
+-                      className="hidden"
+-                    />
+-                  </motion.label>
+-
+-                  {/* Back Image Preview */}
+-                  <AnimatePresence>
+-                    {backPreview && (
+-                      <motion.div
+-                        className="relative mt-4"
+-                        initial={{ opacity: 0, height: 0 }}
+-                        animate={{ opacity: 1, height: "auto" }}
+-                        exit={{ opacity: 0, height: 0 }}
+-                        transition={{ duration: 0.1 }}
+-                      >
+-                        <div className="relative group">
+-                          <img
+-                            src={backPreview}
+-                            alt="Back preview"
+-                            className="w-full h-40 object-contain rounded-md shadow"
+-                          />
+-                          <motion.button
+-                            type="button"
+-                            className="absolute top-1 right-1 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+-                            onClick={() => handleRemoveImage("back")}
+-                            whileHover={{ scale: 1.1 }}
+-                            whileTap={{ scale: 0.9 }}
+-                          >
+-                            <IoClose className="w-4 h-4" />
+-                          </motion.button>
+-                        </div>
+-                      </motion.div>
+-                    )}
+-                  </AnimatePresence>
+-                </div>
+-              </div>
+-            </motion.div>
++        {error && !isLoading && (
++          <ErrorState
++            title="Styles could not be loaded"
++            text="Check your connection and try again."
++            onRetry={refresh}
++          />
++        )}
+ 
+-            {/* Form Actions */}
+-            <motion.div
+-              className="flex flex-col sm:flex-row justify-end gap-4"
+-              variants={itemVariants}
+-            >
+-              <motion.button
+-                type="button"
+-                className="btn btn-secondary"
+-                variants={buttonVariants}
+-                whileHover="hover"
+-                whileTap="tap"
+-                onClick={handleIsAddingStyle}
+-              >
+-                Cancel
+-              </motion.button>
+-              <motion.button
+-                type="submit"
+-                className="btn btn-primary"
+-                variants={buttonVariants}
+-                whileHover="hover"
+-                whileTap="tap"
+-                disabled={isSubmitting}
+-              >
+-                {isSubmitting ? (
+-                  <span className="flex items-center justify-center">
+-                    <svg
+-                      className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+-                      xmlns="http://www.w3.org/2000/svg"
+-                      fill="none"
+-                      viewBox="0 0 24 24"
+-                    >
+-                      <circle
+-                        className="opacity-25"
+-                        cx="12"
+-                        cy="12"
+-                        r="10"
+-                        stroke="currentColor"
+-                        strokeWidth="4"
+-                      ></circle>
+-                      <path
+-                        className="opacity-75"
+-                        fill="currentColor"
+-                        d="M4 12a8 8 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+-                      ></path>
+-                    </svg>
+-                    {editingStyle ? "Updating..." : "Creating..."}
+-                  </span>
+-                ) : editingStyle ? (
+-                  "Update Style"
+-                ) : (
+-                  "Create Style"
+-                )}
+-              </motion.button>
+-            </motion.div>
+-          </motion.form>
++        {isReady &&
++          visible.length > 0 &&
++          (view === "grid" ? (
++            <ul className="style-grid">
++              {pageStyles.map((style) => (
++                <StyleCard
++                  key={style.style_id}
++                  style={style}
++                  canManage={canManage}
++                  isDeleting={deletingId === style.style_id}
++                  onOpen={() => openStyle(style.style_id)}
++                  onEnlarge={() => enlarge(style)}
++                  onEdit={() => setForm({ style })}
++                  onDelete={() => handleDelete(style)}
++                />
++              ))}
++            </ul>
++          ) : (
++            <StyleTable
++              styles={pageStyles}
++              canManage={canManage}
++              deletingId={deletingId}
++              onOpen={({ style_id }) => openStyle(style_id)}
++              onEnlarge={enlarge}
++              onEdit={(style) => setForm({ style })}
++              onDelete={handleDelete}
++            />
++          ))}
++
++        {isReady && pageCount > 1 && (
++          <ReactPaginate
++            containerClassName="pagination mt-6"
++            pageCount={pageCount}
++            forcePage={page - 1}
++            pageRangeDisplayed={3}
++            marginPagesDisplayed={1}
++            previousLabel={<LuChevronLeft size={16} />}
++            nextLabel={<LuChevronRight size={16} />}
++            previousAriaLabel="Previous page"
++            nextAriaLabel="Next page"
++            onPageChange={handlePage}
++          />
+         )}
+-      </AnimatePresence>
+ 
+-      {/* Styles Table */}
+-      <motion.div
+-        className="card max-h-[30rem] overflow-x-auto overflow-y-auto w-full block"
+-        initial={{ opacity: 0, y: 20 }}
+-        animate={{ opacity: 1, y: 0 }}
+-        transition={{ duration: 0.2, delay: 0.2 }}
+-      >
+-        <table className="min-w-max divide-y w-full divide-gray-200">
+-          <thead className="table-head sticky top-0">
+-            <tr>
+-              <th className="px-4 py-3 text-left">
+-                Factory
+-              </th>
+-              <th className="px-4 py-3 text-left">
+-                Customer
+-              </th>
+-              <th className="px-4 py-3 text-left">
+-                Season
+-              </th>
+-              <th className="px-4 py-3 text-left">
+-                Style No
+-              </th>
+-              <th className="px-4 py-3 text-left">
+-                Style Name
+-              </th>
+-              <th className="px-4 py-3 text-left">
+-                Description
+-              </th>
+-              {userRole === "Admin" || userRole === "SuperAdmin" ? (
+-                <th className="text-center px-4 py-3">
+-                  Actions
+-                </th>
+-              ) : (
+-                ""
+-              )}
+-            </tr>
+-          </thead>
+-          {styleLoading ? (
+-            <tbody className="bg-white divide-y divide-gray-200 text-sm overflow-x-hidden">
+-              <tr className="overflow-x-hidden">
+-                <td colSpan={7} className="py-2">
+-                  <div className="flex flex-col items-center">
+-                    <div className="text-center border-2 border-blue-600 border-t-transparent border-b-transparent w-[50px] h-[50px] rounded-full animate-spin"></div>
+-                    <p className="">Styles Loading</p>
+-                  </div>
+-                </td>
+-              </tr>
+-            </tbody>
++        {isReady &&
++          visible.length === 0 &&
++          (hasFilters ? (
++            <EmptyState
++              icon={<LuSearch size={22} />}
++              title="No matching styles"
++              text="No style matches the search and filters. Clear a filter to see more."
++            />
+           ) : (
+-            <tbody className="bg-white divide-y divide-gray-200 text-sm">
+-              {Array.isArray(filteredStyles) && filteredStyles.length > 0 ? (
+-                filteredStyles.map((style) => (
+-                  <motion.tr
+-                    key={style.style_id}
+-                    className="hover:bg-gray-50 transition-colors duration-150"
+-                    initial={{ opacity: 0, y: 10 }}
+-                    animate={{ opacity: 1, y: 0 }}
+-                    transition={{ duration: 0.2 }}
+-                  >
+-                    <td className="px-4 py-3 whitespace-nowrap">
+-                      <div className="font-medium text-gray-900 flex items-center gap-x-6">
+-                        {style.style_medias?.[0]?.media_url && (
+-                          <img
+-                            src={`${apiUrl}/api/b2-files/${style.style_medias[0].media_url}`}
+-                            alt="Style preview"
+-                            width={60}
+-                            height={60}
+-                            loading="lazy"
+-                            crossOrigin="anonymous"
+-                            className="object-cover rounded"
+-                            onError={(e) => {
+-                              console.error(
+-                                "Failed to load style image:",
+-                                e.target.src,
+-                              );
+-                              e.target.style.display = "none";
+-                              const fallback = document.createElement("div");
+-                              fallback.className =
+-                                "w-[60px] h-[60px] bg-gray-200 rounded flex items-center justify-center";
+-                              fallback.innerHTML = `
+-            <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+-              <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"/>
+-            </svg>
+-          `;
+-                              e.target.parentNode.insertBefore(
+-                                fallback,
+-                                e.target,
+-                              );
+-                            }}
+-                            onLoad={(e) => {
+-                              // console.log(
+-                              //   "✅ Style image loaded:",
+-                              //   e.target.src,
+-                              // );
+-                            }}
+-                          />
+-                        )}
+-                        {style.factory?.factory_name || "N/A"}
+-                      </div>
+-                    </td>
+-                    <td className="px-4 py-3 whitespace-nowrap">
+-                      <div className="text-sm text-gray-700">
+-                        {style.customer?.customer_name || "N/A"}
+-                      </div>
+-                    </td>
+-                    <td className="px-4 py-3 whitespace-nowrap">
+-                      <div className="text-sm text-gray-700">
+-                        {style.season?.season || "N/A"}
+-                      </div>
+-                    </td>
+-                    <td className="px-4 py-3 whitespace-nowrap">
+-                      <div className="text-sm font-semibold text-blue-600">
+-                        {style.style_no || "N/A"}
+-                      </div>
+-                    </td>
+-                    <td className="px-4 py-3 whitespace-nowrap">
+-                      <div className="text-sm text-gray-700">
+-                        {style.style_name || "N/A"}
+-                      </div>
+-                    </td>
+-                    <td className="px-4 py-3">
+-                      <div className="text-sm text-gray-700 max-w-xs truncate">
+-                        {style.style_description || "N/A"}
+-                      </div>
+-                    </td>
+-                    {userRole === "Admin" || userRole === "SuperAdmin" ? (
+-                      <td className="px-4 py-3 whitespace-nowrap text-center">
+-                        <div className="flex justify-center space-x-4">
+-                          <motion.button
+-                            className="icon-btn"
+-                            whileHover={{ scale: 1.05 }}
+-                            whileTap={{ scale: 0.9 }}
+-                            onClick={() => handleEditStyle(style)}
+-                          >
+-                            <MdModeEditOutline className="text-lg" />
+-                          </motion.button>
+-                          <motion.button
+-                            className="icon-btn icon-btn-danger"
+-                            whileHover={{ scale: 1.05 }}
+-                            whileTap={{ scale: 0.9 }}
+-                            onClick={() => handleDeleteStyle(style.style_id)}
+-                          >
+-                            <MdDeleteForever className="text-lg" />
+-                          </motion.button>
+-                        </div>
+-                      </td>
+-                    ) : (
+-                      ""
+-                    )}
+-                  </motion.tr>
+-                ))
+-              ) : (
+-                <motion.tr>
+-                  <td colSpan={7} className="py-4 text-center text-gray-500">
+-                    {searchTerm
+-                      ? "No matching styles found"
+-                      : "No styles available"}
+-                  </td>
+-                </motion.tr>
+-              )}
+-            </tbody>
+-          )}
+-        </table>
+-      </motion.div>
+-    </motion.div>
++            <EmptyState
++              icon={<LuShirt size={22} />}
++              title="No styles yet"
++              text={
++                canManage
++                  ? "Add the first style to get started."
++                  : "An administrator has not added any styles."
++              }
++            >
++              {addButton}
++            </EmptyState>
++          ))}
++      </div>
++
++      {isPreviewOpen && (
++        <StylePreview
++          key={opened.style_id}
++          style={opened}
++          counts={counts?.[opened.style_id]}
++          canManage={canManage}
++          onEnlarge={(index) => enlarge(opened, index)}
++          onEdit={() => setForm({ style: opened })}
++          onDelete={() => handleDelete(opened)}
++          onClose={closeStyle}
++        />
++      )}
++
++      {form && (
++        <StyleDrawer
++          style={form.style}
++          factories={factoriesLoading ? null : factories}
++          customers={customerList}
++          seasons={seasonsList}
++          onClose={() => setForm(null)}
++          onSaved={() => {
++            setForm(null);
++            refresh();
++          }}
++        />
++      )}
++
++      {viewer && (
++        <FilePreview
++          canZoom
++          items={viewerImages}
++          index={viewer.index}
++          onChange={(index) => setViewer({ ...viewer, index })}
++          onClose={() => setViewer(null)}
++          onDownload={downloadFile}
++        />
++      )}
++    </div>
+   );
+ };
+ 
+diff --git b/client/src/components/admin/StyleBadges.jsx b/client/src/components/admin/StyleBadges.jsx
+new file mode 100644
+index 0000000..d34abdc
+--- /dev/null
++++ b/client/src/components/admin/StyleBadges.jsx
+@@ -0,0 +1,27 @@
++import { getAccent } from "../../utils/accents";
++import { getSeasonStyle } from "../../utils/seasons";
++
++const badge =
++  "inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold";
++
++export const SeasonBadge = ({ season }) => {
++  const name = season?.season || "No season";
++  const { icon: Icon, className } = getSeasonStyle(name);
++  return (
++    <span className={`${badge} ${className}`} title={name}>
++      <Icon size={13} className="shrink-0" />
++      <span className="truncate">{name}</span>
++    </span>
++  );
++};
++
++// Short code on screen, full name for the tooltip and screen readers
++export const FactoryBadge = ({ factory }) => (
++  <span
++    className={`${badge} shrink-0 rounded-md ${getAccent(factory?.factory_id)}`}
++    title={factory?.factory_name}
++  >
++    <span aria-hidden="true">{factory?.factory_code || "N/A"}</span>
++    <span className="sr-only">{factory?.factory_name || "N/A"}</span>
++  </span>
++);
+diff --git b/client/src/components/admin/StyleCard.jsx b/client/src/components/admin/StyleCard.jsx
+new file mode 100644
+index 0000000..934d7e2
+--- /dev/null
++++ b/client/src/components/admin/StyleCard.jsx
+@@ -0,0 +1,100 @@
++import { LuFileText, LuMaximize2, LuUsers } from "react-icons/lu";
++import { getStyleImages } from "../../utils/styles";
++import RowActions from "../ui/RowActions";
++import { FactoryBadge, SeasonBadge } from "./StyleBadges";
++import StyleImage from "./StyleImage";
++
++// The whole card opens the preview. Its other buttons lie above that area.
++const StyleCard = ({
++  style,
++  canManage,
++  isDeleting,
++  onOpen,
++  onEnlarge,
++  onEdit,
++  onDelete,
++}) => {
++  const images = getStyleImages(style);
++  const files = Number(style.attachment_count) || 0;
++
++  return (
++    <li
++      className={`card group relative flex min-w-0 flex-col overflow-hidden transition duration-200 focus-within:border-blue-400 hover:border-blue-400 hover:shadow-raised ${
++        isDeleting ? "opacity-50" : ""
++      }`}
++    >
++      <div className="relative aspect-[4/3] border-b border-gray-200">
++        <StyleImage images={images} />
++        {images.length > 0 && (
++          <button
++            type="button"
++            aria-label={`Enlarge the drawing of ${style.style_no}`}
++            title="Enlarge drawing"
++            className="absolute right-2 top-2 z-10 rounded-lg border border-gray-200 bg-white/95 p-2 text-gray-600 shadow-card transition-colors duration-150 hover:border-blue-600 hover:text-blue-700"
++            onClick={onEnlarge}
++          >
++            <LuMaximize2 size={15} />
++          </button>
++        )}
++      </div>
++
++      <div className="flex flex-1 flex-col p-4">
++        <div className="flex items-start justify-between gap-2">
++          <h2 className="min-w-0 font-display text-lg font-bold leading-6 tracking-tight text-gray-900 [overflow-wrap:anywhere]">
++            <button
++              type="button"
++              className="text-left transition-colors duration-150 after:absolute after:inset-0 after:rounded-xl focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-focus group-hover:text-blue-700"
++              onClick={onOpen}
++            >
++              {style.style_no}
++            </button>
++          </h2>
++          <FactoryBadge factory={style.factory} />
++        </div>
++        <p className="mt-0.5 truncate font-medium text-gray-700" title={style.style_name}>
++          {style.style_name}
++        </p>
++        <p
++          className="truncate text-gray-500"
++          title={style.style_description || undefined}
++        >
++          {style.style_description?.trim() || "No description"}
++        </p>
++        <p className="mt-3 flex items-center gap-1.5 text-gray-700">
++          <LuUsers size={14} className="shrink-0 text-gray-500" />
++          <span className="truncate" title={style.customer?.customer_name}>
++            {style.customer?.customer_name || "N/A"}
++          </span>
++        </p>
++      </div>
++
++      <div className="flex min-h-12 items-center justify-between gap-2 border-t border-gray-200 bg-gray-50 px-4 py-1.5">
++        <div className="flex min-w-0 items-center gap-2">
++          <SeasonBadge season={style.season} />
++          {files > 0 && (
++            <span
++              className="flex shrink-0 items-center gap-1 text-xs font-medium text-gray-600"
++              title={`${files} ${files === 1 ? "file" : "files"}`}
++            >
++              <LuFileText size={14} />
++              {files}
++            </span>
++          )}
++        </div>
++        {canManage && (
++          <div className="relative z-10 -mr-2 shrink-0">
++            <RowActions
++              type="style"
++              name={style.style_no}
++              disabled={isDeleting}
++              onEdit={onEdit}
++              onDelete={onDelete}
++            />
++          </div>
++        )}
++      </div>
++    </li>
++  );
++};
++
++export default StyleCard;
+diff --git b/client/src/components/admin/StyleDrawer.jsx b/client/src/components/admin/StyleDrawer.jsx
+new file mode 100644
+index 0000000..8c702a4
+--- /dev/null
++++ b/client/src/components/admin/StyleDrawer.jsx
+@@ -0,0 +1,307 @@
++import { useState } from "react";
++import { useNavigate } from "react-router-dom";
++import { useFormik } from "formik";
++import * as yup from "yup";
++import axios from "axios";
++import { LuShirt } from "react-icons/lu";
++import { useSingleSave } from "../../hooks/useSingleSave";
++import { alertNotAllowed, toastSuccess } from "../../utils/dialogs";
++import { getStyleImages } from "../../utils/styles";
++import FormDrawer from "../ui/FormDrawer";
++import FormField from "../ui/FormField";
++import StyleImageField from "./StyleImageField";
++
++const stylesUrl = `${import.meta.env.VITE_API_URL}/api/styles`;
++
++const getText = (label) =>
++  yup
++    .string()
++    .required(`${label} is required`)
++    .matches(
++      /^[A-Za-z0-9- /]+$/,
++      `${label} can only contain letters, numbers, spaces, - and /`,
++    )
++    // The server refuses shorter values
++    .test(
++      "length",
++      `${label} must be at least 3 characters`,
++      (value) => !value || value.trim().length >= 3,
++    );
++
++const schema = yup.object({
++  styleFactory: yup.string().required("Factory is required"),
++  styleCustomer: yup.string().required("Customer is required"),
++  styleSeason: yup.string().required("Season is required"),
++  styleNo: getText("Style number"),
++  styleName: getText("Style name"),
++  styleDescription: yup
++    .string()
++    .max(255, "Description can be at most 255 characters"),
++});
++
++const getFormData = ({ frontImage, backImage, ...fields }, saved, isEditing) => {
++  const formData = new FormData();
++  Object.entries(fields).forEach(([key, value]) => formData.append(key, value));
++  if (frontImage?.file) formData.append("frontImage", frontImage.file);
++  if (backImage?.file) formData.append("backImage", backImage.file);
++  if (!isEditing) return formData;
++
++  const kept = [];
++  if (saved.front && frontImage && !frontImage.file) {
++    kept.push({ path: saved.front.url, type: "front" });
++  }
++  if (saved.back && backImage && !backImage.file) {
++    kept.push({ path: saved.back.url, type: "back" });
++  }
++  if (saved.front && !frontImage) formData.append("removeFrontImage", "true");
++  if (saved.back && !backImage) formData.append("removeBackImage", "true");
++  formData.append("existingImages", JSON.stringify(kept));
++  return formData;
++};
++
++const getSaved = (style, type) => {
++  const image = style && getStyleImages(style).find((item) => item.type === type);
++  return image ? { url: image.url } : null;
++};
++
++const getSaveError = (error, isEditing) => {
++  if (error.code === "ECONNABORTED") {
++    return "Saving took too long. Check your connection and the style list before you try again.";
++  }
++  const { status, data } = error.response ?? {};
++  return (
++    (status < 500 &&
++      (data?.errors?.map(({ message }) => message).join(". ") ||
++        data?.message)) ||
++    `The style was not ${
++      isEditing ? "updated" : "created"
++    }. Check your connection and try again.`
++  );
++};
++
++// Adds a style, or edits the one passed in. Each list is null until loaded.
++const StyleDrawer = ({
++  style,
++  factories,
++  customers,
++  seasons,
++  onClose,
++  onSaved,
++}) => {
++  const navigate = useNavigate();
++  const [saveError, setSaveError] = useState(null);
++  const isEditing = Boolean(style);
++  const [saved] = useState({
++    front: getSaved(style, "front"),
++    back: getSaved(style, "back"),
++  });
++
++  const handleSubmit = useSingleSave(async (values) => {
++    setSaveError(null);
++    const formData = getFormData(values, saved, isEditing);
++    const config = {
++      headers: { "Content-Type": "multipart/form-data" },
++      withCredentials: true,
++      timeout: 30000,
++    };
++    try {
++      if (isEditing) {
++        await axios.put(
++          `${stylesUrl}/editStyle/${style.style_id}`,
++          formData,
++          config,
++        );
++      } else {
++        await axios.post(`${stylesUrl}/addStyle`, formData, config);
++      }
++      toastSuccess(
++        isEditing ? "Style updated" : "Style created",
++        `${values.styleNo} · ${values.styleName}`,
++      );
++      onSaved();
++    } catch (error) {
++      console.error("Style operation error:", error);
++      if (error.response?.status === 401) {
++        await alertNotAllowed();
++        navigate("/");
++        return;
++      }
++      setSaveError(getSaveError(error, isEditing));
++    }
++  });
++
++  const formik = useFormik({
++    initialValues: {
++      styleFactory: style?.factory_id.toString() ?? "",
++      styleCustomer: style?.customer_id.toString() ?? "",
++      styleSeason: style?.season_id?.toString() ?? "",
++      styleNo: style?.style_no ?? "",
++      poNumber: style?.po_number ?? "",
++      styleName: style?.style_name ?? "",
++      styleDescription: style?.style_description ?? "",
++      userId: localStorage.getItem("userId"),
++      frontImage: saved.front,
++      backImage: saved.back,
++    },
++    validationSchema: schema,
++    onSubmit: handleSubmit,
++  });
++  const { styleCustomer } = formik.values;
++
++  const customerSeasons = (seasons ?? []).filter(
++    ({ customer_id }) => customer_id.toString() === styleCustomer,
++  );
++  // A saved season stays available, even if it belongs to another customer
++  if (
++    style?.season &&
++    style.customer_id.toString() === styleCustomer &&
++    !customerSeasons.some(({ season_id }) => season_id === style.season_id)
++  ) {
++    customerSeasons.push(style.season);
++  }
++
++  const getListHint = (list) =>
++    list?.length === 0 ? "Nothing to choose from. Reload the page to try again" : undefined;
++
++  return (
++    <FormDrawer
++      wide
++      formik={formik}
++      title={isEditing ? "Edit style" : "Add style"}
++      description={
++        isEditing
++          ? `${style.style_no} · ${style.style_name}`
++          : "Operations and files can be added once it is saved."
++      }
++      icon={
++        <span
++          aria-hidden="true"
++          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600"
++        >
++          <LuShirt size={18} />
++        </span>
++      }
++      saveLabel="Save Style"
++      saveError={saveError}
++      onClose={onClose}
++    >
++      <section>
++        <h3 className="drawer-section mb-3">Style</h3>
++        <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
++          <FormField
++            formik={formik}
++            name="styleNo"
++            label="Style number"
++            hint="For example, ST-2023-001"
++            data-autofocus
++          />
++          <FormField
++            formik={formik}
++            name="styleName"
++            label="Style name"
++            hint="For example, Trouser"
++          />
++          <div className="sm:col-span-2">
++            <FormField
++              as="textarea"
++              rows={2}
++              formik={formik}
++              name="styleDescription"
++              label="Description (optional)"
++              aria-required={undefined}
++            />
++          </div>
++        </div>
++      </section>
++
++      <section>
++        <h3 className="drawer-section mb-3">Belongs to</h3>
++        <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
++          <div className="sm:col-span-2">
++            <FormField
++              as="select"
++              formik={formik}
++              name="styleFactory"
++              label="Factory"
++              hint={getListHint(factories)}
++            >
++              <option value="">Select factory</option>
++              {factories?.map(({ factory_id, factory_name }) => (
++                <option key={factory_id} value={factory_id}>
++                  {factory_name}
++                </option>
++              ))}
++            </FormField>
++          </div>
++          <FormField
++            as="select"
++            formik={formik}
++            name="styleCustomer"
++            label="Customer"
++            hint={getListHint(customers)}
++            onChange={(event) =>
++              // Seasons belong to a customer, so the chosen one no longer fits
++              formik.setValues({
++                ...formik.values,
++                styleCustomer: event.target.value,
++                styleSeason: "",
++              })
++            }
++          >
++            <option value="">Select customer</option>
++            {customers?.map(({ customer_id, customer_name }) => (
++              <option key={customer_id} value={customer_id}>
++                {customer_name}
++              </option>
++            ))}
++          </FormField>
++          <FormField
++            as="select"
++            formik={formik}
++            name="styleSeason"
++            label="Season"
++            disabled={!styleCustomer}
++            hint={
++              !styleCustomer
++                ? "Choose a customer first"
++                : seasons && !customerSeasons.length
++                  ? "This customer has no seasons yet. Add one on the Season page"
++                  : undefined
++            }
++          >
++            <option value="">
++              {styleCustomer && seasons && !customerSeasons.length
++                ? "No seasons for this customer"
++                : "Select season"}
++            </option>
++            {customerSeasons.map(({ season_id, season }) => (
++              <option key={season_id} value={season_id}>
++                {season}
++              </option>
++            ))}
++          </FormField>
++        </div>
++      </section>
++
++      <section>
++        <h3 className="drawer-section mb-3">Images (optional)</h3>
++        <div className="grid grid-cols-2 gap-4">
++          <StyleImageField
++            label="Front image"
++            name="frontImage"
++            value={formik.values.frontImage}
++            onChange={(image) => formik.setFieldValue("frontImage", image)}
++          />
++          <StyleImageField
++            label="Back image"
++            name="backImage"
++            value={formik.values.backImage}
++            onChange={(image) => formik.setFieldValue("backImage", image)}
++          />
++        </div>
++      </section>
++    </FormDrawer>
++  );
++};
++
++export default StyleDrawer;
+diff --git b/client/src/components/admin/StyleFilters.jsx b/client/src/components/admin/StyleFilters.jsx
+new file mode 100644
+index 0000000..80f36ce
+--- /dev/null
++++ b/client/src/components/admin/StyleFilters.jsx
+@@ -0,0 +1,106 @@
++import { getSeasonStyle } from "../../utils/seasons";
++import SearchInput from "../ui/SearchInput";
++
++// More seasons than this would push the styles down the page
++const MAX_CHIPS = 8;
++
++const FilterSelect = ({ label, all, value, options, onChange }) => (
++  <select
++    aria-label={label}
++    value={value}
++    onChange={(event) => onChange(event.target.value)}
++    className={`form-input min-w-0 flex-1 sm:w-40 sm:flex-none lg:w-44 xl:w-56 ${
++      value ? "!border-blue-600 !bg-blue-50 font-semibold !text-blue-700" : ""
++    }`}
++  >
++    <option value="">{all}</option>
++    {options.map(({ id, name }) => (
++      <option key={id} value={id}>
++        {name}
++      </option>
++    ))}
++  </select>
++);
++
++const SeasonChip = ({ name, count, isActive, onClick }) => {
++  const { icon: Icon, className } = getSeasonStyle(name);
++  const colors =
++    count || isActive ? className : "bg-gray-200/70 text-gray-600";
++  return (
++    <button
++      type="button"
++      aria-pressed={isActive}
++      className={`flex min-h-9 items-center gap-2 rounded-full border-2 px-3 text-[13px] font-semibold transition-colors duration-150 ${colors} ${
++        isActive ? "border-current" : "border-transparent hover:border-current/40"
++      }`}
++      onClick={onClick}
++    >
++      <Icon size={15} />
++      {name}
++      <span className="tabular-nums">{count}</span>
++    </button>
++  );
++};
++
++// seasons: { id, name, count }, where count follows the other filters
++const StyleFilters = ({
++  filters,
++  factories,
++  customers,
++  seasons,
++  onChange,
++}) => {
++  const setSeason = (season) => onChange({ season });
++  return (
++    <div className="mt-6 space-y-3">
++      <div className="flex flex-wrap items-center gap-3">
++        <SearchInput
++          value={filters.search}
++          onChange={(search) => onChange({ search })}
++          placeholder="Number, name, description"
++        />
++        <FilterSelect
++          label="Factory"
++          all="All factories"
++          value={filters.factory}
++          options={factories}
++          onChange={(factory) => onChange({ factory })}
++        />
++        <FilterSelect
++          label="Customer"
++          all="All customers"
++          value={filters.customer}
++          options={customers}
++          onChange={(customer) => onChange({ customer })}
++        />
++        {seasons.length > MAX_CHIPS && (
++          <FilterSelect
++            label="Season"
++            all="All seasons"
++            value={filters.season}
++            options={seasons.map(({ id, name, count }) => ({
++              id,
++              name: `${name} (${count})`,
++            }))}
++            onChange={setSeason}
++          />
++        )}
++      </div>
++      {seasons.length > 0 && seasons.length <= MAX_CHIPS && (
++        <div role="group" aria-label="Season" className="flex flex-wrap gap-2">
++          {seasons.map(({ id, name, count }) => (
++            <SeasonChip
++              key={id}
++              name={name}
++              count={count}
++              isActive={filters.season === id}
++              onClick={() => setSeason(filters.season === id ? "" : id)}
++            />
++          ))}
++        </div>
++      )}
++    </div>
++  );
++};
++
++export default StyleFilters;
+diff --git b/client/src/components/admin/StyleImage.jsx b/client/src/components/admin/StyleImage.jsx
+new file mode 100644
+index 0000000..5227cee
+--- /dev/null
++++ b/client/src/components/admin/StyleImage.jsx
+@@ -0,0 +1,52 @@
++import { useState } from "react";
++import { LuImageOff, LuShirt } from "react-icons/lu";
++
++// Drawing of a style, always shown whole. Uses the next image when one is
++// missing from storage. The parent sets the size.
++const StyleImage = ({ images, alt = "", compact = false }) => {
++  const [failed, setFailed] = useState(0);
++  const [isLoaded, setIsLoaded] = useState(false);
++  const image = images[failed];
++
++  if (!image) {
++    const Icon = images.length ? LuImageOff : LuShirt;
++    const label = images.length ? "Image unavailable" : "No image yet";
++    return (
++      <span
++        className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gray-50 text-gray-400"
++        title={compact ? label : undefined}
++      >
++        <Icon size={compact ? 18 : 36} strokeWidth={compact ? 2 : 1.25} />
++        <span
++          className={
++            compact ? "sr-only" : "text-[13px] font-medium text-gray-500"
++          }
++        >
++          {label}
++        </span>
++      </span>
++    );
++  }
++
++  return (
++    <span className="relative block h-full w-full bg-white">
++      {!isLoaded && (
++        <span className="skeleton absolute inset-0 rounded-none" />
++      )}
++      <img
++        key={image.id}
++        src={image.url}
++        alt={alt}
++        loading="lazy"
++        decoding="async"
++        onLoad={() => setIsLoaded(true)}
++        onError={() => setFailed(failed + 1)}
++        className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-200 ${
++          compact ? "p-0.5" : "p-3"
++        } ${isLoaded ? "opacity-100" : "opacity-0"}`}
++      />
++    </span>
++  );
++};
++
++export default StyleImage;
+diff --git b/client/src/components/admin/StyleImageField.jsx b/client/src/components/admin/StyleImageField.jsx
+new file mode 100644
+index 0000000..5ec10f7
+--- /dev/null
++++ b/client/src/components/admin/StyleImageField.jsx
+@@ -0,0 +1,132 @@
++import { useEffect, useRef, useState } from "react";
++import { LuImagePlus, LuRefreshCw, LuTrash2 } from "react-icons/lu";
++import StyleImage from "./StyleImage";
++
++// The server refuses anything else
++const TYPES = [".jpg", ".jpeg", ".png", ".gif"];
++const MAX_SIZE = 5 * 1024 * 1024;
++
++const getProblem = ({ name, type, size }) => {
++  if (
++    !TYPES.some((extension) => name.toLowerCase().endsWith(extension)) ||
++    !/jpeg|jpg|png|gif/.test(type)
++  ) {
++    return "Choose a JPG, PNG or GIF image";
++  }
++  return size > MAX_SIZE ? "Choose an image of 5 MB or less" : null;
++};
++
++// One image of a style. value: { url, file } or null. A saved image has no file.
++const StyleImageField = ({ label, name, value, onChange }) => {
++  const input = useRef(null);
++  const [problem, setProblem] = useState(null);
++  const [isOver, setIsOver] = useState(false);
++  const preview = value?.file ? value.url : null;
++
++  useEffect(
++    () => () => {
++      if (preview) URL.revokeObjectURL(preview);
++    },
++    [preview],
++  );
++
++  const choose = (file) => {
++    if (!file) return;
++    const reason = getProblem(file);
++    setProblem(reason);
++    if (!reason) onChange({ file, url: URL.createObjectURL(file) });
++  };
++
++  const dropProps = {
++    onDragOver: (event) => {
++      event.preventDefault();
++      setIsOver(true);
++    },
++    onDragLeave: () => setIsOver(false),
++    onDrop: (event) => {
++      event.preventDefault();
++      setIsOver(false);
++      choose(event.dataTransfer.files[0]);
++    },
++  };
++
++  return (
++    <div role="group" aria-label={label}>
++      <p className="mb-1.5 text-sm font-medium text-gray-700">{label}</p>
++      <input
++        ref={input}
++        id={name}
++        type="file"
++        hidden
++        accept={TYPES.join(",")}
++        onChange={(event) => {
++          choose(event.target.files[0]);
++          // Choosing the same file again has to work after it was removed
++          event.target.value = "";
++        }}
++      />
++      {value ? (
++        <div
++          {...dropProps}
++          className={`overflow-hidden rounded-lg border ${
++            isOver ? "border-blue-600" : "border-gray-300"
++          }`}
++        >
++          <div className="aspect-[4/3]">
++            <StyleImage
++              key={value.url}
++              images={[{ id: value.url, url: value.url }]}
++              alt={label}
++            />
++          </div>
++          <div className="flex gap-2 border-t border-gray-200 bg-gray-50 p-2">
++            <button
++              type="button"
++              className="btn btn-secondary btn-sm flex-1"
++              onClick={() => input.current.click()}
++            >
++              <LuRefreshCw size={14} />
++              Replace
++            </button>
++            <button
++              type="button"
++              className="btn btn-secondary btn-sm flex-1 !text-red-600"
++              onClick={() => {
++                setProblem(null);
++                onChange(null);
++              }}
++            >
++              <LuTrash2 size={14} />
++              Remove
++            </button>
++          </div>
++        </div>
++      ) : (
++        <button
++          type="button"
++          {...dropProps}
++          className={`flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-3 text-center transition-colors duration-150 hover:border-blue-600 hover:bg-blue-50 ${
++            isOver ? "border-blue-600 bg-blue-50" : "border-control bg-gray-50"
++          }`}
++          onClick={() => input.current.click()}
++        >
++          <LuImagePlus size={26} className="mb-1 text-blue-600" />
++          <span className="text-sm font-semibold text-blue-700">
++            Choose an image
++          </span>
++          <span className="text-[13px] text-gray-600">or drop it here</span>
++        </button>
++      )}
++      <p
++        role={problem ? "alert" : undefined}
++        className={`mt-1.5 text-[13px] ${
++          problem ? "font-medium text-red-600" : "text-gray-500"
++        }`}
++      >
++        {problem ?? "JPG, PNG or GIF, up to 5 MB"}
++      </p>
++    </div>
++  );
++};
++
++export default StyleImageField;
+diff --git b/client/src/components/admin/StylePreview.jsx b/client/src/components/admin/StylePreview.jsx
+new file mode 100644
+index 0000000..51bdacb
+--- /dev/null
++++ b/client/src/components/admin/StylePreview.jsx
+@@ -0,0 +1,266 @@
++import { useCallback, useEffect, useState } from "react";
++import { Link } from "react-router-dom";
++import axios from "axios";
++import {
++  LuChevronRight,
++  LuClipboardList,
++  LuDownload,
++  LuFileText,
++  LuFolderOpen,
++  LuMaximize2,
++  LuPencil,
++  LuShirt,
++  LuTable2,
++  LuTrash2,
++} from "react-icons/lu";
++import { formatDate, formatFileSize } from "../../utils/format";
++import { getFileUrl, getStyleImages } from "../../utils/styles";
++import Drawer from "../ui/Drawer";
++import { FactoryBadge, SeasonBadge } from "./StyleBadges";
++import StyleImage from "./StyleImage";
++
++const apiUrl = import.meta.env.VITE_API_URL;
++
++const Detail = ({ label, children }) => (
++  <div className="min-w-0">
++    <dt className="text-xs font-medium text-gray-500">{label}</dt>
++    <dd className="mt-0.5 whitespace-pre-line text-sm text-gray-900 [overflow-wrap:anywhere]">
++      {children || "N/A"}
++    </dd>
++  </div>
++);
++
++const RelatedLink = ({ icon, title, text, ...link }) => (
++  <li>
++    <Link
++      {...link}
++      className="flex items-center gap-3 rounded-lg border border-gray-200 px-3 py-2.5 transition-colors duration-150 hover:border-blue-400 hover:bg-blue-50"
++    >
++      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
++        {icon}
++      </span>
++      <span className="min-w-0 flex-1">
++        <span className="block text-sm font-semibold text-gray-900">
++          {title}
++        </span>
++        <span className="block text-[13px] text-gray-600">{text}</span>
++      </span>
++      <LuChevronRight size={18} className="shrink-0 text-gray-500" />
++    </Link>
++  </li>
++);
++
++const StyleFiles = ({ styleId }) => {
++  const [files, setFiles] = useState(null);
++  const [hasError, setHasError] = useState(false);
++
++  const load = useCallback(async () => {
++    setHasError(false);
++    try {
++      const response = await axios.get(
++        `${apiUrl}/api/subOperationMedia/getStyleTechPacks/${styleId}`,
++        { withCredentials: true },
++      );
++      setFiles(response.data.data ?? []);
++    } catch (error) {
++      console.error("Error fetching style files:", error);
++      setHasError(true);
++    }
++  }, [styleId]);
++
++  useEffect(() => {
++    load();
++  }, [load]);
++
++  if (hasError) {
++    return (
++      <p role="alert" className="text-sm text-gray-700">
++        The files could not be loaded.{" "}
++        <button
++          type="button"
++          className="font-semibold text-link hover:underline"
++          onClick={load}
++        >
++          Try again
++        </button>
++      </p>
++    );
++  }
++  if (!files) {
++    return (
++      <div role="status" aria-label="Loading files" className="skeleton h-14" />
++    );
++  }
++  if (!files.length) {
++    return <p className="text-sm text-gray-600">No files yet.</p>;
++  }
++  return (
++    <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200">
++      {files.map((file) => (
++        <li key={file.so_tech_id} className="flex items-center gap-3 px-3 py-2.5">
++          <LuFileText size={18} className="shrink-0 text-gray-500" />
++          <div className="min-w-0 flex-1">
++            <p className="truncate text-sm font-medium text-gray-900" title={file.file_name}>
++              {file.file_name}
++            </p>
++            <p className="text-[13px] text-gray-600">
++              {formatFileSize(file.file_size)} · {formatDate(file.createdAt)}
++            </p>
++          </div>
++          <a
++            href={getFileUrl(file.tech_pack_url)}
++            download={file.file_name}
++            target="_blank"
++            rel="noreferrer"
++            aria-label={`Download ${file.file_name}`}
++            title="Download"
++            className="icon-btn p-2"
++          >
++            <LuDownload size={16} />
++          </a>
++        </li>
++      ))}
++    </ul>
++  );
++};
++
++const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
++
++// Quick look at one style, with links to its bulletin, operations and files.
++// counts: operations per style. Null while loading, undefined if unavailable.
++const StylePreview = ({
++  style,
++  counts,
++  canManage,
++  onEnlarge,
++  onEdit,
++  onDelete,
++  onClose,
++}) => {
++  const images = getStyleImages(style);
++  const { mainOperationCount: main, subOperationCount: sub } = counts ?? {};
++  const operations =
++    main === undefined
++      ? null
++      : `${plural(main, "main operation")}, ${plural(sub, "sub-operation")}`;
++
++  return (
++    <Drawer
++      wide
++      title={style.style_no}
++      description={style.style_name}
++      icon={
++        <span
++          aria-hidden="true"
++          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600"
++        >
++          <LuShirt size={18} />
++        </span>
++      }
++      onClose={onClose}
++      footer={
++        canManage && (
++          <>
++            <button
++              type="button"
++              className="btn btn-secondary mr-auto !text-red-600"
++              onClick={onDelete}
++            >
++              <LuTrash2 size={16} />
++              Delete
++            </button>
++            <button type="button" className="btn btn-primary" onClick={onEdit}>
++              <LuPencil size={16} />
++              Edit Style
++            </button>
++          </>
++        )
++      }
++    >
++      {images.length === 0 ? (
++        <div className="h-48 overflow-hidden rounded-xl border border-gray-200">
++          <StyleImage images={images} />
++        </div>
++      ) : (
++        <div
++          className={`grid gap-3 ${images.length > 1 ? "sm:grid-cols-2" : ""}`}
++        >
++          {images.map((image, index) => (
++            <button
++              key={image.id}
++              type="button"
++              aria-label={`Enlarge the ${image.label.toLowerCase()} image`}
++              className={`group relative overflow-hidden rounded-xl border border-gray-200 transition-colors duration-150 hover:border-blue-400 ${
++                images.length > 1 ? "aspect-[4/3]" : "h-72"
++              }`}
++              onClick={() => onEnlarge(index)}
++            >
++              <StyleImage images={[image]} />
++              <span className="absolute bottom-2 left-2 rounded-md bg-gray-900/80 px-2 py-0.5 text-xs font-medium text-white">
++                {image.label}
++              </span>
++              <span className="absolute right-2 top-2 rounded-lg border border-gray-200 bg-white/95 p-2 text-gray-600 group-hover:text-blue-700">
++                <LuMaximize2 size={15} />
++              </span>
++            </button>
++          ))}
++        </div>
++      )}
++
++      <div className="mt-4 flex flex-wrap gap-2">
++        <SeasonBadge season={style.season} />
++        <FactoryBadge factory={style.factory} />
++      </div>
++
++      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4">
++        <Detail label="Factory">{style.factory?.factory_name}</Detail>
++        <Detail label="Customer">{style.customer?.customer_name}</Detail>
++        {style.po_number && (
++          <Detail label="PO number">{style.po_number}</Detail>
++        )}
++        <Detail label="Added">{formatDate(style.createdAt)}</Detail>
++        <div className="col-span-2">
++          <Detail label="Description">{style.style_description?.trim()}</Detail>
++        </div>
++      </dl>
++
++      <h3 className="drawer-section mb-3 mt-7">Related pages</h3>
++      <ul className="space-y-2">
++        {main !== 0 && (
++          <>
++            <RelatedLink
++              icon={<LuTable2 size={18} />}
++              title="Operation Bulletin"
++              text={operations ?? "Workstations of this style"}
++              to={`/bulletin/${style.style_id}`}
++            />
++            <RelatedLink
++              icon={<LuClipboardList size={18} />}
++              title="Operation Details"
++              text="Machines, needles, threads and media"
++              to="/operation-bulletin/operation-details"
++              state={style.style_id}
++            />
++          </>
++        )}
++        <RelatedLink
++          icon={<LuFolderOpen size={18} />}
++          title="Layout Files"
++          text="View and upload line layouts and tech packs"
++          to={`/layout/${style.style_id}`}
++          state={{ styleId: style.style_id, styleNo: style.style_no }}
++        />
++      </ul>
++      {main === 0 && (
++        <p className="mt-2 text-[13px] text-gray-600">
++          No operations have been added to this style yet.
++        </p>
++      )}
++
++      <h3 className="drawer-section mb-3 mt-7">Files</h3>
++      <StyleFiles styleId={style.style_id} />
++    </Drawer>
++  );
++};
++
++export default StylePreview;
+diff --git b/client/src/components/admin/StyleTable.jsx b/client/src/components/admin/StyleTable.jsx
+new file mode 100644
+index 0000000..22144e5
+--- /dev/null
++++ b/client/src/components/admin/StyleTable.jsx
+@@ -0,0 +1,133 @@
++import { getStyleImages } from "../../utils/styles";
++import RowActions from "../ui/RowActions";
++import { FactoryBadge, SeasonBadge } from "./StyleBadges";
++import StyleImage from "./StyleImage";
++
++// Below 1280 px the factory is shown by its code, and the description moves
++// under the style name, so the table fits without scrolling sideways
++const COLUMNS = [
++  { name: "Style no" },
++  { name: "Style name" },
++  { name: "Factory" },
++  { name: "Customer" },
++  { name: "Season" },
++  { name: "Description", className: "hidden xl:table-cell" },
++];
++
++const StyleTable = ({
++  styles,
++  canManage,
++  deletingId,
++  onOpen,
++  onEnlarge,
++  onEdit,
++  onDelete,
++}) => (
++  <div className="card overflow-x-auto">
++    <table className="w-full">
++      <thead className="table-head">
++        <tr>
++          {COLUMNS.map(({ name, className = "" }) => (
++            <th
++              key={name}
++              scope="col"
++              className={`whitespace-nowrap px-2 py-2.5 text-left first:pl-5 xl:px-3 ${className}`}
++            >
++              {name}
++            </th>
++          ))}
++          {canManage && (
++            <th scope="col" className="py-2.5 pl-3 pr-5 text-right">
++              Actions
++            </th>
++          )}
++        </tr>
++      </thead>
++      <tbody className="divide-y divide-gray-200">
++        {styles.map((style) => {
++          const images = getStyleImages(style);
++          const isDeleting = deletingId === style.style_id;
++          return (
++            <tr
++              key={style.style_id}
++              className={isDeleting ? "opacity-50" : undefined}
++            >
++              <td className="py-2 pl-5 pr-3">
++                <div className="flex items-center gap-3">
++                  <button
++                    type="button"
++                    disabled={!images.length}
++                    aria-label={`Enlarge the drawing of ${style.style_no}`}
++                    className="h-11 w-14 shrink-0 overflow-hidden rounded-md border border-gray-200 transition-colors duration-150 enabled:hover:border-blue-600 disabled:cursor-default"
++                    onClick={() => onEnlarge(style)}
++                  >
++                    <StyleImage images={images} compact />
++                  </button>
++                  <button
++                    type="button"
++                    className="min-w-16 break-words text-left font-semibold text-blue-700 hover:underline"
++                    onClick={() => onOpen(style)}
++                  >
++                    {style.style_no}
++                  </button>
++                </div>
++              </td>
++              <td className="px-2 py-2 xl:px-3 text-gray-900">
++                <span className="line-clamp-2" title={style.style_name}>
++                  {style.style_name}
++                </span>
++                {/* Below xl, where the description has no column */}
++                <span
++                  className="line-clamp-1 text-gray-600 xl:hidden"
++                  title={style.style_description || undefined}
++                >
++                  {style.style_description?.trim()}
++                </span>
++              </td>
++              <td className="px-2 py-2 xl:px-3 text-gray-700">
++                <span className="hidden xl:inline">
++                  {style.factory?.factory_name || "N/A"}
++                </span>
++                <span className="xl:hidden">
++                  <FactoryBadge factory={style.factory} />
++                </span>
++              </td>
++              <td className="px-2 py-2 xl:px-3 text-gray-700">
++                <span
++                  className="line-clamp-2"
++                  title={style.customer?.customer_name}
++                >
++                  {style.customer?.customer_name || "N/A"}
++                </span>
++              </td>
++              <td className="max-w-40 px-2 py-2 xl:px-3">
++                <SeasonBadge season={style.season} />
++              </td>
++              <td className="hidden max-w-40 px-2 py-2 text-gray-700 xl:table-cell xl:px-3">
++                <p
++                  className="truncate"
++                  title={style.style_description || undefined}
++                >
++                  {style.style_description?.trim() || "N/A"}
++                </p>
++              </td>
++              {canManage && (
++                <td className="py-2 pl-3 pr-4">
++                  <RowActions
++                    type="style"
++                    name={style.style_no}
++                    disabled={isDeleting}
++                    onEdit={() => onEdit(style)}
++                    onDelete={() => onDelete(style)}
++                  />
++                </td>
++              )}
++            </tr>
++          );
++        })}
++      </tbody>
++    </table>
++  </div>
++);
++
++export default StyleTable;
+diff --git a/client/src/components/ui/Drawer.jsx b/client/src/components/ui/Drawer.jsx
+index 68a905a..24c9c27 100644
+--- a/client/src/components/ui/Drawer.jsx
++++ b/client/src/components/ui/Drawer.jsx
+@@ -10,6 +10,7 @@ const Drawer = ({
+   icon,
+   onClose,
+   canClose = true,
++  wide = false,
+   footer,
+   children,
+ }) => {
+@@ -25,12 +26,14 @@ const Drawer = ({
+     >
+       <div
+         ref={ref}
+-        data-drawer
++        data-drawer={wide ? "wide" : ""}
+         role="dialog"
+         aria-modal="true"
+         aria-label={title}
+         tabIndex={-1}
+-        className="flex h-full w-full max-w-md animate-slide-in flex-col bg-white shadow-2xl outline-none"
++        className={`flex h-full w-full animate-slide-in flex-col bg-white shadow-2xl outline-none focus-visible:ring-0 ${
++          wide ? "max-w-2xl" : "max-w-md"
++        }`}
+       >
+         <div className="flex items-start gap-3 border-b border-gray-200 px-5 py-4">
+           {icon}
+diff --git a/client/src/components/ui/FilePreview.jsx b/client/src/components/ui/FilePreview.jsx
+index fcefd25..a40f013 100644
+--- a/client/src/components/ui/FilePreview.jsx
++++ b/client/src/components/ui/FilePreview.jsx
+@@ -7,11 +7,15 @@ import {
+   LuDownload,
+   LuExternalLink,
+   LuLoaderCircle,
++  LuMaximize,
++  LuMinimize,
+   LuTrash2,
+   LuX,
+ } from "react-icons/lu";
+ import { formatDate, formatFileSize } from "../../utils/format";
+ import { useDialogBehaviour } from "../../hooks/useDialogBehaviour";
++import { toastError } from "../../utils/dialogs";
++import ZoomableImage from "./ZoomableImage";
+ 
+ const VIDEO_ERRORS = {
+   2: "The connection was lost while loading the video.",
+@@ -19,7 +23,7 @@ const VIDEO_ERRORS = {
+   4: "This video format can't be played in the browser.",
+ };
+ 
+-const Viewer = ({ item, onDownload }) => {
++const Viewer = ({ item, canZoom, onDownload }) => {
+   const [status, setStatus] = useState("loading");
+   const [error, setError] = useState("");
+   const [attempt, setAttempt] = useState(0);
+@@ -94,6 +98,17 @@ const Viewer = ({ item, onDownload }) => {
+             setStatus("error");
+           }}
+         />
++      ) : canZoom ? (
++        <ZoomableImage
++          key={attempt}
++          src={item.url}
++          alt={item.name}
++          onLoad={() => setStatus("ready")}
++          onError={() => {
++            setError("The image could not be loaded.");
++            setStatus("error");
++          }}
++        />
+       ) : (
+         <img
+           key={attempt}
+@@ -114,7 +129,9 @@ const Viewer = ({ item, onDownload }) => {
+ const barButton =
+   "inline-flex h-9 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium text-gray-200 transition-colors duration-150 hover:bg-white/10 hover:text-white";
+ 
+-// Full-screen viewer for one file, with previous and next
++// Viewer over the whole page for one file, with previous and next.
++// canZoom adds zoom and full screen, for technical drawings. Delete is only
++// offered when onDelete is given.
+ const FilePreview = ({
+   items,
+   index,
+@@ -122,9 +139,13 @@ const FilePreview = ({
+   onClose,
+   onDownload,
+   onDelete,
++  canZoom = false,
+ }) => {
+   const ref = useRef(null);
+   useDialogBehaviour(ref, onClose);
++  const [isFullscreen, setIsFullscreen] = useState(false);
++  const FullscreenIcon = isFullscreen ? LuMinimize : LuMaximize;
++  const fullscreenLabel = isFullscreen ? "Exit full screen" : "Full screen";
+   const item = items[index];
+   const hasPrevious = index > 0;
+   const hasNext = index < items.length - 1;
+@@ -140,6 +161,13 @@ const FilePreview = ({
+     return () => document.removeEventListener("keydown", handleKeyDown);
+   }, [index, hasPrevious, hasNext, onChange]);
+ 
++  useEffect(() => {
++    const handleChange = () =>
++      setIsFullscreen(Boolean(document.fullscreenElement));
++    document.addEventListener("fullscreenchange", handleChange);
++    return () => document.removeEventListener("fullscreenchange", handleChange);
++  }, []);
++
+   return createPortal(
+     <div
+       ref={ref}
+@@ -155,13 +183,33 @@ const FilePreview = ({
+           <p className="truncate text-xs text-gray-400">
+             {[
+               `${index + 1} of ${items.length}`,
+-              formatFileSize(item.size),
++              "size" in item && formatFileSize(item.size),
+               formatDate(item.date),
+             ]
+               .filter(Boolean)
+               .join(" · ")}
+           </p>
+         </div>
++        {canZoom && document.fullscreenEnabled && (
++          <button
++            type="button"
++            className={barButton}
++            title={fullscreenLabel}
++            aria-label={fullscreenLabel}
++            onClick={() =>
++              isFullscreen
++                ? document.exitFullscreen()
++                : ref.current.requestFullscreen().catch(() =>
++                    toastError(
++                      "Full screen did not open",
++                      "Your browser refused it. Please try again.",
++                    ),
++                  )
++            }
++          >
++            <FullscreenIcon size={16} />
++          </button>
++        )}
+         <a
+           href={item.url}
+           target="_blank"
+@@ -180,15 +228,17 @@ const FilePreview = ({
+           <LuDownload size={16} />
+           <span className="hidden sm:inline">Download</span>
+         </button>
+-        <button
+-          type="button"
+-          className={barButton}
+-          title="Delete"
+-          aria-label="Delete"
+-          onClick={() => onDelete(item)}
+-        >
+-          <LuTrash2 size={16} />
+-        </button>
++        {onDelete && (
++          <button
++            type="button"
++            className={barButton}
++            title="Delete"
++            aria-label="Delete"
++            onClick={() => onDelete(item)}
++          >
++            <LuTrash2 size={16} />
++          </button>
++        )}
+         <button
+           type="button"
+           className={barButton}
+@@ -201,7 +251,12 @@ const FilePreview = ({
+       </div>
+ 
+       <div className="relative flex min-h-0 flex-1 items-center justify-center p-2 sm:px-16 sm:py-6">
+-        <Viewer key={item.id} item={item} onDownload={() => onDownload(item)} />
++        <Viewer
++          key={item.id}
++          item={item}
++          canZoom={canZoom}
++          onDownload={() => onDownload(item)}
++        />
+         {hasPrevious && (
+           <button
+             type="button"
+diff --git a/client/src/components/ui/FormDrawer.jsx b/client/src/components/ui/FormDrawer.jsx
+index 99eed97..f7cb7b2 100644
+--- a/client/src/components/ui/FormDrawer.jsx
++++ b/client/src/components/ui/FormDrawer.jsx
+@@ -1,3 +1,4 @@
++import { useEffect, useRef } from "react";
+ import { LuCircleAlert, LuLoaderCircle } from "react-icons/lu";
+ import { confirmDiscard } from "../../utils/dialogs";
+ import Drawer from "./Drawer";
+@@ -12,6 +13,24 @@ const FormDrawer = ({
+   children,
+   ...drawer
+ }) => {
++  const form = useRef(null);
++  const checkedSubmit = useRef(0);
++  const { isSubmitting, submitCount, isValid } = formik;
++
++  // In a long form the problem can be out of sight
++  useEffect(() => {
++    if (isSubmitting || submitCount === checkedSubmit.current) return;
++    checkedSubmit.current = submitCount;
++    if (!isValid) {
++      form.current.querySelector('[aria-invalid="true"]')?.focus();
++    }
++  }, [submitCount, isSubmitting, isValid]);
++  useEffect(() => {
++    if (saveError) {
++      form.current.lastElementChild.scrollIntoView({ block: "nearest" });
++    }
++  }, [saveError]);
++
+   const handleClose = async () => {
+     if (!formik.dirty || (await confirmDiscard())) onClose();
+   };
+@@ -46,6 +65,7 @@ const FormDrawer = ({
+       }
+     >
+       <form
++        ref={form}
+         id="drawer-form"
+         noValidate
+         className="space-y-5"
+diff --git b/client/src/components/ui/ZoomableImage.jsx b/client/src/components/ui/ZoomableImage.jsx
+new file mode 100644
+index 0000000..bb765dc
+--- /dev/null
++++ b/client/src/components/ui/ZoomableImage.jsx
+@@ -0,0 +1,145 @@
++import { useEffect, useRef, useState } from "react";
++import { LuMinus, LuPlus } from "react-icons/lu";
++
++const MAX_ZOOM = 6;
++const START = { zoom: 1, x: 0, y: 0 };
++
++const limit = (value, max) => Math.min(max, Math.max(-max, value));
++
++// The image can be moved until its edge reaches the edge of the space
++const moveTo = (element, zoom, x, y) => ({
++  zoom,
++  x: limit(x, (element.clientWidth * (zoom - 1)) / 2),
++  y: limit(y, (element.clientHeight * (zoom - 1)) / 2),
++});
++
++// Keeps the given point in place. Without one, that is the middle
++const zoomBy =
++  (element, factor, point) =>
++  ({ zoom, x, y }) => {
++    const next = Math.min(MAX_ZOOM, Math.max(1, zoom * factor));
++    const box = element.getBoundingClientRect();
++    const px = point ? point.clientX - box.left - box.width / 2 : 0;
++    const py = point ? point.clientY - box.top - box.height / 2 : 0;
++    const ratio = next / zoom;
++    return moveTo(element, next, px - (px - x) * ratio, py - (py - y) * ratio);
++  };
++
++// An image that fills the space it gets, with zoom and drag. Zoom with the
++// buttons, the wheel, a double click, or the + - and 0 keys.
++const ZoomableImage = ({ src, alt, onLoad, onError }) => {
++  const ref = useRef(null);
++  const drag = useRef(null);
++  const [view, setView] = useState(START);
++  const [isDragging, setIsDragging] = useState(false);
++
++  useEffect(() => {
++    const element = ref.current;
++    // React adds wheel listeners that can't stop the page from zooming
++    const handleWheel = (event) => {
++      event.preventDefault();
++      setView(zoomBy(element, event.deltaY < 0 ? 1.2 : 1 / 1.2, event));
++    };
++    const handleKeyDown = (event) => {
++      if (event.ctrlKey || event.metaKey || event.altKey) return;
++      if (event.key === "+" || event.key === "=") {
++        setView(zoomBy(element, 1.5));
++      }
++      if (event.key === "-") setView(zoomBy(element, 1 / 1.5));
++      if (event.key === "0") setView(START);
++    };
++    element.addEventListener("wheel", handleWheel, { passive: false });
++    document.addEventListener("keydown", handleKeyDown);
++    return () => {
++      element.removeEventListener("wheel", handleWheel);
++      document.removeEventListener("keydown", handleKeyDown);
++    };
++  }, []);
++
++  const isZoomed = view.zoom > 1;
++
++  const stopDrag = () => {
++    drag.current = null;
++    setIsDragging(false);
++  };
++
++  return (
++    <div className="relative h-full w-full overflow-hidden rounded-lg bg-white">
++      <div
++        ref={ref}
++        className={`h-full w-full touch-none select-none ${
++          isZoomed ? (isDragging ? "cursor-grabbing" : "cursor-grab") : "cursor-zoom-in"
++        }`}
++        onDoubleClick={(event) =>
++          setView(isZoomed ? START : zoomBy(ref.current, 2.5, event))
++        }
++        onPointerDown={(event) => {
++          if (!isZoomed || event.button !== 0) return;
++          event.currentTarget.setPointerCapture(event.pointerId);
++          drag.current = {
++            x: view.x - event.clientX,
++            y: view.y - event.clientY,
++          };
++          setIsDragging(true);
++        }}
++        onPointerMove={(event) => {
++          if (!drag.current) return;
++          const { x, y } = drag.current;
++          const { clientX, clientY } = event;
++          setView(({ zoom }) =>
++            moveTo(ref.current, zoom, x + clientX, y + clientY),
++          );
++        }}
++        onPointerUp={stopDrag}
++        onPointerCancel={stopDrag}
++      >
++        <img
++          src={src}
++          alt={alt}
++          draggable={false}
++          onLoad={onLoad}
++          onError={onError}
++          style={{
++            transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`,
++          }}
++          className={`h-full w-full object-contain p-4 ${
++            isDragging ? "" : "transition-transform duration-150"
++          }`}
++        />
++      </div>
++      <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-gray-900 p-1 text-white shadow-raised">
++        <button
++          type="button"
++          aria-label="Zoom out"
++          title="Zoom out"
++          className="rounded-full p-2 hover:bg-white/15 disabled:text-gray-500 disabled:hover:bg-transparent"
++          disabled={!isZoomed}
++          onClick={() => setView(zoomBy(ref.current, 1 / 1.5))}
++        >
++          <LuMinus size={16} />
++        </button>
++        <button
++          type="button"
++          aria-label={`Zoom ${Math.round(view.zoom * 100)}%. Reset`}
++          title="Reset zoom"
++          className="min-w-14 rounded-full px-2 py-1.5 text-[13px] font-semibold tabular-nums hover:bg-white/15"
++          onClick={() => setView(START)}
++        >
++          {Math.round(view.zoom * 100)}%
++        </button>
++        <button
++          type="button"
++          aria-label="Zoom in"
++          title="Zoom in"
++          className="rounded-full p-2 hover:bg-white/15 disabled:text-gray-500 disabled:hover:bg-transparent"
++          disabled={view.zoom >= MAX_ZOOM}
++          onClick={() => setView(zoomBy(ref.current, 1.5))}
++        >
++          <LuPlus size={16} />
++        </button>
++      </div>
++    </div>
++  );
++};
++
++export default ZoomableImage;
+diff --git a/client/src/data/routeMeta.js b/client/src/data/routeMeta.js
+index 5ce59bf..70bf1ec 100644
+--- a/client/src/data/routeMeta.js
++++ b/client/src/data/routeMeta.js
+@@ -10,7 +10,7 @@ const routes = [
+   { path: "/factory", nav: "/factory", title: "Factories" },
+   { path: "/customer", nav: "/customer", title: "Customers" },
+   { path: "/season", nav: "/season", title: "Seasons" },
+-  { path: "/style", nav: "/style", title: "Styles", intro: "Manage garment styles and their files" },
++  { path: "/style", nav: "/style", title: "Styles" },
+   { path: "/machine", nav: "/machine", title: "Machines", intro: "Manage sewing machines and QR labels" },
+   { path: "/view-machine", nav: "/machine", title: "Machine Details" },
+   { path: "/needleThreats", nav: "/needleThreats", title: "Needles & Threads", intro: "Manage needle types and thread categories" },
+diff --git a/client/src/hooks/useDialogBehaviour.js b/client/src/hooks/useDialogBehaviour.js
+index 99666d2..3401630 100644
+--- a/client/src/hooks/useDialogBehaviour.js
++++ b/client/src/hooks/useDialogBehaviour.js
+@@ -13,8 +13,11 @@ export const useDialogBehaviour = (ref, onClose, canClose = true) => {
+ 
+   useEffect(() => {
+     const opener = document.activeElement;
+-    const { overflow } = document.body.style;
++    const { overflow, paddingRight } = document.body.style;
++    // Fills the space of the hidden scrollbar, so the page behind stays put
++    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+     document.body.style.overflow = "hidden";
++    if (scrollbar > 0) document.body.style.paddingRight = `${scrollbar}px`;
+     const start = ref.current?.querySelector("[data-autofocus]") ?? ref.current;
+     start?.focus();
+ 
+@@ -27,6 +30,11 @@ export const useDialogBehaviour = (ref, onClose, canClose = true) => {
+       ) {
+         return;
+       }
++      // Only the top one reacts when a dialog is opened from another
++      const dialogs = document.querySelectorAll(
++        '[aria-modal="true"]:not(.swal2-popup)',
++      );
++      if (dialogs[dialogs.length - 1] !== ref.current) return;
+       if (event.key === "Escape" && latest.current.canClose) {
+         latest.current.onClose();
+       }
+@@ -47,6 +55,7 @@ export const useDialogBehaviour = (ref, onClose, canClose = true) => {
+     return () => {
+       document.removeEventListener("keydown", handleKeyDown);
+       document.body.style.overflow = overflow;
++      document.body.style.paddingRight = paddingRight;
+       opener?.focus?.();
+     };
+   }, [ref]);
+diff --git b/client/src/hooks/useStyleFilters.js b/client/src/hooks/useStyleFilters.js
+new file mode 100644
+index 0000000..8232cf1
+--- /dev/null
++++ b/client/src/hooks/useStyleFilters.js
+@@ -0,0 +1,41 @@
++import { useEffect, useState } from "react";
++import { useSearchParams } from "react-router-dom";
++import { SORTS } from "../utils/styles";
++
++const EMPTY = { search: "", factory: "", customer: "", season: "" };
++const DEFAULTS = { ...EMPTY, sort: "newest", page: "1", style: "" };
++
++// Filters, sorting, page and the open style, kept in the address. Going back
++// from a bulletin, or reloading, shows the same list again.
++export const useStyleFilters = () => {
++  const [params, setParams] = useSearchParams();
++  // Typing has to show at once, which the address does not guarantee
++  const [state, setState] = useState(() => {
++    const start = Object.fromEntries(
++      Object.keys(DEFAULTS).map((key) => [key, params.get(key) ?? DEFAULTS[key]]),
++    );
++    return SORTS[start.sort] ? start : { ...start, sort: DEFAULTS.sort };
++  });
++
++  const update = (change) => setState((old) => ({ ...old, ...change }));
++
++  const address = new URLSearchParams(
++    Object.entries(state).filter(([key, value]) => value !== DEFAULTS[key]),
++  ).toString();
++  const current = params.toString();
++
++  useEffect(() => {
++    if (address !== current) setParams(address, { replace: true });
++  }, [address, current, setParams]);
++
++  return {
++    state,
++    hasFilters: Object.keys(EMPTY).some((key) => state[key].trim() !== ""),
++    // Another list starts on its first page
++    setFilters: (change) => update({ page: "1", ...change }),
++    clearFilters: () => update({ ...EMPTY, page: "1" }),
++    setPage: (page) => update({ page: String(page) }),
++    openStyle: (id) => update({ style: String(id) }),
++    closeStyle: () => update({ style: "" }),
++  };
++};
+diff --git a/client/src/hooks/useStyles.js b/client/src/hooks/useStyles.js
+index c3522ac..abee91f 100644
+--- a/client/src/hooks/useStyles.js
++++ b/client/src/hooks/useStyles.js
+@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
+ function useStyles() {
+   const [styles, setStyles] = useState(null);
+   const [isLoading, setIsLoading] = useState(false);
++  const [error, setError] = useState(null);
+   const apiUrl = import.meta.env.VITE_API_URL;
+ 
+   const fetchStyles = async () => {
+@@ -16,10 +17,12 @@ function useStyles() {
+ 
+       if (response.status === 200) {
+         setStyles(response.data?.data);
++        setError(null);
+         // console.log("styles", response.data.data);
+       }
+     } catch (error) {
+       console.error("Error fetching styles:", error);
++      setError(error);
+     } finally {
+       setIsLoading(false);
+     }
+@@ -32,6 +35,7 @@ function useStyles() {
+   return {
+     stylesList: styles,
+     isLoading,
++    error,
+     refresh: fetchStyles,
+   };
+ }
+diff --git a/client/src/index.css b/client/src/index.css
+index a029497..e43bb02 100644
+--- a/client/src/index.css
++++ b/client/src/index.css
+@@ -181,6 +181,10 @@ input:-webkit-autofill {
+   .file-grid {
+     @apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4;
+   }
++  /* As many cards as fit, so a wide screen shows more instead of larger ones */
++  .style-grid {
++    @apply grid grid-cols-[repeat(auto-fill,minmax(min(100%,14.5rem),1fr))] gap-4;
++  }
+   .skeleton {
+     @apply animate-pulse rounded-md bg-gray-200/80;
+   }
+@@ -311,6 +315,11 @@ input:-webkit-autofill {
+     right: 28rem;
+   }
+ }
++@media (min-width: 1100px) {
++  body.swal2-toast-shown:has([data-drawer="wide"]) .swal2-container.swal2-top-end {
++    right: 42rem;
++  }
++}
+ .swal2-popup.swal2-toast .swal2-icon {
+   font-size: 0.65rem;
+ }
+diff --git a/client/src/pages/StylePage.jsx b/client/src/pages/StylePage.jsx
+index 691859a..5049944 100644
+--- a/client/src/pages/StylePage.jsx
++++ b/client/src/pages/StylePage.jsx
+@@ -1,5 +1,4 @@
+-import React, { useEffect } from "react";
+-import { motion, AnimatePresence } from "framer-motion";
++import { useEffect } from "react";
+ import AddStyle from "../components/admin/AddStyle";
+ import PageLoader from "../components/PageLoader";
+ import { useNavigate } from "react-router-dom";
+@@ -20,28 +19,10 @@ const StylePage = () => {
+     }
+   }, [user, loading, navigate]);
+ 
+-  if (loading)
+-    return (
+-      <PageLoader />
+-    );
++  if (loading) return <PageLoader />;
+   if (!user) return null;
+ 
+-  return (
+-    <>
+-      <AnimatePresence mode="wait">
+-        <motion.div
+-          key="add-style"
+-          initial={{ opacity: 0, x: 50 }}
+-          animate={{ opacity: 1, x: 0 }}
+-          exit={{ opacity: 0, x: -50 }}
+-          transition={{ duration: 0.3 }}
+-          className="w-full"
+-        >
+-          <AddStyle userRole={user.userRole} />
+-        </motion.div>
+-      </AnimatePresence>
+-    </>
+-  );
++  return <AddStyle userRole={user.userRole} />;
+ };
+ 
+ export default StylePage;
+diff --git b/client/src/utils/styles.js b/client/src/utils/styles.js
+new file mode 100644
+index 0000000..c0dbb33
+--- /dev/null
++++ b/client/src/utils/styles.js
+@@ -0,0 +1,89 @@
++const apiUrl = import.meta.env.VITE_API_URL;
++
++export const PAGE_SIZE = 24;
++
++export const SORTS = {
++  newest: { label: "Newest first" },
++  number: {
++    label: "Style number",
++    compare: (a, b) => compareText(a.style_no, b.style_no),
++  },
++  name: {
++    label: "Style name",
++    compare: (a, b) =>
++      compareText(a.style_name, b.style_name) ||
++      compareText(a.style_no, b.style_no),
++  },
++};
++
++const compareText = (a, b) =>
++  (a ?? "").localeCompare(b ?? "", undefined, { numeric: true });
++
++// Address of a stored file. Names can hold spaces and characters such as "#"
++export const getFileUrl = (path) =>
++  path.startsWith("http")
++    ? path
++    : `${apiUrl}/api/b2-files/${path.split("/").map(encodeURIComponent).join("/")}`;
++
++const LABELS = { front: "Front", back: "Back" };
++
++// Images of a style for a thumbnail or the viewer, front first
++export const getStyleImages = ({ style_no, style_medias }) =>
++  (style_medias ?? [])
++    .filter(({ media_url }) => media_url)
++    .map((media) => ({
++      id: media.style_media_id,
++      url: getFileUrl(media.media_url),
++      type: media.media_type,
++      label: LABELS[media.media_type] ?? "Image",
++      name: `${style_no} · ${LABELS[media.media_type] ?? "Image"}`,
++      date: media.createdAt,
++    }))
++    .sort((a, b) => (b.type === "front") - (a.type === "front"));
++
++// Customers often use the same season names, so one filter covers them all
++export const getSeasonKey = ({ season }) =>
++  (season?.season ?? "").trim().toLowerCase();
++
++// Choices for a filter, taken from the styles, A-Z
++export const getOptions = (styles, getOption) =>
++  [
++    ...new Map(
++      styles
++        .map(getOption)
++        .filter(({ id, name }) => id && name)
++        .map((option) => [option.id, option]),
++    ).values(),
++  ].sort((a, b) => compareText(a.name, b.name));
++
++// Every word of the search has to appear somewhere in the style
++export const filterStyles = (styles, { search, factory, customer }) => {
++  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
++  return styles.filter((style) => {
++    if (factory && style.factory_id.toString() !== factory) return false;
++    if (customer && style.customer_id.toString() !== customer) return false;
++    if (!words.length) return true;
++    const text = [
++      style.style_no,
++      style.style_name,
++      style.style_description,
++      style.factory?.factory_name,
++      style.factory?.factory_code,
++      style.customer?.customer_name,
++      style.season?.season,
++    ]
++      .join(" ")
++      .toLowerCase();
++    return words.every((word) => text.includes(word));
++  });
++};
++
++export const downloadFile = ({ url, name }) => {
++  const link = document.createElement("a");
++  link.href = url;
++  link.download = name;
++  link.target = "_blank";
++  document.body.appendChild(link);
++  link.click();
++  link.remove();
++};

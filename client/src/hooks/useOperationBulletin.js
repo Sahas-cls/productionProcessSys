@@ -5,6 +5,7 @@ const apiUrl = import.meta.env.VITE_API_URL;
 function useOperationBulleting() {
   const [operationBulletingList, setOperationBulletingList] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   const fetchBulletings = async () => {
     try {
@@ -16,11 +17,12 @@ function useOperationBulleting() {
         }
       );
       if (response.status === 200) {
-        // console.log("response:- ", response.data.data);
         setOperationBulletingList(response.data.data);
+        setError(null);
       }
     } catch (error) {
       console.error(error);
+      setError(error);
     } finally {
       setIsLoading(false);
     }
@@ -32,6 +34,7 @@ function useOperationBulleting() {
 
   return {
     isLoading,
+    error,
     refreshOB: fetchBulletings,
     operationBulletingList,
     setOperationBulletingList,

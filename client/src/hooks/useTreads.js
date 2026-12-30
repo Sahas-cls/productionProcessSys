@@ -2,7 +2,7 @@ import axios from "axios";
 import { useState, useEffect } from "react";
 
 function useThreads() {
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [threadList, setTreadList] = useState([]);
   const [error, setError] = useState("");
   const apiUrl = import.meta.env.VITE_API_URL;
@@ -15,10 +15,13 @@ function useThreads() {
 
       if (threads.status === 200) {
         setTreadList(threads.data.data);
+        setError("");
       }
     } catch (error) {
       setError(error);
       console.error(error);
+    } finally {
+      setIsLoading(false);
     }
   };
 

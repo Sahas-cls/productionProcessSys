@@ -2,7 +2,7 @@ import SweetAlert from "sweetalert2";
 
 const Toast = SweetAlert.mixin({
   toast: true,
-  position: "bottom-end",
+  position: "top-end",
   showConfirmButton: false,
   showCloseButton: true,
   timer: 3500,
@@ -47,12 +47,37 @@ export const toastSuccess = (title, text) =>
 export const toastError = (title, text) =>
   Toast.fire({ icon: "error", title, text, timer: 7000 });
 
-export const confirmDelete = async (title, text) => {
+// For a refused request: the login ended, or the role does not allow it
+export const alertNotAllowed = () =>
+  SweetAlert.fire({
+    title: "Please log in again",
+    text: "Your session has ended, or you don't have permission to do this.",
+    icon: "error",
+  });
+
+// Built as elements, so a name typed by a user is never read as HTML
+const withRecord = (record, text) => {
+  const content = document.createElement("div");
+  const name = document.createElement("div");
+  name.className = "dialog-record";
+  name.textContent = record;
+  const message = document.createElement("p");
+  message.textContent = text;
+  content.append(name, message);
+  return content;
+};
+
+// record: what will be deleted, shown on its own line
+export const confirmDelete = async (
+  title,
+  text,
+  { record, confirmText = "Delete" } = {},
+) => {
   const result = await SweetAlert.fire({
     title,
-    text,
+    ...(record ? { html: withRecord(record, text) } : { text }),
     showCancelButton: true,
-    confirmButtonText: "Delete",
+    confirmButtonText: confirmText,
     reverseButtons: true,
     focusCancel: true,
     customClass: { confirmButton: "swal-danger" },
@@ -60,12 +85,25 @@ export const confirmDelete = async (title, text) => {
   return result.isConfirmed;
 };
 
+export const confirmDiscard = async () => {
+  const result = await SweetAlert.fire({
+    title: "Discard your changes?",
+    text: "What you typed has not been saved.",
+    showCancelButton: true,
+    confirmButtonText: "Discard",
+    cancelButtonText: "Keep editing",
+    reverseButtons: true,
+    focusCancel: true,
+  });
+  return result.isConfirmed;
+};
+
 // Returns the trimmed name, or null when cancelled
-export const promptName = async ({ title, value = "", confirmText, onSubmit }) => {
+export const promptName = async ({ title, label = "Folder name", value = "", confirmText, onSubmit }) => {
   const result = await SweetAlert.fire({
     title,
     input: "text",
-    inputLabel: "Folder name",
+    inputLabel: label,
     inputValue: value,
     inputPlaceholder: "For example, Collar attachments",
     inputAttributes: { maxlength: 50 },

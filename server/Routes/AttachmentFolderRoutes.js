@@ -16,9 +16,9 @@ route.get("/get-folders/:keyword", controller.folderSearch);
 route.post("/create-att-folder", authUser, controller.createNewFolder);
 
 // TODO to delete existing folder
-route.delete("/delete-att-folder/:folderId", controller.deleteFolder);
+route.delete("/delete-att-folder/:folderId", authUser, controller.deleteFolder);
 
 // TODO to rename existing folder
-route.patch("/rename-att-folder/:folderId", controller.renameFolder);
+route.patch("/rename-att-folder/:folderId", authUser, controller.renameFolder);
 
 module.exports = route;

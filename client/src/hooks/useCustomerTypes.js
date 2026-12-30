@@ -1,34 +1,29 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
-// 🔧 Rename the function so React recognizes it as a custom hook
-function useCustomerTypes() {
-  const apiUrl = import.meta.env.VITE_API_URL;
-  const [customerTypes, setCustomerTypes] = useState(null);
 
-  const fetchCusTypes = async () => {
+const typesUrl = `${import.meta.env.VITE_API_URL}/api/customerTypes/getCustomerTypes`;
+
+// customerTypes is null until the list has loaded
+function useCustomerTypes() {
+  const [customerTypes, setCustomerTypes] = useState(null);
+  const [error, setError] = useState(null);
+
+  const refresh = useCallback(async () => {
+    setError(null);
     try {
-      const response = await axios.get(
-        `${apiUrl}/api/customerTypes/getCustomerTypes`,
-        {
-          withCredentials: true,
-        }
-      );
-      if (response.status === 200) {
-        setCustomerTypes(response.data.data);
-      }
-    } catch (error) {
-      console.error(error);
+      const response = await axios.get(typesUrl, { withCredentials: true });
+      setCustomerTypes(response.data.data);
+    } catch (err) {
+      console.error("Error fetching customer types:", err);
+      setError(err);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchCusTypes();
-  }, [apiUrl]);
+    refresh();
+  }, [refresh]);
 
-  return {
-    customerTypes,
-    refresh: fetchCusTypes,
-  };
+  return { customerTypes, error, refresh };
 }
 
 export default useCustomerTypes;

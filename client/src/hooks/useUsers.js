@@ -4,12 +4,13 @@ import React, { useState, useEffect } from "react";
 function useUsers() {
   const apiUrl = import.meta.env.VITE_API_URL;
   const [users, setUsers] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [errors, setErrors] = useState(null);
 
   const fetchUsers = async () => {
     try {
       setIsLoading(true);
+      setErrors(null);
       const response = await axios.get(`${apiUrl}/api/user/getAllUsers`, {
         withCredentials: true,
       });

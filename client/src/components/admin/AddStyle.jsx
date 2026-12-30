@@ -1,1160 +1,428 @@
-import React, { useEffect, useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { IoSearchSharp, IoCloudUploadOutline, IoClose } from "react-icons/io5";
-import { MdModeEditOutline, MdDeleteForever } from "react-icons/md";
-import useFactories from "../../hooks/useFactories";
-import useCustomer from "../../hooks/useCustomer";
-import useSeasons from "../../hooks/useSeasons";
-import { useFormik } from "formik";
-import * as yup from "yup";
-import axios from "axios";
-import { useUser } from "../../contexts/userContext.jsx";
-import useStyles from "../../hooks/useStyles.js";
-import swal from "../../utils/dialogs";
-import Swal from "../../utils/dialogs";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import {
+  LuDownload,
+  LuPlus,
+  LuSearch,
+  LuShirt,
+  LuX,
+} from "react-icons/lu";
+import useCustomer from "../../hooks/useCustomer";
+import useFactories from "../../hooks/useFactories";
+import useSeasons from "../../hooks/useSeasons";
+import { useStyleFilters } from "../../hooks/useStyleFilters";
+import useStyles from "../../hooks/useStyles";
+import { useScrollReturn } from "../../hooks/useScrollReturn";
+import { useStoredView } from "../../hooks/useStoredView";
+import {
+  alertNotAllowed,
+  confirmDelete,
+  toastError,
+  toastSuccess,
+} from "../../utils/dialogs";
+import { downloadExcel } from "../../utils/downloadExcel";
+import {
+  downloadFile,
+  filterStyles,
+  getOptions,
+  getSeasonKey,
+  getStyleImages,
+  PAGE_SIZE,
+  SORTS,
+} from "../../utils/styles";
+import PageHeader from "../PageHeader";
+import FilePreview from "../ui/FilePreview";
+import Pagination from "../ui/Pagination";
+import { EmptyState, ErrorState, SkeletonRows } from "../ui/States";
+import ViewSwitch from "../ui/ViewSwitch";
+import StyleCard from "./StyleCard";
+import StyleDrawer from "./StyleDrawer";
+import StyleFilters from "./StyleFilters";
+import StylePreview from "./StylePreview";
+import StyleTable from "./StyleTable";
+
+const apiUrl = import.meta.env.VITE_API_URL;
+const VIEW_KEY = "styleView";
+
+const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+
+const SkeletonCards = () => (
+  <div role="status" aria-label="Loading styles" className="style-grid">
+    {Array.from({ length: 8 }, (_, index) => (
+      <div key={index} className="card overflow-hidden">
+        <div className="skeleton aspect-[4/3] rounded-none" />
+        <div className="space-y-2.5 p-4">
+          <div className="skeleton h-5 w-20" />
+          <div className="skeleton h-3 w-28" />
+          <div className="skeleton h-3 w-24" />
+        </div>
+      </div>
+    ))}
+  </div>
+);
 
 const AddStyle = ({ userRole }) => {
-  const { user } = useUser();
+  const canManage = userRole === "Admin" || userRole === "SuperAdmin";
   const navigate = useNavigate();
-  // State management
-  const { factories } = useFactories();
+  const { stylesList, isLoading, error, refresh } = useStyles();
+  const { factories, loading: factoriesLoading } = useFactories();
   const { customerList } = useCustomer();
   const { seasonsList } = useSeasons();
-  const [isAddStyle, setIsAddStyle] = useState(false);
-  const [currentCustomer, setCurrentCustomer] = useState(null);
-  const [filteredSeasons, setFilteredSeasons] = useState([]);
-  const [frontImage, setFrontImage] = useState(null);
-  const [backImage, setBackImage] = useState(null);
-  const [frontPreview, setFrontPreview] = useState(null);
-  const [backPreview, setBackPreview] = useState(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [loadingStyles, setLoadingStyles] = useState(false);
-  const [errorStyles, setErrorStyles] = useState(null);
-  const [editingStyle, setEditingStyle] = useState(null);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [searchTimeout, setSearchTimeout] = useState(null);
-  const { stylesList, isLoading: styleLoading, refresh } = useStyles();
-  const apiUrl = import.meta.env.VITE_API_URL;
+  const {
+    state: filters,
+    hasFilters,
+    setFilters,
+    clearFilters,
+    setPage,
+    openStyle,
+    closeStyle,
+  } = useStyleFilters();
 
-  // Track which existing images have been removed
-  const [removedExistingImages, setRemovedExistingImages] = useState({
-    front: false,
-    back: false,
-  });
+  const [view, setView] = useStoredView(VIEW_KEY);
+  // { style } while the form is open. No style means a new one
+  const [form, setForm] = useState(null);
+  // { style, index } of the drawing that is enlarged
+  const [viewer, setViewer] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [isDownloading, setIsDownloading] = useState(false);
+  // Operations per style. Null until loaded, empty if that failed
+  const [counts, setCounts] = useState(null);
+  const top = useRef(null);
 
-  // Track original existing images for comparison
-  const [originalExistingImages, setOriginalExistingImages] = useState({
-    front: null,
-    back: null,
-  });
+  const styles = useMemo(() => stylesList ?? [], [stylesList]);
+  const matches = useMemo(() => filterStyles(styles, filters), [styles, filters]);
 
-  // Memoized filtered styles based on search term
-  const filteredStyles = useMemo(() => {
-    if (!searchTerm) return stylesList;
+  const factoryOptions = useMemo(
+    () =>
+      getOptions(styles, ({ factory_id, factory }) => ({
+        id: factory_id.toString(),
+        name: factory?.factory_name,
+      })),
+    [styles],
+  );
+  const customerOptions = useMemo(
+    () =>
+      getOptions(styles, ({ customer_id, customer }) => ({
+        id: customer_id.toString(),
+        name: customer?.customer_name,
+      })),
+    [styles],
+  );
+  const seasonOptions = useMemo(
+    () =>
+      getOptions(styles, (style) => ({
+        id: getSeasonKey(style),
+        name: style.season?.season.trim(),
+      })).map((option) => ({
+        ...option,
+        count: matches.filter((style) => getSeasonKey(style) === option.id)
+          .length,
+      })),
+    [styles, matches],
+  );
 
-    return stylesList.filter(
-      (style) =>
-        style.style_no?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        style.style_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        style.factory?.factory_name
-          ?.toLowerCase()
-          .includes(searchTerm.toLowerCase()) ||
-        style.customer?.customer_name
-          ?.toLowerCase()
-          .includes(searchTerm.toLowerCase()) ||
-        style.season?.season
-          ?.toLowerCase()
-          .includes(searchTerm.toLowerCase()) ||
-        style.style_description
-          ?.toLowerCase()
-          .includes(searchTerm.toLowerCase()),
-    );
-  }, [stylesList, searchTerm]);
+  const visible = useMemo(() => {
+    const inSeason = filters.season
+      ? matches.filter((style) => getSeasonKey(style) === filters.season)
+      : matches;
+    const { compare } = SORTS[filters.sort];
+    return compare ? [...inSeason].sort(compare) : inSeason;
+  }, [matches, filters.season, filters.sort]);
 
-  const excelDownload = async () => {
+  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const page = Math.min(pageCount, Math.max(1, parseInt(filters.page) || 1));
+  const firstIndex = (page - 1) * PAGE_SIZE;
+  const pageStyles = visible.slice(firstIndex, firstIndex + PAGE_SIZE);
+
+  // Keep the styles on screen while the list is refreshed after a change
+  const isFirstLoad = !stylesList && !(error && !isLoading);
+  const isReady = Boolean(stylesList) && !error;
+  useScrollReturn(isReady);
+  const opened = styles.find(
+    ({ style_id }) => style_id.toString() === filters.style,
+  );
+  const isPreviewOpen = isReady && Boolean(opened) && !form;
+
+  const loadCounts = useCallback(async () => {
     try {
-      const response = await axios.get(`${apiUrl}/api/styles/getExcel`, {
+      const response = await axios.get(`${apiUrl}/api/layout/getLayouts`, {
         withCredentials: true,
-        responseType: "blob",
       });
-
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement("a");
-      link.href = url;
-      link.setAttribute("download", "styles.xlsx");
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-    } catch (error) {
-      console.error("Excel download failed:", error);
-    }
-  };
-
-  // Improved search function with debounce
-  const handleSearch = (e) => {
-    const value = e.target.value;
-
-    if (searchTimeout) {
-      clearTimeout(searchTimeout);
-    }
-
-    setSearchTimeout(
-      setTimeout(() => {
-        setSearchTerm(value);
-      }, 300),
-    );
-  };
-
-  // Clean up timeout on component unmount
-  useEffect(() => {
-    return () => {
-      if (searchTimeout) {
-        clearTimeout(searchTimeout);
-      }
-    };
-  }, [searchTimeout]);
-
-  // Toggle add/edit form
-  const handleIsAddingStyle = () => {
-    setIsAddStyle(!isAddStyle);
-    setEditingStyle(null);
-    setIsSubmitting(false);
-    setRemovedExistingImages({ front: false, back: false });
-    setOriginalExistingImages({ front: null, back: null });
-    if (!isAddStyle) {
-      formik.resetForm();
-      setFrontImage(null);
-      setBackImage(null);
-      setFrontPreview(null);
-      setBackPreview(null);
-    }
-  };
-
-  // Handle style edit
-  const handleEditStyle = (style) => {
-    setEditingStyle(style);
-    setIsAddStyle(true);
-    setIsSubmitting(false);
-    setRemovedExistingImages({ front: false, back: false });
-
-    formik.setValues({
-      styleFactory: style.factory_id,
-      styleCustomer: style.customer_id,
-      styleSeason: style.season_id,
-      styleNo: style.style_no,
-      styleName: style.style_name,
-      styleDescription: style.style_description || "",
-      poNumber: style.po_number || "",
-      userId: localStorage.getItem("userId"),
-    });
-    setCurrentCustomer(style.customer_id);
-
-    const mediaArray = style.style_medias || style.StyleMedia || [];
-    const frontMedia = mediaArray.find((media) => media.media_type === "front");
-    const backMedia = mediaArray.find((media) => media.media_type === "back");
-
-    // Store original image URLs for comparison
-    setOriginalExistingImages({
-      front: frontMedia ? getImageUrl(frontMedia.media_url) : null,
-      back: backMedia ? getImageUrl(backMedia.media_url) : null,
-    });
-
-    // Set previews
-    if (frontMedia) {
-      setFrontPreview(getImageUrl(frontMedia.media_url));
-    } else {
-      setFrontPreview(null);
-    }
-
-    if (backMedia) {
-      setBackPreview(getImageUrl(backMedia.media_url));
-    } else {
-      setBackPreview(null);
-    }
-  };
-
-  // Handle style deletion
-  const handleDeleteStyle = async (styleId) => {
-    const result = await swal.fire({
-      icon: "warning",
-      title: "Are you sure?",
-      text: "After deleting style you can't recorver it again.",
-      confirmButtonText: "Delete",
-      showCancelButton: true,
-      cancelButtonText: "Cancel",
-    });
-
-    if (!result.isConfirmed) {
-      return;
-    }
-
-    try {
-      const respons = await axios.delete(
-        `${apiUrl}/api/styles/deleteStyle/${styleId}`,
-        { withCredentials: true },
+      setCounts(
+        Object.fromEntries(
+          response.data.data.map((style) => [style.style_id, style]),
+        ),
       );
-      refresh();
-      swal.fire({
-        icon: "success",
-        title: "Success",
-        text: "Style delete success",
-        confirmButtonText: "Ok",
-      });
     } catch (err) {
-      console.error("Error deleting style:", err);
-      if (err.response?.status === 401) {
-        Swal.fire({
-          title: "Unauthorized",
-          text: "You don't have permission to perform this action please login again",
-          icon: "error",
-        }).then(() => navigate("./"));
-      }
-      alert("Failed to delete style");
+      console.error("Error fetching operation counts:", err);
+      setCounts({});
     }
-  };
+  }, []);
 
-  // Handle removing an image - FIXED VERSION
-  const handleRemoveImage = (type) => {
-    if (type === "front") {
-      // Clean up blob URL if it exists
-      if (frontPreview && frontPreview.startsWith("blob:")) {
-        URL.revokeObjectURL(frontPreview);
-      }
-
-      // Clear the new image if any
-      setFrontImage(null);
-      setFrontPreview(null);
-
-      // If we're editing and this was an existing image, mark it as removed
-      if (editingStyle && originalExistingImages.front) {
-        setRemovedExistingImages((prev) => ({ ...prev, front: true }));
-      }
-    } else if (type === "back") {
-      // Clean up blob URL if it exists
-      if (backPreview && backPreview.startsWith("blob:")) {
-        URL.revokeObjectURL(backPreview);
-      }
-
-      // Clear the new image if any
-      setBackImage(null);
-      setBackPreview(null);
-
-      // If we're editing and this was an existing image, mark it as removed
-      if (editingStyle && originalExistingImages.back) {
-        setRemovedExistingImages((prev) => ({ ...prev, back: true }));
-      }
-    }
-  };
-
-  // Animation variants
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.02,
-        when: "beforeChildren",
-      },
-    },
-    exit: {
-      opacity: 0,
-      transition: {
-        when: "afterChildren",
-        staggerChildren: 0.02,
-        staggerDirection: -1,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: {
-      y: 0,
-      opacity: 1,
-      transition: {
-        type: "spring",
-        stiffness: 100,
-        damping: 10,
-      },
-    },
-    exit: {
-      y: -20,
-      opacity: 0,
-      transition: {
-        duration: 0.1,
-      },
-    },
-  };
-
-  const formVariants = {
-    hidden: {
-      opacity: 0,
-      y: 50,
-      scale: 0.95,
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      transition: {
-        type: "spring",
-        stiffness: 120,
-        damping: 15,
-        when: "beforeChildren",
-        staggerChildren: 0.02,
-      },
-    },
-    exit: {
-      opacity: 0,
-      y: -50,
-      scale: 0.95,
-      transition: {
-        duration: 0.1,
-        ease: "easeInOut",
-      },
-    },
-  };
-
-  const buttonVariants = {
-    hover: { scale: 1.03, boxShadow: "0px 5px 15px rgba(0,0,0,0.1)" },
-    tap: { scale: 0.98 },
-    hidden: { opacity: 0, y: 10 },
-    visible: { opacity: 1, y: 0 },
-  };
-
-  // Form validation schema
-  const validationSchema = yup.object({
-    styleFactory: yup.string().required("Factory is required"),
-    styleCustomer: yup.string().required("Customer is required"),
-    styleSeason: yup.string().required("Season is required"),
-    styleNo: yup
-      .string()
-      .required("Style no is required")
-      .matches(
-        /^[A-Za-z0-9- /]+$/,
-        "Style number can only contain letters and numbers",
-      ),
-    styleName: yup
-      .string()
-      .required("Style name is required")
-      .matches(
-        /^[A-Za-z0-9- /]+$/,
-        "Style number can only contain letters and numbers",
-      ),
-  });
-
-  // Formik form handling - FIXED SUBMISSION LOGIC
-  const formik = useFormik({
-    initialValues: {
-      styleFactory: "",
-      styleCustomer: "",
-      styleSeason: "",
-      styleNo: "",
-      poNumber: "",
-      styleName: "",
-      styleDescription: "",
-      userId: localStorage.getItem("userId"),
-    },
-    validationSchema: validationSchema,
-    onSubmit: async (values) => {
-      setIsSubmitting(true);
-      try {
-        const formData = new FormData();
-
-        // Append all form values with correct field names
-        Object.entries(values).forEach(([key, value]) => {
-          formData.append(key, value);
-        });
-
-        // Append front image if exists (new upload)
-        if (frontImage) {
-          formData.append("frontImage", frontImage);
-        }
-
-        // Append back image if exists (new upload)
-        if (backImage) {
-          formData.append("backImage", backImage);
-        }
-
-        // For editing, handle existing images properly
-        if (editingStyle) {
-          const existingImages = [];
-
-          // Check front image - only include if NOT removed and NO new image uploaded
-          if (
-            originalExistingImages.front &&
-            !removedExistingImages.front &&
-            !frontImage
-          ) {
-            existingImages.push({
-              path: originalExistingImages.front,
-              type: "front",
-            });
-          }
-
-          // Check back image - only include if NOT removed and NO new image uploaded
-          if (
-            originalExistingImages.back &&
-            !removedExistingImages.back &&
-            !backImage
-          ) {
-            existingImages.push({
-              path: originalExistingImages.back,
-              type: "back",
-            });
-          }
-
-          // Add flags for removed images to let backend know they should be deleted
-          if (removedExistingImages.front && originalExistingImages.front) {
-            formData.append("removeFrontImage", "true");
-          }
-
-          if (removedExistingImages.back && originalExistingImages.back) {
-            formData.append("removeBackImage", "true");
-          }
-
-          formData.append("existingImages", JSON.stringify(existingImages));
-        }
-
-        // Create config with timeout to prevent premature termination
-        const config = {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-          withCredentials: true,
-          timeout: 30000, // 30 second timeout
-        };
-
-        let response;
-        if (editingStyle) {
-          response = await axios.put(
-            `${apiUrl}/api/styles/editStyle/${editingStyle.style_id}`,
-            formData,
-            config,
-          );
-        } else {
-          response = await axios.post(
-            `${apiUrl}/api/styles/addStyle`,
-            formData,
-            config,
-          );
-        }
-
-        // Reset form and show success message
-        formik.resetForm();
-        setFrontImage(null);
-        setBackImage(null);
-        setFrontPreview(null);
-        setBackPreview(null);
-        setCurrentCustomer(null);
-        setRemovedExistingImages({ front: false, back: false });
-        setOriginalExistingImages({ front: null, back: null });
-
-        swal.fire({
-          icon: "success",
-          title: "Success",
-          text: `Style ${editingStyle ? "updated" : "created"} successfully!`,
-          confirmButtonText: "Ok",
-        });
-
-        setIsAddStyle(false);
-        setEditingStyle(null);
-        refresh();
-      } catch (err) {
-        console.error("Error:", err);
-        if (err.response?.status === 401) {
-          Swal.fire({
-            title: "Unauthorized",
-            text: "You don't have permission to perform this action please login again",
-            icon: "error",
-          }).then(() => navigate("/"));
-        } else if (err.code === "ECONNABORTED") {
-          swal.fire({
-            icon: "error",
-            title: "Timeout",
-            text: "The request took too long. Please try again.",
-            confirmButtonText: "Ok",
-          });
-        } else {
-          swal.fire({
-            icon: "error",
-            title: "Error",
-            text: `Failed to ${editingStyle ? "update" : "create"} style! ${
-              err.response?.data?.message || err.message
-            }`,
-            confirmButtonText: "Ok",
-          });
-        }
-      } finally {
-        setIsSubmitting(false);
-      }
-    },
-    validateOnBlur: true,
-    validateOnChange: true,
-  });
-
-  // Filter seasons based on selected customer
   useEffect(() => {
-    if (currentCustomer && seasonsList) {
-      const seasons = seasonsList.filter(
-        (season) => season.customer_id == currentCustomer,
+    if (isPreviewOpen && !counts) loadCounts();
+  }, [isPreviewOpen, counts, loadCounts]);
+
+  const handlePage = (next) => {
+    setPage(next);
+    top.current?.scrollIntoView({ block: "start" });
+  };
+
+  const handleExcel = async () => {
+    setIsDownloading(true);
+    try {
+      await downloadExcel("/api/styles/getExcel", "styles.xlsx");
+    } catch (err) {
+      console.error("Excel download failed:", err);
+      toastError(
+        "Excel file not downloaded",
+        "Check your connection and try again.",
       );
-      setFilteredSeasons(seasons);
-    } else {
-      setFilteredSeasons([]);
-    }
-  }, [currentCustomer, seasonsList]);
-
-  // Handle file upload for specific image type - FIXED to clear removed flag when uploading new image
-  const handleFileChange = (e, type) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    if (type === "front") {
-      // Clean up old blob URL if exists
-      if (frontPreview && frontPreview.startsWith("blob:")) {
-        URL.revokeObjectURL(frontPreview);
-      }
-
-      setFrontImage(file);
-      setFrontPreview(URL.createObjectURL(file));
-
-      // If we're editing and this replaces an existing image, clear the removed flag
-      if (editingStyle) {
-        setRemovedExistingImages((prev) => ({ ...prev, front: false }));
-      }
-    } else if (type === "back") {
-      // Clean up old blob URL if exists
-      if (backPreview && backPreview.startsWith("blob:")) {
-        URL.revokeObjectURL(backPreview);
-      }
-
-      setBackImage(file);
-      setBackPreview(URL.createObjectURL(file));
-
-      // If we're editing and this replaces an existing image, clear the removed flag
-      if (editingStyle) {
-        setRemovedExistingImages((prev) => ({ ...prev, back: false }));
-      }
+    } finally {
+      setIsDownloading(false);
     }
   };
 
-  // Clean up object URLs
-  useEffect(() => {
-    return () => {
-      if (frontPreview && frontPreview.startsWith("blob:")) {
-        URL.revokeObjectURL(frontPreview);
-      }
-      if (backPreview && backPreview.startsWith("blob:")) {
-        URL.revokeObjectURL(backPreview);
-      }
-    };
-  }, [frontPreview, backPreview]);
+  const handleDelete = async (style) => {
+    const { style_id, style_no, style_name } = style;
+    const isConfirmed = await confirmDelete(
+      "Delete this style?",
+      "A style that has operations, layouts, helpers or files can't be deleted. Its own images are deleted with it. This can't be undone.",
+      { record: `${style_no} · ${style_name}`, confirmText: "Delete Style" },
+    );
+    if (!isConfirmed) return;
 
-  const getImageUrl = (mediaUrl) => {
-    if (!mediaUrl) return null;
-    if (mediaUrl.startsWith("http")) return mediaUrl;
-    console.log("requesting image: ", "apiUrl/b2-files/", mediaUrl);
-    return `${apiUrl}/api/b2-files/${mediaUrl}`;
+    setDeletingId(style_id);
+    try {
+      await axios.delete(`${apiUrl}/api/styles/deleteStyle/${style_id}`, {
+        withCredentials: true,
+      });
+      toastSuccess("Style deleted", `${style_no} · ${style_name}`);
+      closeStyle();
+      await refresh();
+    } catch (err) {
+      const res = err.response;
+      console.error("Error deleting style:", err);
+      if (res?.status === 401) {
+        await alertNotAllowed();
+        navigate("/");
+        return;
+      }
+      toastError(
+        "Style not deleted",
+        (res?.status < 500 && res.data?.message) ||
+          (res
+            ? "The server refused to delete it. Other records may still depend on it."
+            : "The server could not be reached. Check your connection."),
+      );
+    } finally {
+      setDeletingId(null);
+    }
   };
+
+  const enlarge = (style, index = 0) => setViewer({ style, index });
+  const viewerImages = viewer ? getStyleImages(viewer.style) : [];
+
+  const addButton = canManage && (
+    <button
+      type="button"
+      className="btn btn-primary"
+      onClick={() => setForm({})}
+    >
+      <LuPlus size={18} />
+      Add Style
+    </button>
+  );
 
   return (
-    <motion.div
-      initial="hidden"
-      animate="visible"
-      variants={containerVariants}
-      className="mx-auto px-4 py-6 md:px-8"
-    >
-      {/* Header Section */}
-      <motion.div
-        className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between mb-6"
-        variants={itemVariants}
+    <div className="px-4 py-6 md:px-8">
+      <PageHeader
+        title="Styles"
+        intro={
+          canManage
+            ? "Manage garment styles, drawings and files"
+            : "Garment styles, drawings and files"
+        }
       >
-        {/* Search Input - Full width on mobile, auto on desktop */}
-        <motion.div
-          className="relative w-full lg:w-auto lg:flex-1 max-w-2xl"
-          whileHover={{ scale: 1.01 }}
-          whileFocus={{ scale: 1.01 }}
+        <button
+          type="button"
+          className="btn btn-success"
+          disabled={isDownloading}
+          onClick={handleExcel}
         >
-          <input
-            type="text"
-            placeholder="Search styles..."
-            className="form-input pl-10 pr-4"
-            onChange={handleSearch}
-          />
-          <IoSearchSharp className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-xl" />
-        </motion.div>
+          <LuDownload size={16} />
+          {isDownloading ? "Preparing..." : "Download Excel"}
+        </button>
+        {addButton}
+      </PageHeader>
 
-        {/* Buttons Container - Stack on mobile, row on desktop */}
-        <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
-          <motion.button
-            type="button"
-            className="btn btn-success min-w-[120px]"
-            variants={buttonVariants}
-            whileHover="hover"
-            whileTap="tap"
-            onClick={() => excelDownload()}
-          >
-            Download
-          </motion.button>
+      <StyleFilters
+        filters={filters}
+        factories={factoryOptions}
+        customers={customerOptions}
+        seasons={seasonOptions}
+        onChange={setFilters}
+      />
 
-          {(userRole === "Admin" || userRole === "SuperAdmin") && (
-            <motion.button
+      <div
+        ref={top}
+        className="mt-5 flex scroll-mt-24 flex-wrap items-center justify-between gap-3"
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <p aria-live="polite" className="text-sm text-gray-600">
+            {isReady && (
+              <>
+                <span className="font-semibold text-gray-900">
+                  {hasFilters
+                    ? `${visible.length} of ${plural(styles.length, "style")}`
+                    : plural(styles.length, "style")}
+                </span>
+                {pageCount > 1 &&
+                  `, showing ${firstIndex + 1} to ${firstIndex + pageStyles.length}`}
+              </>
+            )}
+          </p>
+          {hasFilters && (
+            <button
               type="button"
-              className="btn btn-primary min-w-[120px]"
-              variants={buttonVariants}
-              whileHover="hover"
-              whileTap="tap"
-              onClick={handleIsAddingStyle}
+              className="btn btn-secondary btn-sm"
+              onClick={clearFilters}
             >
-              {isAddStyle ? "Close" : "Add Style"}
-            </motion.button>
+              <LuX size={14} />
+              Clear all filters
+            </button>
           )}
         </div>
-      </motion.div>
-
-      {/* Form Section */}
-      <AnimatePresence>
-        {isAddStyle && (
-          <motion.form
-            onSubmit={formik.handleSubmit}
-            className="card p-4 md:p-16 mb-6"
-            variants={formVariants}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            key="add-style-form"
+        <div className="flex items-center gap-3">
+          <select
+            aria-label="Sort styles"
+            value={filters.sort}
+            onChange={(event) => setFilters({ sort: event.target.value })}
+            className="form-input w-40"
           >
-            <div className="">
-              <motion.h1
-                className="section-title text-center md:text-center mb-4 md:mb-10 mt-2 md:-mt-9"
-                variants={itemVariants}
-              >
-                {editingStyle ? "Edit Style" : "Add New Style"}
-              </motion.h1>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 mb-4">
-              {/* Factory */}
-              <motion.div variants={itemVariants}>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Factory
-                </label>
-                <select
-                  name="styleFactory"
-                  onChange={formik.handleChange}
-                  value={formik.values.styleFactory}
-                  onBlur={formik.handleBlur}
-                  className="form-input"
-                >
-                  <option value="">Select factory</option>
-                  {factories?.map((f) => (
-                    <option key={f.factory_id} value={f.factory_id}>
-                      {f.factory_name}
-                    </option>
-                  ))}
-                </select>
-                {formik.touched.styleFactory && formik.errors.styleFactory && (
-                  <motion.div
-                    className="text-red-500 text-xs mt-1"
-                    initial={{ opacity: 0, y: -5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                  >
-                    {formik.errors.styleFactory}
-                  </motion.div>
-                )}
-              </motion.div>
+            {Object.entries(SORTS).map(([id, { label }]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <ViewSwitch view={view} onChange={setView} />
+        </div>
+      </div>
 
-              {/* Customer */}
-              <motion.div variants={itemVariants}>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Customer
-                </label>
-                <select
-                  name="styleCustomer"
-                  onChange={(e) => {
-                    formik.handleChange(e);
-                    setCurrentCustomer(e.target.value);
-                  }}
-                  value={formik.values.styleCustomer}
-                  onBlur={formik.handleBlur}
-                  className="form-input"
-                >
-                  <option value="">Select customer</option>
-                  {customerList?.map((c) => (
-                    <option key={c.customer_id} value={c.customer_id}>
-                      {c.customer_name}
-                    </option>
-                  ))}
-                </select>
-                {formik.touched.styleCustomer &&
-                  formik.errors.styleCustomer && (
-                    <motion.div
-                      className="text-red-500 text-xs mt-1"
-                      initial={{ opacity: 0, y: -5 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0 }}
-                    >
-                      {formik.errors.styleCustomer}
-                    </motion.div>
-                  )}
-              </motion.div>
-
-              {/* Season */}
-              <motion.div variants={itemVariants}>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Season
-                </label>
-                <select
-                  name="styleSeason"
-                  onChange={formik.handleChange}
-                  value={formik.values.styleSeason}
-                  onBlur={formik.handleBlur}
-                  disabled={!currentCustomer}
-                  className="form-input"
-                >
-                  <option value="">Select season</option>
-                  {filteredSeasons.map((s) => (
-                    <option key={s.season_id} value={s.season_id}>
-                      {s.season}
-                    </option>
-                  ))}
-                </select>
-                {formik.touched.styleSeason && formik.errors.styleSeason && (
-                  <motion.div
-                    className="text-red-500 text-xs mt-1"
-                    initial={{ opacity: 0, y: -5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                  >
-                    {formik.errors.styleSeason}
-                  </motion.div>
-                )}
-              </motion.div>
-
-              {/* Style No */}
-              <motion.div variants={itemVariants}>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Style Number
-                </label>
-                <input
-                  type="text"
-                  name="styleNo"
-                  value={formik.values.styleNo}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  className="form-input"
-                  placeholder="ST-2023-001"
-                />
-                {formik.touched.styleNo && formik.errors.styleNo && (
-                  <motion.div
-                    className="text-red-500 text-xs mt-1"
-                    initial={{ opacity: 0, y: -5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                  >
-                    {formik.errors.styleNo}
-                  </motion.div>
-                )}
-              </motion.div>
-            </div>
-
-            {/* Style Name */}
-            <motion.div variants={itemVariants} className="mb-6">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Style Name
-              </label>
-              <input
-                type="text"
-                name="styleName"
-                value={formik.values.styleName}
-                onChange={formik.handleChange}
-                onBlur={formik.handleBlur}
-                className="form-input"
-                placeholder="T-Shirt"
-              />
-              {formik.touched.styleName && formik.errors.styleName && (
-                <motion.div
-                  className="text-red-500 text-xs mt-1"
-                  initial={{ opacity: 0, y: -5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                >
-                  {formik.errors.styleName}
-                </motion.div>
-              )}
-            </motion.div>
-
-            {/* Description */}
-            <motion.div variants={itemVariants} className="mb-6">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Description
-              </label>
-              <textarea
-                name="styleDescription"
-                rows={3}
-                placeholder="Enter style description..."
-                className="form-input"
-                onChange={formik.handleChange}
-                onBlur={formik.handleBlur}
-                value={formik.values.styleDescription}
-              />
-            </motion.div>
-
-            {/* File Upload Section */}
-            <motion.div variants={itemVariants} className="mb-8">
-              <label className="block text-sm font-medium text-gray-700 mb-4">
-                Style Images (Optional)
-              </label>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Front Image Upload */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Front Image
-                  </label>
-                  <motion.label
-                    whileHover={{ scale: 1.01 }}
-                    whileTap={{ scale: 0.99 }}
-                    className="flex flex-col items-center justify-center w-full p-4 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-500 transition-colors"
-                  >
-                    <IoCloudUploadOutline className="w-8 h-8 text-gray-400 mb-2" />
-                    <p className="text-sm text-gray-500 mb-1">
-                      <span className="font-semibold text-blue-600">
-                        Click to upload
-                      </span>{" "}
-                      or drag and drop
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      PNG, JPG, GIF up to 5MB
-                    </p>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => handleFileChange(e, "front")}
-                      className="hidden"
-                    />
-                  </motion.label>
-
-                  {/* Front Image Preview */}
-                  <AnimatePresence>
-                    {frontPreview && (
-                      <motion.div
-                        className="relative mt-4"
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.1 }}
-                      >
-                        <div className="relative group">
-                          <img
-                            src={frontPreview}
-                            alt="Front preview"
-                            className="w-full h-40 object-contain rounded-md shadow"
-                            onError={(e) => {
-                              e.target.style.display = "none";
-                            }}
-                          />
-                          <motion.button
-                            type="button"
-                            className="absolute top-1 right-1 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={() => handleRemoveImage("front")}
-                            whileHover={{ scale: 1.1 }}
-                            whileTap={{ scale: 0.9 }}
-                          >
-                            <IoClose className="w-4 h-4" />
-                          </motion.button>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                {/* Back Image Upload */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Back Image
-                  </label>
-                  <motion.label
-                    whileHover={{ scale: 1.01 }}
-                    whileTap={{ scale: 0.99 }}
-                    className="flex flex-col items-center justify-center w-full p-4 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-500 transition-colors"
-                  >
-                    <IoCloudUploadOutline className="w-8 h-8 text-gray-400 mb-2" />
-                    <p className="text-sm text-gray-500 mb-1">
-                      <span className="font-semibold text-blue-600">
-                        Click to upload
-                      </span>{" "}
-                      or drag and drop
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      PNG, JPG, GIF up to 5MB
-                    </p>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => handleFileChange(e, "back")}
-                      className="hidden"
-                    />
-                  </motion.label>
-
-                  {/* Back Image Preview */}
-                  <AnimatePresence>
-                    {backPreview && (
-                      <motion.div
-                        className="relative mt-4"
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.1 }}
-                      >
-                        <div className="relative group">
-                          <img
-                            src={backPreview}
-                            alt="Back preview"
-                            className="w-full h-40 object-contain rounded-md shadow"
-                          />
-                          <motion.button
-                            type="button"
-                            className="absolute top-1 right-1 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={() => handleRemoveImage("back")}
-                            whileHover={{ scale: 1.1 }}
-                            whileTap={{ scale: 0.9 }}
-                          >
-                            <IoClose className="w-4 h-4" />
-                          </motion.button>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Form Actions */}
-            <motion.div
-              className="flex flex-col sm:flex-row justify-end gap-4"
-              variants={itemVariants}
-            >
-              <motion.button
-                type="button"
-                className="btn btn-secondary"
-                variants={buttonVariants}
-                whileHover="hover"
-                whileTap="tap"
-                onClick={handleIsAddingStyle}
-              >
-                Cancel
-              </motion.button>
-              <motion.button
-                type="submit"
-                className="btn btn-primary"
-                variants={buttonVariants}
-                whileHover="hover"
-                whileTap="tap"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? (
-                  <span className="flex items-center justify-center">
-                    <svg
-                      className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      ></circle>
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      ></path>
-                    </svg>
-                    {editingStyle ? "Updating..." : "Creating..."}
-                  </span>
-                ) : editingStyle ? (
-                  "Update Style"
-                ) : (
-                  "Create Style"
-                )}
-              </motion.button>
-            </motion.div>
-          </motion.form>
-        )}
-      </AnimatePresence>
-
-      {/* Styles Table */}
-      <motion.div
-        className="card max-h-[30rem] overflow-x-auto overflow-y-auto w-full block"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, delay: 0.2 }}
-      >
-        <table className="min-w-max divide-y w-full divide-gray-200">
-          <thead className="table-head sticky top-0">
-            <tr>
-              <th className="px-4 py-3 text-left">
-                Factory
-              </th>
-              <th className="px-4 py-3 text-left">
-                Customer
-              </th>
-              <th className="px-4 py-3 text-left">
-                Season
-              </th>
-              <th className="px-4 py-3 text-left">
-                Style No
-              </th>
-              <th className="px-4 py-3 text-left">
-                Style Name
-              </th>
-              <th className="px-4 py-3 text-left">
-                Description
-              </th>
-              {userRole === "Admin" || userRole === "SuperAdmin" ? (
-                <th className="text-center px-4 py-3">
-                  Actions
-                </th>
-              ) : (
-                ""
-              )}
-            </tr>
-          </thead>
-          {styleLoading ? (
-            <tbody className="bg-white divide-y divide-gray-200 text-sm overflow-x-hidden">
-              <tr className="overflow-x-hidden">
-                <td colSpan={7} className="py-2">
-                  <div className="flex flex-col items-center">
-                    <div className="text-center border-2 border-blue-600 border-t-transparent border-b-transparent w-[50px] h-[50px] rounded-full animate-spin"></div>
-                    <p className="">Styles Loading</p>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
+      <div className="mt-4">
+        {isFirstLoad &&
+          (view === "grid" ? (
+            <SkeletonCards />
           ) : (
-            <tbody className="bg-white divide-y divide-gray-200 text-sm">
-              {Array.isArray(filteredStyles) && filteredStyles.length > 0 ? (
-                filteredStyles.map((style) => (
-                  <motion.tr
-                    key={style.style_id}
-                    className="hover:bg-gray-50 transition-colors duration-150"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <div className="font-medium text-gray-900 flex items-center gap-x-6">
-                        {style.style_medias?.[0]?.media_url && (
-                          <img
-                            src={`${apiUrl}/api/b2-files/${style.style_medias[0].media_url}`}
-                            alt="Style preview"
-                            width={60}
-                            height={60}
-                            loading="lazy"
-                            crossOrigin="anonymous"
-                            className="object-cover rounded"
-                            onError={(e) => {
-                              console.error(
-                                "Failed to load style image:",
-                                e.target.src,
-                              );
-                              e.target.style.display = "none";
-                              const fallback = document.createElement("div");
-                              fallback.className =
-                                "w-[60px] h-[60px] bg-gray-200 rounded flex items-center justify-center";
-                              fallback.innerHTML = `
-            <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"/>
-            </svg>
-          `;
-                              e.target.parentNode.insertBefore(
-                                fallback,
-                                e.target,
-                              );
-                            }}
-                            onLoad={(e) => {
-                              // console.log(
-                              //   "✅ Style image loaded:",
-                              //   e.target.src,
-                              // );
-                            }}
-                          />
-                        )}
-                        {style.factory?.factory_name || "N/A"}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <div className="text-sm text-gray-700">
-                        {style.customer?.customer_name || "N/A"}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <div className="text-sm text-gray-700">
-                        {style.season?.season || "N/A"}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <div className="text-sm font-semibold text-blue-600">
-                        {style.style_no || "N/A"}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <div className="text-sm text-gray-700">
-                        {style.style_name || "N/A"}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="text-sm text-gray-700 max-w-xs truncate">
-                        {style.style_description || "N/A"}
-                      </div>
-                    </td>
-                    {userRole === "Admin" || userRole === "SuperAdmin" ? (
-                      <td className="px-4 py-3 whitespace-nowrap text-center">
-                        <div className="flex justify-center space-x-4">
-                          <motion.button
-                            className="icon-btn"
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.9 }}
-                            onClick={() => handleEditStyle(style)}
-                          >
-                            <MdModeEditOutline className="text-lg" />
-                          </motion.button>
-                          <motion.button
-                            className="icon-btn icon-btn-danger"
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.9 }}
-                            onClick={() => handleDeleteStyle(style.style_id)}
-                          >
-                            <MdDeleteForever className="text-lg" />
-                          </motion.button>
-                        </div>
-                      </td>
-                    ) : (
-                      ""
-                    )}
-                  </motion.tr>
-                ))
-              ) : (
-                <motion.tr>
-                  <td colSpan={7} className="py-4 text-center text-gray-500">
-                    {searchTerm
-                      ? "No matching styles found"
-                      : "No styles available"}
-                  </td>
-                </motion.tr>
-              )}
-            </tbody>
-          )}
-        </table>
-      </motion.div>
-    </motion.div>
+            <div className="card">
+              <SkeletonRows label="Loading styles" />
+            </div>
+          ))}
+
+        {error && !isLoading && (
+          <ErrorState
+            title="Styles could not be loaded"
+            text="Check your connection and try again."
+            onRetry={refresh}
+          />
+        )}
+
+        {isReady &&
+          visible.length > 0 &&
+          (view === "grid" ? (
+            <ul className="style-grid">
+              {pageStyles.map((style) => (
+                <StyleCard
+                  key={style.style_id}
+                  style={style}
+                  canManage={canManage}
+                  isDeleting={deletingId === style.style_id}
+                  onOpen={() => openStyle(style.style_id)}
+                  onEnlarge={() => enlarge(style)}
+                  onEdit={() => setForm({ style })}
+                  onDelete={() => handleDelete(style)}
+                />
+              ))}
+            </ul>
+          ) : (
+            <StyleTable
+              styles={pageStyles}
+              canManage={canManage}
+              deletingId={deletingId}
+              onOpen={({ style_id }) => openStyle(style_id)}
+              onEnlarge={enlarge}
+              onEdit={(style) => setForm({ style })}
+              onDelete={handleDelete}
+            />
+          ))}
+
+        {isReady && (
+          <Pagination page={page} pageCount={pageCount} onChange={handlePage} />
+        )}
+
+        {isReady &&
+          visible.length === 0 &&
+          (hasFilters ? (
+            <EmptyState
+              icon={<LuSearch size={22} />}
+              title="No matching styles"
+              text="No style matches the search and filters. Clear a filter to see more."
+            />
+          ) : (
+            <EmptyState
+              icon={<LuShirt size={22} />}
+              title="No styles yet"
+              text={
+                canManage
+                  ? "Add the first style to get started."
+                  : "An administrator has not added any styles."
+              }
+            >
+              {addButton}
+            </EmptyState>
+          ))}
+      </div>
+
+      {isPreviewOpen && (
+        <StylePreview
+          key={opened.style_id}
+          style={opened}
+          counts={counts?.[opened.style_id]}
+          canManage={canManage}
+          onEnlarge={(index) => enlarge(opened, index)}
+          onEdit={() => setForm({ style: opened })}
+          onDelete={() => handleDelete(opened)}
+          onClose={closeStyle}
+        />
+      )}
+
+      {form && (
+        <StyleDrawer
+          style={form.style}
+          factories={factoriesLoading ? null : factories}
+          customers={customerList}
+          seasons={seasonsList}
+          onClose={() => setForm(null)}
+          onSaved={() => {
+            setForm(null);
+            refresh();
+          }}
+        />
+      )}
+
+      {viewer && (
+        <FilePreview
+          canZoom
+          items={viewerImages}
+          index={viewer.index}
+          onChange={(index) => setViewer({ ...viewer, index })}
+          onClose={() => setViewer(null)}
+          onDownload={downloadFile}
+        />
+      )}
+    </div>
   );
 };
 

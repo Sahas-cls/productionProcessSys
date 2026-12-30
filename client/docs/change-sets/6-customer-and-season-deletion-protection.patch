@@ -1,0 +1,164 @@
+diff --git a/server/controllers/CustomerController.js b/server/controllers/CustomerController.js
+index a9dadbe..b8dc93d 100644
+--- a/server/controllers/CustomerController.js
++++ b/server/controllers/CustomerController.js
+@@ -1,5 +1,6 @@
+ const { isColString } = require("sequelize/lib/utils");
+-const { Customer, CustomerType } = require("../models");
++const { Customer, CustomerType, Season, Style } = require("../models");
++const deleteIfUnused = require("../utils/deleteIfUnused");
+ 
+ // to get all customers
+ exports.getCustomers = async (req, res, next) => {
+@@ -92,31 +93,29 @@ exports.editCustomer = async (req, res, next) => {
+ 
+ // to delete existing customer
+ exports.deleteCustomer = async (req, res, next) => {
+-  // console.log(req.body);
+-  if (req?.user?.userRole !== "Admin" && req.user.userRole !== "SuperAdmin") {
+-    const error = new Error("You don't have permission to perform this action");
+-    error.status = 401;
+-    throw error;
+-  }
+-  const customer_id = req.params.id;
+-  console.log(customer_id);
+-
+   try {
+-    const customer = await Customer.findByPk(customer_id);
+-
+-    if (!customer) {
+-      const error = new Error("Customer cannot be found in database");
+-      error.status(404);
+-      return next(error);
++    if (req.user.userRole !== "Admin" && req.user.userRole !== "SuperAdmin") {
++      const error = new Error(
++        "You don't have permission to perform this action",
++      );
++      error.status = 401;
++      throw error;
+     }
+ 
+-    // delete the customer
+-    await customer.destroy();
++    await deleteIfUnused({
++      model: Customer,
++      id: req.params.id,
++      name: "customer",
++      links: [
++        [Season, "customer_id", "season"],
++        [Style, "customer_id", "style"],
++      ],
++    });
+ 
+     res
+       .status(200)
+       .json({ status: "success", message: "Customer delete success" });
+   } catch (error) {
+-    return next(error);
++    next(error);
+   }
+ };
+diff --git a/server/controllers/SeasonContorller.js b/server/controllers/SeasonContorller.js
+index 34eb2b1..f609060 100644
+--- a/server/controllers/SeasonContorller.js
++++ b/server/controllers/SeasonContorller.js
+@@ -1,4 +1,5 @@
+-const { Season, Customer } = require("../models");
++const { Season, Customer, Style, Layout } = require("../models");
++const deleteIfUnused = require("../utils/deleteIfUnused");
+ 
+ // to get all seasons
+ exports.getSeasons = async (req, res, next) => {
+@@ -89,28 +90,30 @@ exports.exitSeason = async (req, res, next) => {
+ 
+ //  to delete existing season
+ exports.deleteSeason = async (req, res, next) => {
+-  if (req.user.userRole !== "Admin" && req.user.userRole !== "SuperAdmin") {
+-    const error = new Error("You have not authorize to perform this action");
+-    error.status = 400;
+-    return;
+-  }
+-  console.log(req.params);
+-  const seasonId = req.params.id;
+-  console.log(seasonId);
+   try {
+-    const season = await Season.findByPk(seasonId);
+-    if (!season) {
+-      const error = new Error("Season cannot be find in the database");
+-      error.status(404);
+-      return next(error);
++    if (req.user.userRole !== "Admin" && req.user.userRole !== "SuperAdmin") {
++      const error = new Error(
++        "You don't have permission to perform this action",
++      );
++      error.status = 401;
++      throw error;
+     }
+ 
+-    await season.destroy();
++    // A layout has its own link to a season, besides the one through its style
++    await deleteIfUnused({
++      model: Season,
++      id: req.params.id,
++      name: "season",
++      links: [
++        [Style, "season_id", "style"],
++        [Layout, "season_id", "layout"],
++      ],
++    });
++
+     res
+       .status(200)
+       .json({ status: "success", message: "Season delete success" });
+   } catch (error) {
+-    console.log(error);
+-    return next(error);
++    next(error);
+   }
+ };
+diff --git b/server/utils/deleteIfUnused.js b/server/utils/deleteIfUnused.js
+new file mode 100644
+index 0000000..baa890d
+--- /dev/null
++++ b/server/utils/deleteIfUnused.js
+@@ -0,0 +1,40 @@
++const db = require("../models");
++
++// Deletes one record, or refuses with the reason while other records use it.
++// links: every table with a foreign key to it, as [model, column, name]. The
++// database would delete those rows, and everything below them, without asking.
++module.exports = async ({ model, id, name, links }) => {
++  await db.sequelize.transaction(async (transaction) => {
++    // Locking the row makes other requests wait before they can link a new
++    // record to it, so the counts stay true until it is deleted
++    const record = await model.findByPk(id, {
++      transaction,
++      lock: transaction.LOCK.UPDATE,
++    });
++    if (!record) {
++      const error = new Error(`This ${name} no longer exists`);
++      error.status = 404;
++      throw error;
++    }
++
++    const linked = [];
++    for (const [linkedModel, column, linkedName] of links) {
++      const count = await linkedModel.count({
++        where: { [column]: id },
++        transaction,
++      });
++      if (count > 0) {
++        linked.push(`${count} ${linkedName}${count === 1 ? "" : "s"}`);
++      }
++    }
++    if (linked.length > 0) {
++      const error = new Error(
++        `This ${name} can't be deleted because it still has ${linked.join(", ")}. Reassign or remove them first.`,
++      );
++      error.status = 409;
++      throw error;
++    }
++
++    await record.destroy({ transaction });
++  });
++};

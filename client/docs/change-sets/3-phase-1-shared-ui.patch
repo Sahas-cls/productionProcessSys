@@ -1,0 +1,2163 @@
+diff --git a/client/.gitignore b/client/.gitignore
+index 50c8dda..5535811 100644
+--- a/client/.gitignore
++++ b/client/.gitignore
+@@ -11,6 +11,7 @@ node_modules
+ dist
+ dist-ssr
+ *.local
++screenshots
+ 
+ # Editor directories and files
+ .vscode/*
+diff --git a/client/index.html b/client/index.html
+index 501f0f7..0edaede 100644
+--- a/client/index.html
++++ b/client/index.html
+@@ -7,6 +7,7 @@
+     <link rel="preconnect" href="https://fonts.googleapis.com" />
+     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" />
++    <script src="/theme.js"></script>
+     <title>Operation Bulletin</title>
+   </head>
+   <body>
+diff --git b/client/public/theme.js b/client/public/theme.js
+new file mode 100644
+index 0000000..65167dc
+--- /dev/null
++++ b/client/public/theme.js
+@@ -0,0 +1,9 @@
++// Runs before the page is drawn, so dark mode does not start with a white
++// flash. The choice is saved by src/hooks/useTheme.js
++try {
++  if (localStorage.getItem("theme") === "dark") {
++    document.documentElement.classList.add("dark");
++  }
++} catch {
++  // Without storage the page stays light
++}
+diff --git a/client/src/components/AddLineLayout.jsx b/client/src/components/AddLineLayout.jsx
+index b8a3eb3..12d3184 100644
+--- a/client/src/components/AddLineLayout.jsx
++++ b/client/src/components/AddLineLayout.jsx
+@@ -131,7 +131,7 @@ const AddLineLayout = () => {
+           icon: "success",
+           timer: 3000,
+           showConfirmButton: false,
+-          background: "#f4f1ff",
++          background: "#ffffff",
+           timerProgressBar: true,
+         });
+         setIsEditing(false);
+@@ -154,8 +154,8 @@ const AddLineLayout = () => {
+       text: "This action cannot be undone",
+       icon: "warning",
+       showCancelButton: true,
+-      confirmButtonColor: "#ca3f56",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#b91c1c",
++      cancelButtonColor: "#5b6b82",
+       confirmButtonText: "Yes, delete it!",
+       cancelButtonText: "Cancel",
+     });
+@@ -173,7 +173,7 @@ const AddLineLayout = () => {
+             icon: "success",
+             timer: 3000,
+             showConfirmButton: false,
+-            background: "#f4f1ff",
++            background: "#ffffff",
+           });
+ 
+           setWorkstations(
+@@ -290,7 +290,7 @@ const AddLineLayout = () => {
+           icon: "success",
+           timer: 3000,
+           showConfirmButton: false,
+-          background: "#f4f1ff",
++          background: "#ffffff",
+           timerProgressBar: true,
+         });
+       }
+@@ -389,7 +389,7 @@ const AddLineLayout = () => {
+                     icon: "success",
+                     timer: 3000,
+                     showConfirmButton: false,
+-                    background: "#f4f1ff",
++                    background: "#ffffff",
+                     timerProgressBar: true,
+                   });
+                   setWorkstations(response.data.data.workStations);
+@@ -632,29 +632,8 @@ const AddLineLayout = () => {
+                 pageCount={pageCount}
+                 onPageChange={handlePageClick}
+                 forcePage={currentPage}
+-                containerClassName={
+-                  "flex items-center justify-center space-x-1 md:space-x-2"
+-                }
+-                pageClassName={""}
+-                pageLinkClassName={
+-                  "px-2 md:px-3 py-1.5 md:py-2 border border-gray-300 rounded text-gray-700 hover:bg-gray-100 transition-colors duration-200 min-w-[32px] md:min-w-[40px] text-center text-sm"
+-                }
+-                previousClassName={""}
+-                previousLinkClassName={
+-                  "px-2 md:px-4 py-1.5 md:py-2 border border-gray-300 rounded text-gray-700 hover:bg-gray-100 transition-colors duration-200 text-sm"
+-                }
+-                nextClassName={""}
+-                nextLinkClassName={
+-                  "px-2 md:px-4 py-1.5 md:py-2 border border-gray-300 rounded text-gray-700 hover:bg-gray-100 transition-colors duration-200 text-sm"
+-                }
+-                activeClassName={"active"}
+-                activeLinkClassName={
+-                  "bg-blue-500 text-white border-blue-500 hover:bg-blue-600"
+-                }
+-                disabledClassName={"opacity-50 cursor-not-allowed"}
+-                disabledLinkClassName={"hover:bg-transparent"}
++                containerClassName="pagination"
+                 breakLabel={"..."}
+-                breakClassName={"px-2"}
+                 marginPagesDisplayed={1}
+                 pageRangeDisplayed={2}
+               />
+@@ -1442,29 +1421,8 @@ const AddLineLayout = () => {
+                 pageCount={pageCount}
+                 onPageChange={handlePageClick}
+                 forcePage={currentPage}
+-                containerClassName={
+-                  "flex items-center justify-center space-x-1 md:space-x-2"
+-                }
+-                pageClassName={""}
+-                pageLinkClassName={
+-                  "px-2 md:px-3 py-1.5 md:py-2 border border-gray-300 rounded text-gray-700 hover:bg-gray-100 transition-colors duration-200 min-w-[32px] md:min-w-[40px] text-center text-sm"
+-                }
+-                previousClassName={""}
+-                previousLinkClassName={
+-                  "px-2 md:px-4 py-1.5 md:py-2 border border-gray-300 rounded text-gray-700 hover:bg-gray-100 transition-colors duration-200 text-sm"
+-                }
+-                nextClassName={""}
+-                nextLinkClassName={
+-                  "px-2 md:px-4 py-1.5 md:py-2 border border-gray-300 rounded text-gray-700 hover:bg-gray-100 transition-colors duration-200 text-sm"
+-                }
+-                activeClassName={"active"}
+-                activeLinkClassName={
+-                  "bg-blue-500 text-white border-blue-500 hover:bg-blue-600"
+-                }
+-                disabledClassName={"opacity-50 cursor-not-allowed"}
+-                disabledLinkClassName={"hover:bg-transparent"}
++                containerClassName="pagination"
+                 breakLabel={"..."}
+-                breakClassName={"px-2"}
+                 marginPagesDisplayed={1}
+                 pageRangeDisplayed={2}
+               />
+diff --git a/client/src/components/AddThread.jsx b/client/src/components/AddThread.jsx
+index 1f537d2..a3c2305 100644
+--- a/client/src/components/AddThread.jsx
++++ b/client/src/components/AddThread.jsx
+@@ -113,8 +113,8 @@ const AddThread = () => {
+       text: "You won't be able to revert this!",
+       icon: "warning",
+       showCancelButton: true,
+-      confirmButtonColor: "#ca3f56",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#b91c1c",
++      cancelButtonColor: "#5b6b82",
+       confirmButtonText: "Yes, delete it!",
+     }).then(async (result) => {
+       if (result.isConfirmed) {
+diff --git a/client/src/components/CameraOrBrowse.jsx b/client/src/components/CameraOrBrowse.jsx
+index 31c6de2..58a90f0 100644
+--- a/client/src/components/CameraOrBrowse.jsx
++++ b/client/src/components/CameraOrBrowse.jsx
+@@ -1061,7 +1061,7 @@ const CameraOrBrowse = ({
+                   onChange={handleSeek}
+                   className="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer"
+                   style={{
+-                    background: `linear-gradient(to right, #7a68ea ${(currentTime / (duration || recordingTime || 1)) * 100}%, #575274 ${(currentTime / (duration || recordingTime || 1)) * 100}%)`,
++                    background: `linear-gradient(to right, #5f62f0 ${(currentTime / (duration || recordingTime || 1)) * 100}%, #475569 ${(currentTime / (duration || recordingTime || 1)) * 100}%)`,
+                   }}
+                 />
+                 <div className="flex justify-between items-center mt-2">
+@@ -1083,7 +1083,7 @@ const CameraOrBrowse = ({
+ 
+         {status === "loading" && (
+           <div className="absolute inset-0 bg-black/80 flex items-center justify-center">
+-            <ClipLoader size={30} color="#7a68ea" />
++            <ClipLoader size={30} color="#5f62f0" />
+             <p className="mt-3 text-sm">Starting camera...</p>
+           </div>
+         )}
+diff --git a/client/src/components/Dashboard.jsx b/client/src/components/Dashboard.jsx
+index 2ec5fd8..0ebdb50 100644
+--- a/client/src/components/Dashboard.jsx
++++ b/client/src/components/Dashboard.jsx
+@@ -54,7 +54,7 @@ const StatCard = ({ title, value, icon: Icon, onClick }) => (
+         <CountUp start={0} end={value ?? 0} duration={0.8} separator="," />
+       </span>
+     </span>
+-    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-tint text-blue-600">
++    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+       <Icon size={20} />
+     </span>
+   </button>
+@@ -134,7 +134,7 @@ const Dashboard = () => {
+ 
+   // Fixed order, checked for colour-blind separation
+   const CHART_COLORS = [
+-    "#6354df",
++    "#4f46e5",
+     "#c97f16",
+     "#b05fd0",
+     "#0f9d8a",
+@@ -143,8 +143,8 @@ const Dashboard = () => {
+     "#3f8fd6",
+     "#b5651d",
+   ];
+-  const OTHER_COLOR = "#a39dbd";
+-  const AXIS_TICK = { fontSize: 12, fill: "#575274" };
++  const OTHER_COLOR = "#94a3b8";
++  const AXIS_TICK = { fontSize: 12, fill: "#475569" };
+ 
+   // Fetch all styles on component mount
+   const getStyles = async () => {
+@@ -673,14 +673,14 @@ const Dashboard = () => {
+             ) : (
+               <ResponsiveContainer width="100%" height="100%">
+                 <BarChart data={seasonData.barChartData}>
+-                  <CartesianGrid strokeDasharray="3 3" stroke="#ece8f6" />
++                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                   <XAxis dataKey="name" tick={AXIS_TICK} />
+                   <YAxis tick={AXIS_TICK} allowDecimals={false} width={32} />
+                   <Tooltip content={<SeasonTooltip />} />
+                   <Bar
+                     dataKey="styles"
+                     name="Styles Count"
+-                    fill="#6354df"
++                    fill="#4f46e5"
+                     maxBarSize={24}
+                     radius={[4, 4, 0, 0]}
+                     animationDuration={1500}
+@@ -714,7 +714,7 @@ const Dashboard = () => {
+                   data={customerDistribution.data.slice(0, 8)}
+                   layout="vertical"
+                 >
+-                  <CartesianGrid strokeDasharray="3 3" stroke="#ece8f6" />
++                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                   <XAxis type="number" tick={AXIS_TICK} allowDecimals={false} />
+                   <YAxis
+                     type="category"
+@@ -726,7 +726,7 @@ const Dashboard = () => {
+                   <Bar
+                     dataKey="total_styles"
+                     name="Styles"
+-                    fill="#6354df"
++                    fill="#4f46e5"
+                     maxBarSize={20}
+                     radius={[0, 4, 4, 0]}
+                   />
+@@ -945,7 +945,7 @@ const Dashboard = () => {
+                           formatter={(value, name) => [value, name]}
+                           contentStyle={{
+                             backgroundColor: "white",
+-                            border: "1px solid #e6e1f2",
++                            border: "1px solid #e2e8f0",
+                             borderRadius: "8px",
+                           }}
+                         />
+diff --git a/client/src/components/GeoShapes.jsx a/client/src/components/GeoShapes.jsx
+deleted file mode 100644
+index 0b11b30..0000000
+--- a/client/src/components/GeoShapes.jsx
++++ /dev/null
+@@ -1,12 +0,0 @@
+-const SHAPES = ["square", "orb", "diamond", "tile", "dots", "ring"];
+-
+-// Decorative outlines. The parent needs `isolate` and its own position.
+-const GeoShapes = () => (
+-  <div className="geo-shapes" aria-hidden="true">
+-    {SHAPES.map((shape) => (
+-      <i key={shape} className={`geo-${shape}`} />
+-    ))}
+-  </div>
+-);
+-
+-export default GeoShapes;
+diff --git a/client/src/components/Header.jsx b/client/src/components/Header.jsx
+index 9638d8d..8571d53 100644
+--- a/client/src/components/Header.jsx
++++ b/client/src/components/Header.jsx
+@@ -14,6 +14,7 @@ import {
+ import { getBreadcrumbs } from "../data/routeMeta";
+ import { useAuth } from "../hooks/useAuth";
+ import useNotifications from "../hooks/useNotifications";
++import Tooltip from "./ui/Tooltip";
+ 
+ const Header = ({
+   pageName,
+@@ -71,27 +72,28 @@ const Header = ({
+   };
+ 
+   return (
+-    <header className="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-4 border-b border-gray-200 bg-white/85 px-4 backdrop-blur-lg md:px-8">
++    <header className="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 md:px-8">
+       <div className="flex min-w-0 items-center gap-3">
+         <button
+           type="button"
+           aria-label="Open menu"
+-          className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 lg:hidden"
++          className="rounded-lg p-2 text-gray-600 transition-colors hover:bg-blue-50 hover:text-blue-700 lg:hidden"
+           onClick={onMenuClick}
+         >
+           <LuMenu size={20} />
+         </button>
+-        <button
+-          type="button"
+-          aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+-          title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+-          className="icon-btn -ml-2 hidden lg:block"
+-          onClick={onSidebarToggle}
+-        >
+-          <SidebarIcon size={18} />
+-        </button>
++        <Tooltip label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
++          <button
++            type="button"
++            aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
++            className="icon-btn -ml-2 hidden lg:block"
++            onClick={onSidebarToggle}
++          >
++            <SidebarIcon size={18} />
++          </button>
++        </Tooltip>
+         <nav aria-label="Breadcrumb" className="min-w-0">
+-          <ol className="flex items-center gap-1.5 text-[13px] text-gray-500">
++          <ol className="flex items-center gap-1.5 text-sm text-gray-500">
+             {breadcrumbs.map(({ title, path }, index) => {
+               const isLast = index === breadcrumbs.length - 1;
+               // Phones only have room for the way back and the current page
+@@ -102,12 +104,12 @@ const Header = ({
+                     aria-current={isLast ? "page" : undefined}
+                     className={
+                       isLast
+-                        ? "truncate font-bold text-gray-900"
++                        ? "truncate font-semibold text-gray-900"
+                         : `shrink-0 ${isHidden ? "hidden sm:block" : ""}`
+                     }
+                   >
+                     {path ? (
+-                      <Link to={path} className="rounded hover:text-gray-900 hover:underline">
++                      <Link to={path} className="rounded hover:text-link hover:underline">
+                         {title}
+                       </Link>
+                     ) : (
+@@ -129,27 +131,28 @@ const Header = ({
+       </div>
+ 
+       <div className="flex items-center gap-2">
+-        <button
+-          type="button"
+-          className="group relative rounded-lg p-2 text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900"
+-          title="Notifications"
+-          aria-label={`Notifications, ${unreadCount} unread`}
+-          onClick={() => {
+-            navigate("/user/notifications", { state: { userId: 1 } });
+-          }}
+-        >
+-          <LuBell size={20} />
+-          {unreadCount > 0 && (
+-            <motion.span
+-              key={unreadCount}
+-              initial={{ scale: 0 }}
+-              animate={{ scale: 1 }}
+-              className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white ring-2 ring-white"
+-            >
+-              {unreadCount > 99 ? "99+" : unreadCount}
+-            </motion.span>
+-          )}
+-        </button>
++        <Tooltip label="Notifications">
++          <button
++            type="button"
++            className="icon-btn relative rounded-lg p-2"
++            aria-label={`Notifications, ${unreadCount} unread`}
++            onClick={() => {
++              navigate("/user/notifications", { state: { userId: 1 } });
++            }}
++          >
++            <LuBell size={20} />
++            {unreadCount > 0 && (
++              <motion.span
++                key={unreadCount}
++                initial={{ scale: 0 }}
++                animate={{ scale: 1 }}
++                className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white ring-2 ring-white"
++              >
++                {unreadCount > 99 ? "99+" : unreadCount}
++              </motion.span>
++            )}
++          </button>
++        </Tooltip>
+ 
+         <div className="relative" ref={dropdownRef}>
+           <button
+@@ -158,7 +161,7 @@ const Header = ({
+             className="flex items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-gray-100"
+             onClick={() => setShowOptions(!showOptions)}
+           >
+-            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-blue-200 bg-gradient-to-br from-blue-100 to-[#f3dfff] text-xs font-extrabold uppercase text-blue-700">
++            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-100 text-xs font-bold uppercase text-violet-700">
+               {firstName[0]}
+             </span>
+             <span className="hidden text-left leading-tight sm:block">
+diff --git a/client/src/components/HelperWorkstations.jsx b/client/src/components/HelperWorkstations.jsx
+index 08fb776..e298cca 100644
+--- a/client/src/components/HelperWorkstations.jsx
++++ b/client/src/components/HelperWorkstations.jsx
+@@ -270,8 +270,8 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
+       text: `Are you sure you want to delete workstation #${workstationNo}?`,
+       icon: "warning",
+       showCancelButton: true,
+-      confirmButtonColor: "#ca3f56",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#b91c1c",
++      cancelButtonColor: "#5b6b82",
+       confirmButtonText: "Yes, delete it!",
+     });
+ 
+@@ -312,8 +312,8 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
+       text: "Are you sure you want to delete this sub operation?",
+       icon: "question",
+       showCancelButton: true,
+-      confirmButtonColor: "#ca3f56",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#b91c1c",
++      cancelButtonColor: "#5b6b82",
+       confirmButtonText: "Yes, delete it!",
+     });
+ 
+@@ -484,8 +484,8 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
+       text: "This will update the sequence numbers for all helper workstations.",
+       icon: "question",
+       showCancelButton: true,
+-      confirmButtonColor: "#6354df",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#4f46e5",
++      cancelButtonColor: "#5b6b82",
+       confirmButtonText: "Yes, save it!",
+       cancelButtonText: "Cancel",
+     });
+@@ -548,8 +548,8 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
+       text: "This will discard all unsaved changes and restore the original order.",
+       icon: "warning",
+       showCancelButton: true,
+-      confirmButtonColor: "#6354df",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#4f46e5",
++      cancelButtonColor: "#5b6b82",
+       confirmButtonText: "Yes, reset!",
+       cancelButtonText: "Cancel",
+     });
+@@ -881,7 +881,7 @@ const HelperWorkstations = ({ styleId, styleNo }) => {
+   if (isLoading) {
+     return (
+       <div className="flex justify-center items-center h-64">
+-        <ClipLoader size={50} color="#6354df" />
++        <ClipLoader size={50} color="#4f46e5" />
+       </div>
+     );
+   }
+diff --git a/client/src/components/ImageCaptureorBrows.jsx b/client/src/components/ImageCaptureorBrows.jsx
+index b7286cb..f38fe0d 100644
+--- a/client/src/components/ImageCaptureorBrows.jsx
++++ b/client/src/components/ImageCaptureorBrows.jsx
+@@ -757,7 +757,7 @@ const ImageCaptureorBrows = ({
+         <div className="relative w-full" style={{ paddingTop: "75%" }}>
+           {status === "loading" && (
+             <div className="absolute inset-0 flex items-center justify-center bg-black/80">
+-              <ClipLoader size={40} color="#7a68ea" />
++              <ClipLoader size={40} color="#5f62f0" />
+               <p className="mt-2 text-sm text-gray-300">Loading camera...</p>
+             </div>
+           )}
+diff --git a/client/src/components/Layouts.jsx b/client/src/components/Layouts.jsx
+index 1931427..615a74e 100644
+--- a/client/src/components/Layouts.jsx
++++ b/client/src/components/Layouts.jsx
+@@ -466,7 +466,7 @@ const Layouts = () => {
+       </AnimatePresence>
+ 
+       {/* Header */}
+-      <header className="sticky top-[72px] z-10 bg-gray-50/95 backdrop-blur pt-2">
++      <header className="sticky top-[72px] z-10 bg-canvas pt-2">
+         <div className="px-4 md:px-8">
+           <div className="flex flex-col sm:flex-row items-center justify-end py-3 sm:py-2 gap-3 sm:gap-4">
+             {/* Search Bar */}
+@@ -588,13 +588,7 @@ const PaginationControls = React.memo(
+       marginPagesDisplayed={1}
+       pageCount={pageCount}
+       forcePage={currentPage}
+-      containerClassName="flex flex-wrap justify-center items-center gap-1 sm:gap-2"
+-      pageLinkClassName="px-3 py-1 sm:px-4 sm:py-2 border border-gray-200 rounded-md hover:bg-blue-50 transition-colors min-w-[2.5rem] text-center text-sm"
+-      previousLinkClassName="px-3 py-1 sm:px-4 sm:py-2 border border-gray-200 rounded-md hover:bg-blue-50 transition-colors text-sm"
+-      nextLinkClassName="px-3 py-1 sm:px-4 sm:py-2 border border-gray-200 rounded-md hover:bg-blue-50 transition-colors text-sm"
+-      activeLinkClassName="bg-blue-600 text-white border-blue-600 hover:bg-blue-700"
+-      disabledLinkClassName="opacity-50 cursor-not-allowed hover:bg-transparent"
+-      breakLinkClassName="px-2 py-1 text-gray-500"
++      containerClassName="pagination"
+     />
+   ),
+ );
+diff --git a/client/src/components/ManageUsers.jsx b/client/src/components/ManageUsers.jsx
+index 6bb9316..5d1002b 100644
+--- a/client/src/components/ManageUsers.jsx
++++ b/client/src/components/ManageUsers.jsx
+@@ -745,15 +745,10 @@ const ManageUsers = ({ userRole }) => {
+                 results
+               </div>
+ 
+-              <div className="flex items-center gap-2">
++              <div className="pagination">
+                 <button
+                   onClick={() => handlePageChange(currentPage - 1)}
+                   disabled={currentPage === 1}
+-                  className={`px-3 py-1.5 rounded-md flex items-center gap-1 text-sm font-medium ${
+-                    currentPage === 1
+-                      ? "text-gray-400 cursor-not-allowed"
+-                      : "text-gray-700 hover:bg-gray-100"
+-                  }`}
+                 >
+                   <IoChevronBack />
+                   Previous
+@@ -776,11 +771,7 @@ const ManageUsers = ({ userRole }) => {
+                       <button
+                         key={pageNum}
+                         onClick={() => handlePageChange(pageNum)}
+-                        className={`w-8 h-8 rounded-md text-sm font-medium ${
+-                          currentPage === pageNum
+-                            ? "bg-blue-600 text-white"
+-                            : "text-gray-700 hover:bg-gray-100"
+-                        }`}
++                        aria-current={currentPage === pageNum ? "page" : undefined}
+                       >
+                         {pageNum}
+                       </button>
+@@ -791,11 +782,6 @@ const ManageUsers = ({ userRole }) => {
+                       <span className="px-1">...</span>
+                       <button
+                         onClick={() => handlePageChange(totalPages)}
+-                        className={`w-8 h-8 rounded-md text-sm font-medium ${
+-                          currentPage === totalPages
+-                            ? "bg-blue-600 text-white"
+-                            : "text-gray-700 hover:bg-gray-100"
+-                        }`}
+                       >
+                         {totalPages}
+                       </button>
+@@ -806,11 +792,6 @@ const ManageUsers = ({ userRole }) => {
+                 <button
+                   onClick={() => handlePageChange(currentPage + 1)}
+                   disabled={currentPage === totalPages}
+-                  className={`px-3 py-1.5 rounded-md flex items-center gap-1 text-sm font-medium ${
+-                    currentPage === totalPages
+-                      ? "text-gray-400 cursor-not-allowed"
+-                      : "text-gray-700 hover:bg-gray-100"
+-                  }`}
+                 >
+                   Next
+                   <IoChevronForward />
+diff --git a/client/src/components/OperationBulleting.jsx b/client/src/components/OperationBulleting.jsx
+index 41a0dac..dbd0030 100644
+--- a/client/src/components/OperationBulleting.jsx
++++ b/client/src/components/OperationBulleting.jsx
+@@ -454,8 +454,8 @@ const OperationBulleting = () => {
+       text: "You won't be able to revert this!",
+       icon: "warning",
+       showCancelButton: true,
+-      confirmButtonColor: "#6354df",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#4f46e5",
++      cancelButtonColor: "#5b6b82",
+       confirmButtonText: "Yes, delete it!",
+     }).then((result) => {
+       if (result.isConfirmed) {
+diff --git a/client/src/components/PageHeader.jsx b/client/src/components/PageHeader.jsx
+index 8b1cb6d..3c703a8 100644
+--- a/client/src/components/PageHeader.jsx
++++ b/client/src/components/PageHeader.jsx
+@@ -10,7 +10,7 @@ const PageHeader = ({ title, intro, children }) => {
+     <div className="min-w-0">
+       {section && <p className="eyebrow mb-1">{section}</p>}
+       <h1 className="page-title break-words">{title}</h1>
+-      {intro && <p className="mt-1 text-[13px] text-gray-500">{intro}</p>}
++      {intro && <p className="mt-1 text-sm text-gray-600">{intro}</p>}
+     </div>
+     {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+   </div>
+diff --git a/client/src/components/Report.jsx b/client/src/components/Report.jsx
+index 69da672..ace3095 100644
+--- a/client/src/components/Report.jsx
++++ b/client/src/components/Report.jsx
+@@ -644,7 +644,7 @@ const Report = () => {
+                                         </div>
+                                         {/* media navigators */}
+                                         <div className="">
+-                                          {userRole === "Admin" ? (
++                                          {userRole === "Admin" || userRole === "SuperAdmin" ? (
+                                             <div className="space-x-2 flex">
+                                               {/* Videos Button */}
+                                               <button
+diff --git a/client/src/components/Sidebar.jsx b/client/src/components/Sidebar.jsx
+index 056ea7c..c47ecc3 100644
+--- a/client/src/components/Sidebar.jsx
++++ b/client/src/components/Sidebar.jsx
+@@ -5,18 +5,18 @@ import { LuChevronDown, LuX } from "react-icons/lu";
+ import concordLogo from "../assets/Sidebar-a/concord_logo.png";
+ import { adminSidebarData, SECTION_LABELS } from "../data/sidebarData";
+ import { getRouteMeta } from "../data/routeMeta";
+-import GeoShapes from "./GeoShapes";
++import Tooltip from "./ui/Tooltip";
+ 
+ const itemClass = (active) =>
+-  `relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition duration-200 focus-visible:ring-offset-0 ${
+-    active ? "text-white" : "text-[#c4bce9] hover:translate-x-[3px] hover:bg-white/10 hover:text-white"
++  `relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors duration-150 focus-visible:ring-white focus-visible:ring-offset-0 ${
++    active ? "font-semibold text-white" : "font-medium text-sidebar-text hover:bg-sidebar-hover hover:text-white active:bg-blue-800"
+   }`;
+ 
+ const SectionLabel = ({ itemId, isCollapsed }) =>
+   SECTION_LABELS[itemId] ? (
+     <>
+       <p
+-        className={`px-3 pb-2 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#a89dd4] ${
++        className={`px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-sidebar-muted ${
+           itemId === 0 ? "" : "pt-5"
+         } ${
+           isCollapsed ? "lg:hidden" : ""
+@@ -34,9 +34,11 @@ const SectionLabel = ({ itemId, isCollapsed }) =>
+ const ActivePill = () => (
+   <motion.span
+     layoutId="sidebar-active"
+-    className="absolute inset-0 rounded-xl border border-[#cbbcff44] bg-nav-active shadow-nav-active"
++    className="absolute inset-0 rounded-lg bg-blue-600"
+     transition={{ type: "spring", stiffness: 420, damping: 36 }}
+-  />
++  >
++    <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-white" />
++  </motion.span>
+ );
+ 
+ const Sidebar = ({ isOpen, onClose, isCollapsed, onCollapsedChange }) => {
+@@ -70,7 +72,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onCollapsedChange }) => {
+       <AnimatePresence>
+         {isOpen && (
+           <motion.div
+-            className="fixed inset-0 z-40 bg-primary/60 backdrop-blur-sm lg:hidden"
++            className="fixed inset-0 z-40 bg-gray-950/50 lg:hidden"
+             initial={{ opacity: 0 }}
+             animate={{ opacity: 1 }}
+             exit={{ opacity: 0 }}
+@@ -80,24 +82,23 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onCollapsedChange }) => {
+       </AnimatePresence>
+ 
+       <aside
+-        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-[248px] shrink-0 isolate flex-col border-r border-[#6255a04d] bg-sidebar transition-[transform,visibility,width] duration-200 ease-out lg:visible lg:sticky lg:top-0 lg:z-30 lg:translate-x-0 ${isCollapsed ? "lg:w-[68px]" : ""} ${
++        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-[248px] shrink-0 flex-col bg-sidebar transition-[transform,visibility,width] duration-200 ease-out lg:visible lg:sticky lg:top-0 lg:z-30 lg:translate-x-0 ${isCollapsed ? "lg:w-[68px]" : ""} ${
+           isOpen ? "visible translate-x-0" : "invisible -translate-x-full"
+         }`}
+       >
+-        <GeoShapes />
+         <div className="flex h-[72px] shrink-0 items-center gap-3 border-b border-white/10 px-5">
+           <img src={concordLogo} alt="" className="h-8 w-8 object-contain" />
+           <div className={`min-w-0 flex-1 ${hideText}`}>
+             <p className="truncate font-display text-lg font-bold leading-tight tracking-tight text-white">
+               Concord Group
+             </p>
+-            <p className="truncate text-[10px] uppercase tracking-[0.12em] text-[#c5baf2]">Operation Bulletin</p>
++            <p className="truncate text-[11px] uppercase tracking-[0.08em] text-sidebar-muted">Operation Bulletin</p>
+           </div>
+           <button
+             type="button"
+             onClick={onClose}
+             aria-label="Close menu"
+-            className="rounded-lg p-1.5 text-blue-100 hover:bg-white/10 lg:hidden"
++            className="rounded-lg p-1.5 text-sidebar-text hover:bg-sidebar-hover hover:text-white focus-visible:ring-white focus-visible:ring-offset-0 lg:hidden"
+           >
+             <LuX size={18} />
+           </button>
+@@ -113,19 +114,21 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onCollapsedChange }) => {
+                 return (
+                   <li key={item.id}>
+                     <SectionLabel itemId={item.id} isCollapsed={isCollapsed} />
+-                    <Link
+-                      to={item.navigateTo}
+-                      onClick={onClose}
+-                      aria-current={isActive ? "page" : undefined}
+-                      title={isCollapsed ? item.title : undefined}
+-                      className={itemClass(isActive)}
+-                    >
+-                      {isActive && <ActivePill />}
+-                      <item.icon
+-                        className={`relative shrink-0 text-[18px] ${isActive ? "text-white" : "text-blue-200"}`}
+-                      />
+-                      <span className={`relative truncate ${hideText}`}>{item.title}</span>
+-                    </Link>
++                    <Tooltip label={isCollapsed && item.title} side="right">
++                      <Link
++                        to={item.navigateTo}
++                        onClick={onClose}
++                        aria-current={isActive ? "page" : undefined}
++                        aria-label={isCollapsed ? item.title : undefined}
++                        className={itemClass(isActive)}
++                      >
++                        {isActive && <ActivePill />}
++                        <item.icon
++                          className={`relative shrink-0 text-[18px] ${isActive ? "text-white" : "text-sidebar-muted"}`}
++                        />
++                        <span className={`relative truncate ${hideText}`}>{item.title}</span>
++                      </Link>
++                    </Tooltip>
+                   </li>
+                 );
+               }
+@@ -133,34 +136,36 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onCollapsedChange }) => {
+               return (
+                 <li key={item.id}>
+                   <SectionLabel itemId={item.id} isCollapsed={isCollapsed} />
+-                  <button
+-                    type="button"
+-                    aria-expanded={isExpanded}
+-                    title={isCollapsed ? item.title : undefined}
+-                    onClick={() => {
+-                      // The group needs room for its links
+-                      onCollapsedChange(false);
+-                      setExpandedMenu(isExpanded && !isCollapsed ? null : item.id);
+-                    }}
+-                    className={
+-                      isCollapsed && item.id === activeParentId
+-                        ? `${itemClass(false)} lg:bg-white/10 lg:text-white`
+-                        : itemClass(false)
+-                    }
+-                  >
+-                    <item.icon className="shrink-0 text-[18px] text-blue-200" />
+-                    <span className={`flex-1 truncate ${hideText}`}>{item.title}</span>
+-                    <LuChevronDown
+-                      className={`transition-transform duration-200 ${hideText} ${
+-                        isExpanded ? "rotate-180" : ""
+-                      }`}
+-                    />
+-                  </button>
++                  <Tooltip label={isCollapsed && item.title} side="right">
++                    <button
++                      type="button"
++                      aria-expanded={isExpanded}
++                      aria-label={isCollapsed ? item.title : undefined}
++                      onClick={() => {
++                        // The group needs room for its links
++                        onCollapsedChange(false);
++                        setExpandedMenu(isExpanded && !isCollapsed ? null : item.id);
++                      }}
++                      className={
++                        isCollapsed && item.id === activeParentId
++                          ? `${itemClass(false)} lg:bg-blue-600 lg:text-white`
++                          : itemClass(false)
++                      }
++                    >
++                      <item.icon className="shrink-0 text-[18px] text-sidebar-muted" />
++                      <span className={`flex-1 truncate ${hideText}`}>{item.title}</span>
++                      <LuChevronDown
++                        className={`transition-transform duration-200 ${hideText} ${
++                          isExpanded ? "rotate-180" : ""
++                        }`}
++                      />
++                    </button>
++                  </Tooltip>
+ 
+                   <AnimatePresence initial={false}>
+                     {isExpanded && (
+                       <motion.ul
+-                        className={`ml-5 space-y-1 overflow-hidden border-l border-white/10 pl-3 ${hideText}`}
++                        className={`ml-5 space-y-1 overflow-hidden border-l border-white/20 pl-3 ${hideText}`}
+                         initial={{ height: 0, opacity: 0 }}
+                         animate={{ height: "auto", opacity: 1 }}
+                         exit={{ height: 0, opacity: 0 }}
+@@ -178,7 +183,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onCollapsedChange }) => {
+                               >
+                                 {isActive && <ActivePill />}
+                                 <subItem.icon
+-                                  className={`relative shrink-0 text-base ${isActive ? "text-white" : "text-blue-200"}`}
++                                  className={`relative shrink-0 text-base ${isActive ? "text-white" : "text-sidebar-muted"}`}
+                                 />
+                                 <span className="relative truncate">
+                                   {subItem.title}
+diff --git a/client/src/components/UploadMachine.jsx b/client/src/components/UploadMachine.jsx
+index 8799a84..07e44e7 100644
+--- a/client/src/components/UploadMachine.jsx
++++ b/client/src/components/UploadMachine.jsx
+@@ -82,19 +82,11 @@ const UploadMachine = () => {
+ 
+     setFile(selectedFile);
+     clearMessage();
+-    setSelectedOperations({
+-      mainOperations: {},
+-      subOperations: {},
+-    });
+   };
+ 
+   const removeFile = () => {
+     setFile(null);
+     clearMessage();
+-    setSelectedOperations({
+-      mainOperations: {},
+-      subOperations: {},
+-    });
+   };
+ 
+   const handleDrop = (e) => {
+diff --git a/client/src/components/ViewLayout.jsx b/client/src/components/ViewLayout.jsx
+index 93fc393..7043697 100644
+--- a/client/src/components/ViewLayout.jsx
++++ b/client/src/components/ViewLayout.jsx
+@@ -61,15 +61,15 @@ const ViewLayout = () => {
+   const handleDelete = async (layoutId) => {
+     const isConfirmed = await Swal.fire({
+       title: "Are you sure?",
+-      text: "Deleting this machine is permanent and cannot be undone.",
++      text: "Deleting this layout is permanent and cannot be undone.",
+       icon: "warning",
+       showCancelButton: true,
+       confirmButtonText: "Yes, delete it",
+       cancelButtonText: "Cancel",
+-      confirmButtonColor: "#ca3f56",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#b91c1c",
++      cancelButtonColor: "#5b6b82",
+       reverseButtons: true,
+-      background: "#f7f6fc",
++      background: "#ffffff",
+       showClass: {
+         popup: "animate__animated animate__fadeInDown",
+       },
+@@ -94,9 +94,9 @@ const ViewLayout = () => {
+           text: "The Layout has been deleted successfully.",
+           icon: "success",
+           confirmButtonText: "OK",
+-          confirmButtonColor: "#ca3f56",
+-          background: "#f7f6fc",
+-          iconColor: "#0f7f6d",
++          confirmButtonColor: "#b91c1c",
++          background: "#ffffff",
++          iconColor: "#047857",
+           timer: 3000,
+           timerProgressBar: true,
+         });
+@@ -225,7 +225,7 @@ const ViewLayout = () => {
+         {/* Loader */}
+         {isLoading ? (
+           <div className="flex justify-center items-center h-64">
+-            <ClipLoader size={50} color="#6354df" />
++            <ClipLoader size={50} color="#4f46e5" />
+           </div>
+         ) : filteredLayouts?.length === 0 ? (
+           <div className="flex flex-col items-center justify-center mt-10 bg-gray-50 rounded-xl p-8 border border-gray-200">
+@@ -409,28 +409,11 @@ const ViewLayout = () => {
+                     </svg>
+                   }
+                   breakLabel={"..."}
+-                  breakClassName={"break-me"}
+                   pageCount={pageCount}
+                   marginPagesDisplayed={2}
+                   pageRangeDisplayed={5}
+                   onPageChange={handlePageClick}
+-                  containerClassName={
+-                    "flex items-center space-x-1 sm:space-x-2 text-sm"
+-                  }
+-                  pageClassName={
+-                    "flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border border-gray-300 hover:bg-gray-100"
+-                  }
+-                  pageLinkClassName={
+-                    "w-full h-full flex items-center justify-center"
+-                  }
+-                  activeClassName={"bg-blue-600 text-white border-blue-600"}
+-                  previousClassName={
+-                    "flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border border-gray-300 hover:bg-gray-100"
+-                  }
+-                  nextClassName={
+-                    "flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border border-gray-300 hover:bg-gray-100"
+-                  }
+-                  disabledClassName={"opacity-50 cursor-not-allowed"}
++                  containerClassName="pagination"
+                 />
+               </div>
+             )}
+diff --git a/client/src/components/ViewOperation.jsx b/client/src/components/ViewOperation.jsx
+index ca025a8..1550733 100644
+--- a/client/src/components/ViewOperation.jsx
++++ b/client/src/components/ViewOperation.jsx
+@@ -347,7 +347,7 @@ const ViewStyleDetails = () => {
+       title: "Delete Sub-Operation?",
+       text: "This will also delete related machine settings",
+       showCancelButton: true,
+-      confirmButtonColor: "#ca3f56",
++      confirmButtonColor: "#b91c1c",
+     });
+ 
+     if (!confirmation.isConfirmed) return;
+@@ -784,19 +784,21 @@ const ViewStyleDetails = () => {
+                   >
+                     <div className="flex-1 min-w-0">
+                       <div className="flex items-center gap-x-4">
+-                        <div className="">
+-                          <button
+-                            type="button"
+-                            title="Delete operation"
+-                            className="icon-btn icon-btn-danger"
+-                            onClick={(e) => {
+-                              e.stopPropagation();
+-                              handleDeleteMainOP(operation);
+-                            }}
+-                          >
+-                            <MdDeleteForever className="text-lg" />
+-                          </button>
+-                        </div>
++                        {(userRole === "Admin" || userRole === "SuperAdmin") && (
++                          <div className="">
++                            <button
++                              type="button"
++                              title="Delete operation"
++                              className="icon-btn icon-btn-danger"
++                              onClick={(e) => {
++                                e.stopPropagation();
++                                handleDeleteMainOP(operation);
++                              }}
++                            >
++                              <MdDeleteForever className="text-lg" />
++                            </button>
++                          </div>
++                        )}
+                         <h3 className="section-title mb-1 sm:mb-2">
+                           {operation.operation_name}
+                         </h3>
+diff --git a/client/src/components/ViewOperationBulleting.jsx b/client/src/components/ViewOperationBulleting.jsx
+index cb23641..fedfeb6 100644
+--- a/client/src/components/ViewOperationBulleting.jsx
++++ b/client/src/components/ViewOperationBulleting.jsx
+@@ -261,12 +261,7 @@ const PaginationControls = React.memo(({ pageCount, onPageChange }) => (
+     pageRangeDisplayed={3}
+     marginPagesDisplayed={1}
+     pageCount={pageCount}
+-    containerClassName="flex justify-center items-center space-x-2"
+-    pageLinkClassName="px-3 py-1 border border-gray-200 rounded-md hover:bg-blue-50 transition-colors min-w-[2.5rem] text-center"
+-    previousLinkClassName="px-3 py-1 border border-gray-200 rounded-md hover:bg-blue-50 transition-colors"
+-    nextLinkClassName="px-3 py-1 border border-gray-200 rounded-md hover:bg-blue-50 transition-colors"
+-    activeLinkClassName="bg-blue-600 text-white border-blue-600 hover:bg-blue-700"
+-    disabledLinkClassName="opacity-50 cursor-not-allowed hover:bg-transparent"
++    containerClassName="pagination"
+   />
+ ));
+ 
+diff --git a/client/src/components/ViewWorkstations.jsx b/client/src/components/ViewWorkstations.jsx
+index a2d6ae4..a205370 100644
+--- a/client/src/components/ViewWorkstations.jsx
++++ b/client/src/components/ViewWorkstations.jsx
+@@ -561,8 +561,8 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
+       text: "This will update the sequence numbers for all operations.",
+       icon: "question",
+       showCancelButton: true,
+-      confirmButtonColor: "#6354df",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#4f46e5",
++      cancelButtonColor: "#5b6b82",
+       confirmButtonText: "Yes, save it!",
+       cancelButtonText: "Cancel",
+     });
+@@ -624,8 +624,8 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
+       text: "This will discard all unsaved changes and restore the original order.",
+       icon: "warning",
+       showCancelButton: true,
+-      confirmButtonColor: "#6354df",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#4f46e5",
++      cancelButtonColor: "#5b6b82",
+       confirmButtonText: "Yes, reset!",
+       cancelButtonText: "Cancel",
+     });
+diff --git a/client/src/components/WatchVideos.jsx b/client/src/components/WatchVideos.jsx
+index 48b7813..da1c5c6 100644
+--- a/client/src/components/WatchVideos.jsx
++++ b/client/src/components/WatchVideos.jsx
+@@ -436,8 +436,8 @@ const MediaGallery = () => {
+       text: `Are you sure you want to delete "${fileName}"?`,
+       icon: "warning",
+       showCancelButton: true,
+-      confirmButtonColor: "#ca3f56",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#b91c1c",
++      cancelButtonColor: "#5b6b82",
+       confirmButtonText: "Yes, delete it!",
+       cancelButtonText: "Cancel",
+     });
+@@ -593,7 +593,7 @@ const MediaGallery = () => {
+       return (
+         <div className="flex justify-center items-center py-12">
+           <div className="text-center">
+-            <BeatLoader color="#7a68ea" size={15} />
++            <BeatLoader color="#5f62f0" size={15} />
+             <p className="mt-4 text-gray-600">
+               Loading {type} from cloud storage...
+             </p>
+@@ -1000,7 +1000,7 @@ const MediaGallery = () => {
+               className="text-sm text-blue-600 hover:text-blue-800 disabled:opacity-50 px-3 py-1 rounded hover:bg-blue-50 flex items-center gap-2"
+             >
+               {loadingStates[config.type] ? (
+-                <BeatLoader size={5} color="#7a68ea" />
++                <BeatLoader size={5} color="#5f62f0" />
+               ) : (
+                 "Refresh"
+               )}
+diff --git a/client/src/components/admin/AddMachine.jsx b/client/src/components/admin/AddMachine.jsx
+index 8377ee4..76d0978 100644
+--- a/client/src/components/admin/AddMachine.jsx
++++ b/client/src/components/admin/AddMachine.jsx
+@@ -314,10 +314,10 @@ const AddMachine = ({ onViewMachine, userRole }) => {
+       showCancelButton: true,
+       confirmButtonText: "Yes, delete it",
+       cancelButtonText: "Cancel",
+-      confirmButtonColor: "#ca3f56",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#b91c1c",
++      cancelButtonColor: "#5b6b82",
+       reverseButtons: true,
+-      background: "#f7f6fc",
++      background: "#ffffff",
+       showClass: {
+         popup: "animate__animated animate__fadeInDown",
+       },
+@@ -361,9 +361,9 @@ const AddMachine = ({ onViewMachine, userRole }) => {
+       text: message,
+       icon: "success",
+       confirmButtonText: "OK",
+-      confirmButtonColor: "#6354df",
+-      background: "#f7f6fc",
+-      iconColor: "#0f7f6d",
++      confirmButtonColor: "#4f46e5",
++      background: "#ffffff",
++      iconColor: "#047857",
+       showClass: {
+         popup: "animate__animated animate__fadeInDown",
+       },
+@@ -378,7 +378,7 @@ const AddMachine = ({ onViewMachine, userRole }) => {
+       title: "Error!",
+       text: message,
+       icon: "error",
+-      confirmButtonColor: "#6354df",
++      confirmButtonColor: "#4f46e5",
+     });
+   };
+ 
+diff --git a/client/src/components/admin/AddSeason.jsx b/client/src/components/admin/AddSeason.jsx
+index ee98786..c744a84 100644
+--- a/client/src/components/admin/AddSeason.jsx
++++ b/client/src/components/admin/AddSeason.jsx
+@@ -361,8 +361,8 @@ const AddSeason = ({ userRole }) => {
+         text: "You won't be able to revert this!",
+         icon: "warning",
+         showCancelButton: true,
+-        confirmButtonColor: "#6354df",
+-        cancelButtonColor: "#716c8e",
++        confirmButtonColor: "#4f46e5",
++        cancelButtonColor: "#5b6b82",
+         confirmButtonText: "Yes, delete it!",
+       });
+ 
+diff --git a/client/src/components/ui/ActionMenu.jsx b/client/src/components/ui/ActionMenu.jsx
+index 2625d92..553904a 100644
+--- a/client/src/components/ui/ActionMenu.jsx
++++ b/client/src/components/ui/ActionMenu.jsx
+@@ -1,5 +1,6 @@
+ import { useEffect, useRef, useState } from "react";
+ import { LuEllipsisVertical } from "react-icons/lu";
++import Tooltip from "./Tooltip";
+ 
+ // Three-dot menu. items: [{ label, icon, danger, onSelect }]
+ const ActionMenu = ({ label, items }) => {
+@@ -24,17 +25,18 @@ const ActionMenu = ({ label, items }) => {
+ 
+   return (
+     <div className="relative" ref={ref}>
+-      <button
+-        type="button"
+-        className="icon-btn"
+-        title="More actions"
+-        aria-label={label}
+-        aria-haspopup="menu"
+-        aria-expanded={isOpen}
+-        onClick={() => setIsOpen(!isOpen)}
+-      >
+-        <LuEllipsisVertical size={16} />
+-      </button>
++      <Tooltip label={!isOpen && "More actions"}>
++        <button
++          type="button"
++          className="icon-btn"
++          aria-label={label}
++          aria-haspopup="menu"
++          aria-expanded={isOpen}
++          onClick={() => setIsOpen(!isOpen)}
++        >
++          <LuEllipsisVertical size={16} />
++        </button>
++      </Tooltip>
+       {isOpen && (
+         <div role="menu" className="menu mt-1 animate-pop-in">
+           {items.map(({ label: text, icon, danger, onSelect }) => (
+diff --git a/client/src/components/ui/FileThumbnail.jsx b/client/src/components/ui/FileThumbnail.jsx
+index 3e744b0..dcfd4ca 100644
+--- a/client/src/components/ui/FileThumbnail.jsx
++++ b/client/src/components/ui/FileThumbnail.jsx
+@@ -52,7 +52,7 @@ const FileThumbnail = ({ item }) => {
+       )}
+       {isVideo && (
+         <span className="absolute inset-0 flex items-center justify-center">
+-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-900/70 text-white transition-colors duration-150 group-hover:bg-blue-600">
++          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-900/70 text-white transition-colors duration-150 group-hover:bg-cyan-700">
+             <LuPlay size={18} className="ml-0.5 fill-current" />
+           </span>
+         </span>
+diff --git a/client/src/components/ui/Modal.jsx b/client/src/components/ui/Modal.jsx
+index 4933e65..8d57bc7 100644
+--- a/client/src/components/ui/Modal.jsx
++++ b/client/src/components/ui/Modal.jsx
+@@ -15,7 +15,7 @@ const Modal = ({
+   useDialogBehaviour(ref, onClose, canClose);
+ 
+   return createPortal(
+-    <div className="overlay fixed inset-0 z-50 flex items-end justify-center bg-primary/50 sm:items-center sm:p-4">
++    <div className="overlay fixed inset-0 z-50 flex items-end justify-center bg-gray-950/50 sm:items-center sm:p-4">
+       <div
+         ref={ref}
+         role="dialog"
+@@ -33,7 +33,7 @@ const Modal = ({
+           </div>
+           <button
+             type="button"
+-            className="icon-btn disabled:cursor-not-allowed disabled:opacity-40"
++            className="icon-btn "
+             aria-label="Close"
+             title={canClose ? "Close" : "Wait for the upload to finish"}
+             disabled={!canClose}
+diff --git b/client/src/components/ui/Tooltip.jsx b/client/src/components/ui/Tooltip.jsx
+new file mode 100644
+index 0000000..bd3a3c1
+--- /dev/null
++++ b/client/src/components/ui/Tooltip.jsx
+@@ -0,0 +1,69 @@
++import { cloneElement, useEffect, useRef, useState } from "react";
++import { createPortal } from "react-dom";
++
++const GAP = 8;
++
++const getPosition = (element, side) => {
++  const box = element.getBoundingClientRect();
++  return side === "right"
++    ? { left: box.right + GAP, top: box.top + box.height / 2, transform: "translateY(-50%)" }
++    : { left: box.left + box.width / 2, top: box.bottom + GAP, transform: "translateX(-50%)" };
++};
++
++// Label for an icon-only control, on hover and keyboard focus. The control
++// still needs its own aria-label, so the tooltip is hidden from screen readers.
++const Tooltip = ({ label, side = "bottom", children }) => {
++  const [position, setPosition] = useState(null);
++  const timer = useRef(null);
++
++  const hide = () => {
++    clearTimeout(timer.current);
++    setPosition(null);
++  };
++  const show = (element, delay) => {
++    clearTimeout(timer.current);
++    timer.current = setTimeout(() => {
++      if (element.isConnected) setPosition(getPosition(element, side));
++    }, delay);
++  };
++
++  useEffect(() => () => clearTimeout(timer.current), []);
++
++  // Scrolling or Escape would leave the label in the wrong place
++  useEffect(() => {
++    if (!position) return;
++    const handleKeyDown = (event) => event.key === "Escape" && setPosition(null);
++    const handleScroll = () => setPosition(null);
++    document.addEventListener("keydown", handleKeyDown);
++    window.addEventListener("scroll", handleScroll, true);
++    return () => {
++      document.removeEventListener("keydown", handleKeyDown);
++      window.removeEventListener("scroll", handleScroll, true);
++    };
++  }, [position]);
++
++  if (!label) return children;
++
++  return (
++    <>
++      {cloneElement(children, {
++        onMouseEnter: (event) => show(event.currentTarget, 300),
++        onMouseLeave: hide,
++        onFocus: (event) => {
++          if (event.currentTarget.matches(":focus-visible")) show(event.currentTarget, 0);
++        },
++        onBlur: hide,
++        onMouseDown: hide,
++      })}
++      {position &&
++        createPortal(
++          <span className="tooltip" style={position} aria-hidden="true">
++            {label}
++          </span>,
++          document.body,
++        )}
++    </>
++  );
++};
++
++export default Tooltip;
+diff --git a/client/src/index.css b/client/src/index.css
+index 0ed3926..0477559 100644
+--- a/client/src/index.css
++++ b/client/src/index.css
+@@ -10,11 +10,7 @@ input:-webkit-autofill {
+ 
+ @layer base {
+   body {
+-    @apply bg-gray-50 font-sans text-gray-900 antialiased;
+-    background-image:
+-      radial-gradient(ellipse at 95% -8%, #e9e0ff 0, transparent 30%),
+-      radial-gradient(ellipse at 30% 100%, #f0eaff 0, transparent 25%);
+-    background-attachment: fixed;
++    @apply bg-canvas font-sans text-gray-900 antialiased;
+   }
+ 
+   button:not(:disabled),
+@@ -23,7 +19,7 @@ input:-webkit-autofill {
+   }
+ 
+   :focus-visible {
+-    @apply outline-none ring-2 ring-blue-400 ring-offset-2;
++    @apply outline-none ring-2 ring-focus ring-offset-2;
+   }
+ }
+ 
+@@ -33,47 +29,56 @@ input:-webkit-autofill {
+      success for exports and downloads (neutral, so it does not compete
+      with the primary action), danger for destructive actions. */
+   .btn {
+-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold
+-      transition duration-150 hover:-translate-y-0.5 active:translate-y-0
+-      disabled:pointer-events-none disabled:opacity-50;
++    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2
++      text-sm font-semibold transition-colors duration-150;
+   }
+   .btn-sm {
+-    @apply px-3 py-1.5 text-[13px];
++    @apply min-h-8 px-3 py-1 text-[13px];
+   }
+   .btn-primary {
+-    @apply bg-blue-600 bg-brand text-white shadow-brand hover:brightness-95;
+-  }
+-  .btn-success {
+-    @apply border border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:shadow-md hover:shadow-blue-900/10;
++    @apply bg-blue-600 text-white shadow-sm hover:bg-blue-700 active:bg-blue-800;
+   }
+   .btn-danger {
+-    @apply bg-red-600 text-white shadow-sm hover:bg-red-700;
++    @apply bg-red-600 text-white shadow-sm hover:bg-red-700 active:bg-red-800;
++  }
++  .btn-secondary,
++  .btn-success {
++    @apply border-control bg-white text-gray-800 hover:border-blue-600 hover:bg-blue-50 hover:text-blue-700
++      active:bg-blue-100;
+   }
+-  .btn-secondary {
+-    @apply border border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:shadow-md hover:shadow-blue-900/10;
++  /* Grey only ever means unavailable */
++  .btn:disabled {
++    @apply cursor-not-allowed border-gray-200 bg-gray-200 text-gray-500 opacity-100 shadow-none;
+   }
+ 
+   /* Form controls */
+   .form-input,
+   .form-input-base {
+-    @apply w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900
+-      transition placeholder:text-gray-500 hover:border-blue-300
+-      focus:border-blue-400 focus:outline-none focus:ring-[3px] focus:ring-blue-400/20
+-      disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500;
++    @apply min-h-10 w-full rounded-lg border border-control bg-white px-3 py-2 text-sm text-gray-900
++      transition-colors duration-150 placeholder:text-gray-500 hover:border-gray-500
++      focus:border-focus focus:outline-none focus:ring-[3px] focus:ring-focus/20
++      disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-gray-100 disabled:text-gray-500;
++  }
++  select.form-input:not([multiple]) {
++    appearance: none;
++    padding-right: 2.25rem;
++    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
++    background-position: right 0.75rem center;
++    background-repeat: no-repeat;
+   }
+   .form-input-sm {
+-    @apply px-2 py-1.5;
++    @apply min-h-8 px-2 py-1;
+   }
+ 
+   /* Surfaces */
+   .card {
+-    @apply rounded-2xl border border-gray-200 bg-white shadow-card;
++    @apply rounded-xl border border-gray-200 bg-white shadow-card;
+   }
+   .modal-panel {
+-    @apply rounded-2xl border border-blue-200 bg-white shadow-2xl shadow-blue-950/30;
++    @apply rounded-xl border border-gray-200 bg-white shadow-2xl;
+   }
+   .overlay {
+-    @apply animate-fade-in backdrop-blur-sm;
++    @apply animate-fade-in;
+   }
+   .overlay > * {
+     @apply animate-pop-in;
+@@ -84,31 +89,32 @@ input:-webkit-autofill {
+     @apply font-display text-2xl font-bold tracking-tight text-gray-900 md:text-[28px] md:leading-9;
+   }
+   .eyebrow {
+-    @apply text-[11px] font-extrabold uppercase tracking-[0.16em] text-blue-600;
++    @apply text-xs font-bold uppercase tracking-[0.08em] text-violet-700;
+   }
+   .stat-value {
+     @apply font-display text-3xl font-bold tracking-tight text-gray-900;
+   }
+   .section-title {
+-    @apply text-base font-bold text-gray-900;
++    @apply text-lg font-semibold text-gray-900;
+   }
+ 
+   /* Tables */
+   .table-head {
+-    @apply z-[1] bg-[#faf8ff] text-[11px] text-gray-500;
++    @apply z-[1] bg-gray-50 text-[11.5px] text-gray-600;
+   }
+   .table-head th {
+-    @apply font-bold uppercase tracking-wide;
++    @apply font-semibold uppercase tracking-normal;
+   }
+ 
+   .card tbody tr {
+-    @apply transition-colors duration-150 hover:bg-[#f9f6ff];
++    @apply transition-colors duration-150 hover:bg-gray-50;
+   }
+   .icon-btn {
+-    @apply rounded-md p-1.5 text-gray-500 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-900;
++    @apply rounded-md p-1.5 text-gray-600 transition-colors duration-150 hover:bg-blue-50 hover:text-blue-700
++      active:bg-blue-100 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-gray-400;
+   }
+   .icon-btn-danger {
+-    @apply hover:bg-red-50 hover:text-red-600;
++    @apply hover:bg-red-50 hover:text-red-600 active:bg-red-100;
+   }
+ 
+   /* Text inside cards, dialogs and tables is one step smaller than on the page */
+@@ -122,13 +128,13 @@ input:-webkit-autofill {
+     @apply text-sm;
+   }
+   :is(.card, .modal-panel) .section-title {
+-    @apply text-[15px];
++    @apply text-base;
+   }
+   :is(.card, .modal-panel) .btn-sm {
+     @apply text-xs;
+   }
+   :is(.card, .modal-panel) .table-head {
+-    @apply text-[11px];
++    @apply text-[11.5px];
+   }
+ 
+   /* Scrolls as usual, without showing the scroll bar */
+@@ -170,102 +176,39 @@ input:-webkit-autofill {
+ 
+   /* Tab switcher */
+   .tabs {
+-    @apply inline-flex gap-1 rounded-xl bg-[#efebfa] p-1;
++    @apply inline-flex gap-1 rounded-lg border border-gray-200 bg-gray-200/70 p-1;
+   }
+   .tab {
+-    @apply relative rounded-md px-3 py-1.5 text-[13px] font-bold text-gray-500 transition-colors hover:text-blue-600;
++    @apply relative rounded-md px-3 py-1.5 text-[13px] font-semibold text-gray-600 transition-colors hover:text-gray-900;
+   }
+   .tab-active {
+-    @apply text-blue-700;
++    @apply text-blue-700 hover:text-blue-700;
+   }
+-}
+ 
+-/* Outlined shapes behind the sidebar and login panel */
+-@keyframes shape-float {
+-  from {
+-    transform: rotate(25deg) translateY(0);
++  /* Page numbers. Works on a ReactPaginate list and on plain buttons */
++  .pagination {
++    @apply flex flex-wrap items-center justify-center gap-1.5 text-sm;
+   }
+-  to {
+-    transform: rotate(55deg) translateY(-30px);
++  .pagination :is(a, button) {
++    @apply flex h-9 min-w-9 items-center justify-center gap-1 rounded-lg border border-gray-300 bg-white px-3
++      font-medium text-gray-700 transition-colors duration-150 hover:border-blue-600 hover:bg-blue-50 hover:text-blue-700;
+   }
+-}
+-@keyframes orb-float {
+-  to {
+-    transform: translateY(-25px);
++  .pagination .selected a,
++  .pagination button[aria-current="page"] {
++    @apply border-blue-600 bg-blue-600 text-white hover:bg-blue-700 hover:text-white;
+   }
+-}
+-@keyframes diamond-turn {
+-  from {
+-    transform: rotate(45deg);
++  .pagination .disabled a,
++  .pagination button:disabled {
++    @apply cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400;
+   }
+-  to {
+-    transform: rotate(405deg);
++  .pagination .break a {
++    @apply border-transparent bg-transparent px-1;
++  }
++
++  .tooltip {
++    @apply pointer-events-none fixed z-[60] animate-fade-in whitespace-nowrap rounded-md bg-gray-900 px-2.5 py-1.5
++      text-xs font-medium text-white shadow-raised;
+   }
+-}
+-.geo-shapes {
+-  position: absolute;
+-  inset: 0;
+-  z-index: -1;
+-  overflow: hidden;
+-  pointer-events: none;
+-}
+-.geo-shapes i {
+-  position: absolute;
+-  display: block;
+-}
+-.geo-square {
+-  top: 105px;
+-  right: -173px;
+-  width: 260px;
+-  height: 260px;
+-  border: 1px solid #b5a0ff47;
+-  border-radius: 44px;
+-  animation: shape-float 15s ease-in-out infinite alternate;
+-}
+-.geo-orb {
+-  bottom: 95px;
+-  left: -143px;
+-  width: 205px;
+-  height: 205px;
+-  border: 1px solid #a898e74f;
+-  border-radius: 50%;
+-  box-shadow: 0 0 0 26px #9e89e614, 0 0 0 58px #9e89e60c;
+-  animation: orb-float 13s ease-in-out infinite alternate;
+-}
+-.geo-diamond {
+-  top: 58px;
+-  right: -27px;
+-  width: 65px;
+-  height: 65px;
+-  border: 2px solid #b8a3ff66;
+-  animation: diamond-turn 25s linear infinite;
+-}
+-.geo-tile {
+-  top: 46%;
+-  left: -54px;
+-  width: 95px;
+-  height: 95px;
+-  border: 1px solid #bdadff50;
+-  border-radius: 28%;
+-  transform: rotate(32deg);
+-}
+-.geo-dots {
+-  right: 24px;
+-  bottom: 90px;
+-  width: 11px;
+-  height: 11px;
+-  border-radius: 3px;
+-  background: #b7a0ff90;
+-  box-shadow: -28px 32px 0 #ffffff33, 32px -30px 0 #9580fd70;
+-  transform: rotate(45deg);
+-}
+-.geo-ring {
+-  right: -65px;
+-  bottom: -40px;
+-  width: 115px;
+-  height: 115px;
+-  border: 1px dashed #d7c5ff70;
+-  border-radius: 50%;
+ }
+ 
+ /* Decorative line art */
+@@ -293,18 +236,18 @@ input:-webkit-autofill {
+   padding: 0 1.5rem;
+   font-size: 1.0625rem;
+   font-weight: 600;
+-  color: #262344;
++  color: theme('colors.gray.900');
+ }
+ .swal2-popup.swal2-modal .swal2-html-container {
+   margin: 0;
+   padding: 0.5rem 1.5rem 0;
+   font-size: 0.875rem;
+-  color: #575274;
++  color: theme('colors.gray.600');
+ }
+ .swal2-popup.swal2-modal .swal2-input-label {
+   margin-top: 1rem;
+   font-size: 0.8125rem;
+-  color: #423c61;
++  color: theme('colors.gray.700');
+ }
+ .swal2-popup.swal2-modal .swal2-input {
+   height: 2.5rem;
+@@ -324,20 +267,20 @@ input:-webkit-autofill {
+   font-weight: 500;
+ }
+ .swal2-popup .swal2-styled.swal2-confirm {
+-  --swal2-confirm-button-background-color: #6354df;
++  --swal2-confirm-button-background-color: theme('colors.blue.600');
+ }
+ .swal2-popup .swal2-styled.swal2-confirm.swal-danger {
+-  background-color: #ca3f56 !important;
++  background-color: theme('colors.red.600') !important;
+ }
+ .swal2-popup .swal2-styled.swal2-cancel {
+-  border: 1px solid #d3cce6;
++  border: 1px solid theme('colors.control');
+   background-color: #fff !important;
+-  color: #423c61 !important;
++  color: theme('colors.gray.700') !important;
+ }
+ .swal2-popup.swal2-toast {
+-  border: 1px solid #e6e1f2;
++  border: 1px solid theme('colors.gray.200');
+   border-radius: 0.75rem;
+-  box-shadow: 0 8px 24px -6px rgb(61 41 108 / 0.2);
++  box-shadow: 0 6px 18px -6px #0f172a33;
+   font-family: inherit;
+ }
+ .swal2-popup.swal2-toast .swal2-icon {
+@@ -346,11 +289,11 @@ input:-webkit-autofill {
+ .swal2-popup.swal2-toast .swal2-title {
+   font-size: 0.875rem;
+   font-weight: 600;
+-  color: #262344;
++  color: theme('colors.gray.900');
+ }
+ .swal2-popup.swal2-toast .swal2-html-container {
+   font-size: 0.8125rem;
+-  color: #575274;
++  color: theme('colors.gray.600');
+ }
+ 
+ @media (prefers-reduced-motion: reduce) {
+diff --git a/client/src/pages/Auth/Login.jsx b/client/src/pages/Auth/Login.jsx
+index 4139738..b7eaa52 100644
+--- a/client/src/pages/Auth/Login.jsx
++++ b/client/src/pages/Auth/Login.jsx
+@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
+ import concordLogo from "../../assets/Sidebar-a/concord_logo.png";
+ import { motion, AnimatePresence } from "framer-motion";
+ import { loginData } from "../../data/loginData.js";
+-import GeoShapes from "../../components/GeoShapes";
+ import LineArt from "../../components/LineArt";
+ import { useFormik } from "formik";
+ import * as yup from "yup";
+@@ -335,9 +334,9 @@ const Login = () => {
+ 
+               <motion.a
+                 href="/user/registration"
+-                style={{ color: "#6354df" }}
++                style={{ color: "#4f46e5" }}
+                 className="text-center mt-4 font-semibold tracking-wide"
+-                whileHover={{ color: "#43369f" }}
++                whileHover={{ color: "#3730a3" }}
+                 transition={{ duration: 0.5 }}
+               >
+                 Register from here
+@@ -348,9 +347,8 @@ const Login = () => {
+ 
+         {/* Image Carousel Section */}
+         <section className="relative isolate hidden w-1/2 overflow-hidden bg-sidebar md:block">
+-          <GeoShapes />
+           <LineArt className="absolute -right-[20%] top-[-15%] w-[110%] text-blue-300/50" />
+-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-primary via-primary/90 to-transparent p-10 pt-24 lg:p-14 lg:pt-32">
++          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-sidebar via-sidebar/90 to-transparent p-10 pt-24 lg:p-14 lg:pt-32">
+             <AnimatePresence mode="wait" initial={false}>
+               <motion.div
+                 key={currentSlide}
+diff --git a/client/src/pages/DocumentGallery.jsx b/client/src/pages/DocumentGallery.jsx
+index 08530ae..03b61da 100644
+--- a/client/src/pages/DocumentGallery.jsx
++++ b/client/src/pages/DocumentGallery.jsx
+@@ -263,8 +263,8 @@ const DocumentGallery = () => {
+       text: `Are you sure you want to delete "${fileName}"?`,
+       icon: "warning",
+       showCancelButton: true,
+-      confirmButtonColor: "#ca3f56",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#b91c1c",
++      cancelButtonColor: "#5b6b82",
+       confirmButtonText: "Yes, delete it!",
+       cancelButtonText: "Cancel",
+     });
+@@ -375,7 +375,7 @@ const DocumentGallery = () => {
+             disabled={loading}
+             className="text-sm text-blue-600 hover:text-blue-800 disabled:opacity-50 px-3 py-1 rounded hover:bg-blue-50 flex items-center gap-2"
+           >
+-            {loading ? <BeatLoader size={5} color="#7a68ea" /> : "Refresh"}
++            {loading ? <BeatLoader size={5} color="#5f62f0" /> : "Refresh"}
+           </button>
+         </div>
+       </div>
+@@ -400,7 +400,7 @@ const DocumentGallery = () => {
+         {loading ? (
+           <div className="flex justify-center items-center py-12">
+             <div className="text-center">
+-              <BeatLoader color="#7a68ea" size={15} />
++              <BeatLoader color="#5f62f0" size={15} />
+               <p className="mt-4 text-gray-600">
+                 Loading documents from cloud storage...
+               </p>
+diff --git a/client/src/pages/HelperImageGallery.jsx b/client/src/pages/HelperImageGallery.jsx
+index be33797..d816a65 100644
+--- a/client/src/pages/HelperImageGallery.jsx
++++ b/client/src/pages/HelperImageGallery.jsx
+@@ -165,8 +165,8 @@ const HelperImageGallery = () => {
+       text: `Are you sure you want to delete "${fileName}"?`,
+       icon: "warning",
+       showCancelButton: true,
+-      confirmButtonColor: "#ca3f56",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#b91c1c",
++      cancelButtonColor: "#5b6b82",
+       confirmButtonText: "Yes, delete it!",
+       cancelButtonText: "Cancel",
+     });
+@@ -271,7 +271,7 @@ const HelperImageGallery = () => {
+             disabled={loading}
+             className="text-sm text-blue-600 hover:text-blue-800 disabled:opacity-50 px-3 py-1 rounded hover:bg-blue-50 flex items-center gap-2"
+           >
+-            {loading ? <BeatLoader size={5} color="#7a68ea" /> : "Refresh"}
++            {loading ? <BeatLoader size={5} color="#5f62f0" /> : "Refresh"}
+           </button>
+         </div>
+       </div>
+@@ -303,7 +303,7 @@ const HelperImageGallery = () => {
+         {loading ? (
+           <div className="flex justify-center items-center py-12">
+             <div className="text-center">
+-              <BeatLoader color="#7a68ea" size={15} />
++              <BeatLoader color="#5f62f0" size={15} />
+               <p className="mt-4 text-gray-600">
+                 Loading helper operation images from cloud storage...
+               </p>
+diff --git a/client/src/pages/ImageGallery.jsx b/client/src/pages/ImageGallery.jsx
+index 2dec157..721bfc3 100644
+--- a/client/src/pages/ImageGallery.jsx
++++ b/client/src/pages/ImageGallery.jsx
+@@ -222,8 +222,8 @@ const ImageGallery = () => {
+       text: `Are you sure you want to delete "${fileName}"?`,
+       icon: "warning",
+       showCancelButton: true,
+-      confirmButtonColor: "#ca3f56",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#b91c1c",
++      cancelButtonColor: "#5b6b82",
+       confirmButtonText: "Yes, delete it!",
+       cancelButtonText: "Cancel",
+     });
+@@ -328,7 +328,7 @@ const ImageGallery = () => {
+             disabled={loading}
+             className="text-sm text-blue-600 hover:text-blue-800 disabled:opacity-50 px-3 py-1 rounded hover:bg-blue-50 flex items-center gap-2"
+           >
+-            {loading ? <BeatLoader size={5} color="#7a68ea" /> : "Refresh"}
++            {loading ? <BeatLoader size={5} color="#5f62f0" /> : "Refresh"}
+           </button>
+         </div>
+       </div>
+@@ -351,7 +351,7 @@ const ImageGallery = () => {
+         {loading ? (
+           <div className="flex justify-center items-center py-12">
+             <div className="text-center">
+-              <BeatLoader color="#7a68ea" size={15} />
++              <BeatLoader color="#5f62f0" size={15} />
+               <p className="mt-4 text-gray-600">
+                 Loading images from cloud storage...
+               </p>
+diff --git a/client/src/pages/LayoutAttachmentPage.jsx b/client/src/pages/LayoutAttachmentPage.jsx
+index 4e7e9f1..695e370 100644
+--- a/client/src/pages/LayoutAttachmentPage.jsx
++++ b/client/src/pages/LayoutAttachmentPage.jsx
+@@ -227,8 +227,8 @@ export const LayoutAttachmentPage = () => {
+       text: `Are you sure you want to delete "${fileName}"?`,
+       icon: "warning",
+       showCancelButton: true,
+-      confirmButtonColor: "#ca3f56",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#b91c1c",
++      cancelButtonColor: "#5b6b82",
+       confirmButtonText: "Yes, delete it!",
+       cancelButtonText: "Cancel",
+     });
+@@ -458,7 +458,7 @@ export const LayoutAttachmentPage = () => {
+         {loading ? (
+           <div className="flex justify-center items-center py-12">
+             <div className="text-center">
+-              <BeatLoader color="#7a68ea" size={15} />
++              <BeatLoader color="#5f62f0" size={15} />
+               <p className="mt-4 text-gray-600">Loading tech packs...</p>
+             </div>
+           </div>
+diff --git a/client/src/pages/SpecialVideoUpload.jsx b/client/src/pages/SpecialVideoUpload.jsx
+index b707810..df3929d 100644
+--- a/client/src/pages/SpecialVideoUpload.jsx
++++ b/client/src/pages/SpecialVideoUpload.jsx
+@@ -790,9 +790,9 @@ const SpecialVideoUpload = () => {
+                   onChange={handleSeek}
+                   className="w-full"
+                   style={{
+-                    background: `linear-gradient(to right, #7a68ea ${
++                    background: `linear-gradient(to right, #5f62f0 ${
+                       (currentTime / (duration || recordingTime || 1)) * 100
+-                    }%, #575274 ${(currentTime / (duration || recordingTime || 1)) * 100}%)`,
++                    }%, #475569 ${(currentTime / (duration || recordingTime || 1)) * 100}%)`,
+                   }}
+                 />
+                 <div className="flex justify-between items-center mt-2">
+@@ -814,7 +814,7 @@ const SpecialVideoUpload = () => {
+ 
+         {status === "loading" && (
+           <div className="absolute inset-0 bg-black/80 flex items-center justify-center">
+-            <ClipLoader size={30} color="#7a68ea" />
++            <ClipLoader size={30} color="#5f62f0" />
+             <p className="mt-3 text-sm">Starting camera...</p>
+           </div>
+         )}
+diff --git a/client/src/pages/SpecialVideos.jsx b/client/src/pages/SpecialVideos.jsx
+index 218c6f1..3ffe3f8 100644
+--- a/client/src/pages/SpecialVideos.jsx
++++ b/client/src/pages/SpecialVideos.jsx
+@@ -346,7 +346,7 @@ const SpecialVideos = () => {
+       showCancelButton: true,
+       confirmButtonText: "Delete",
+       cancelButtonText: "Cancel",
+-      confirmButtonColor: "#ca3f56",
++      confirmButtonColor: "#b91c1c",
+     });
+ 
+     if (result.isConfirmed) {
+diff --git a/client/src/pages/TechPackGallery.jsx b/client/src/pages/TechPackGallery.jsx
+index 5a83da9..c6b4329 100644
+--- a/client/src/pages/TechPackGallery.jsx
++++ b/client/src/pages/TechPackGallery.jsx
+@@ -213,8 +213,8 @@ const TechPackGallery = () => {
+       text: `Are you sure you want to delete "${fileName}"? This will remove it for all operations in this style.`,
+       icon: "warning",
+       showCancelButton: true,
+-      confirmButtonColor: "#ca3f56",
+-      cancelButtonColor: "#716c8e",
++      confirmButtonColor: "#b91c1c",
++      cancelButtonColor: "#5b6b82",
+       confirmButtonText: "Yes, delete it!",
+       cancelButtonText: "Cancel",
+     });
+@@ -332,7 +332,7 @@ const TechPackGallery = () => {
+             disabled={loading}
+             className="text-sm text-blue-600 hover:text-blue-800 disabled:opacity-50 px-3 py-1 rounded hover:bg-blue-50 flex items-center gap-2"
+           >
+-            {loading ? <BeatLoader size={5} color="#7a68ea" /> : "Refresh"}
++            {loading ? <BeatLoader size={5} color="#5f62f0" /> : "Refresh"}
+           </button>
+         </div>
+       </div>
+@@ -356,7 +356,7 @@ const TechPackGallery = () => {
+         {loading ? (
+           <div className="flex justify-center items-center py-12">
+             <div className="text-center">
+-              <BeatLoader color="#7a68ea" size={15} />
++              <BeatLoader color="#5f62f0" size={15} />
+               <p className="mt-4 text-gray-600">
+                 Loading style tech packs from cloud storage...
+               </p>
+diff --git a/client/src/pages/ViewMachinePage.jsx b/client/src/pages/ViewMachinePage.jsx
+index f3b75f9..d5ae6f1 100644
+--- a/client/src/pages/ViewMachinePage.jsx
++++ b/client/src/pages/ViewMachinePage.jsx
+@@ -95,7 +95,7 @@ const ViewMachine = () => {
+     return (
+       <div className="flex items-center justify-center min-h-[60vh]">
+         <div className="text-center">
+-          <BeatLoader color="#7a68ea" size={15} />
++          <BeatLoader color="#5f62f0" size={15} />
+           <p className="mt-4 text-gray-600">Loading machine details...</p>
+         </div>
+       </div>
+diff --git a/client/tailwind.config.js b/client/tailwind.config.js
+index fa6037f..3172fd5 100644
+--- a/client/tailwind.config.js
++++ b/client/tailwind.config.js
+@@ -7,85 +7,87 @@ export default {
+         sans: ["DM Sans", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+         display: ["Space Grotesk", "DM Sans", "system-ui", "sans-serif"],
+       },
+-      // Indigo + lavender theme. The stock scale names are kept, so every
+-      // screen that uses blue-*, gray-* and so on follows the theme.
++      // Design tokens. See docs/UI_DESIGN_GUIDELINES.md.
++      // The stock scale names are kept, so every screen that uses blue-*,
++      // gray-* and so on follows the theme. `blue` is the indigo brand scale.
+       colors: {
+-        primary: "#201746",
+-        secondary: "#302269",
+-        accent: "#f0edff",
++        canvas: "#f1f5f9",
++        // Input borders need 3:1 against white, which gray-300 does not reach
++        control: "#8290a5",
++        focus: "#2563eb",
++        link: "#2563eb",
++        sidebar: {
++          DEFAULT: "#172554",
++          hover: "#253b68",
++          text: "#dbe4f5",
++          muted: "#a9b9dc",
++        },
+         blue: {
+-          50: "#f4f1ff",
+-          100: "#ebe5ff",
+-          200: "#d9cffc",
+-          300: "#bbabf5",
+-          400: "#9882ed",
+-          500: "#7a68ea",
+-          600: "#6354df",
+-          700: "#5343c4",
+-          800: "#43369f",
+-          900: "#352568",
+-          950: "#201746",
++          50: "#eef2ff",
++          100: "#e0e7ff",
++          200: "#c7d2fe",
++          300: "#a5b4fc",
++          400: "#818cf8",
++          500: "#5f62f0",
++          600: "#4f46e5",
++          700: "#4338ca",
++          800: "#3730a3",
++          900: "#312e81",
++          950: "#1e1b4b",
+         },
+         gray: {
+-          50: "#f7f6fc",
+-          100: "#f0eef8",
+-          200: "#e6e1f2",
+-          300: "#d3cce6",
+-          400: "#a39dbd",
+-          500: "#716c8e",
+-          600: "#575274",
+-          700: "#423c61",
+-          800: "#2d2850",
+-          900: "#262344",
+-          950: "#17122f",
++          50: "#f8fafc",
++          100: "#f1f5f9",
++          200: "#e2e8f0",
++          300: "#cbd5e1",
++          400: "#94a3b8",
++          // Darker than the usual slate, so it is readable on the canvas
++          500: "#5b6b82",
++          600: "#475569",
++          700: "#334155",
++          800: "#1e293b",
++          900: "#0f172a",
++          950: "#020617",
+         },
+         green: {
+-          50: "#e9faf4",
+-          100: "#d3f4e8",
+-          200: "#aae8d3",
+-          300: "#74d7bc",
+-          400: "#3cc4a7",
+-          500: "#17a690",
+-          600: "#0f7f6d",
+-          700: "#0f6759",
+-          800: "#115249",
+-          900: "#12443d",
++          50: "#ecfdf5",
++          100: "#d1fae5",
++          200: "#a7f3d0",
++          300: "#6ee7b7",
++          400: "#34d399",
++          500: "#04805b",
++          600: "#047857",
++          700: "#065f46",
++          800: "#064e3b",
++          900: "#053b2d",
+         },
+         red: {
+-          50: "#fff1f2",
+-          100: "#ffe3e6",
+-          200: "#fccad0",
+-          300: "#f5a3ad",
+-          400: "#ea7583",
+-          500: "#dc5566",
+-          600: "#ca3f56",
+-          700: "#a93046",
+-          800: "#8a2a3d",
+-          900: "#6f2636",
++          50: "#fef2f2",
++          100: "#fee2e2",
++          200: "#fecaca",
++          300: "#fca5a5",
++          400: "#f87171",
++          500: "#dc2626",
++          600: "#b91c1c",
++          700: "#991b1b",
++          800: "#7f1d1d",
++          900: "#641515",
+         },
+       },
+-      backgroundImage: {
+-        sidebar: "linear-gradient(162deg, #201749 0%, #302269 56%, #211646 100%)",
+-        "nav-active": "linear-gradient(105deg, #7163e8a8, #a28df05c)",
+-        brand: "linear-gradient(110deg, #6354df, #8062e2)",
+-        tint: "linear-gradient(130deg, #f0edff, #f4eaff)",
+-      },
+       boxShadow: {
+-        card: "0 7px 30px #3d296c0d",
+-        raised: "0 11px 34px #3d296c1f",
+-        brand: "0 7px 19px #6f5de84b",
+-        "nav-active": "inset 3px 0 #d7c3ff, 0 5px 15px #130b3260",
++        card: "0 1px 2px #0f172a0f",
++        raised: "0 6px 18px -6px #0f172a33",
+       },
+       keyframes: {
+         "fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },
+         "pop-in": {
+-          from: { opacity: "0", transform: "translateY(12px) scale(0.97)" },
++          from: { opacity: "0", transform: "translateY(8px) scale(0.98)" },
+           to: { opacity: "1", transform: "none" },
+         },
+       },
+       animation: {
+         "fade-in": "fade-in 0.18s ease-out",
+-        "pop-in": "pop-in 0.24s cubic-bezier(0.16, 1, 0.3, 1)",
++        "pop-in": "pop-in 0.2s cubic-bezier(0.16, 1, 0.3, 1)",
+       },
+     },
+   },
+diff --git b/client/theme.colors.js b/client/theme.colors.js
+new file mode 100644
+index 0000000..1d12f90
+--- /dev/null
++++ b/client/theme.colors.js
+@@ -0,0 +1,196 @@
++import colors from "tailwindcss/colors";
++import plugin from "tailwindcss/plugin";
++
++// Colours of light and dark mode. Classes such as text-gray-600 and bg-blue-50
++// read a CSS variable, so they follow the mode without a dark: variant.
++// In dark mode the scales are turned around: 50 is a dark tint, 900 is light.
++
++const blue = {
++  50: "#eef2ff",
++  100: "#e0e7ff",
++  200: "#c7d2fe",
++  300: "#a5b4fc",
++  400: "#818cf8",
++  500: "#5f62f0",
++  600: "#4f46e5",
++  700: "#4338ca",
++  800: "#3730a3",
++  900: "#312e81",
++  950: "#1e1b4b",
++};
++const gray = {
++  50: "#f8fafc",
++  100: "#f1f5f9",
++  200: "#e2e8f0",
++  300: "#cbd5e1",
++  400: "#94a3b8",
++  // Darker than the usual slate, so it is readable on the canvas
++  500: "#5b6b82",
++  600: "#475569",
++  700: "#334155",
++  800: "#1e293b",
++  900: "#0f172a",
++  950: "#020617",
++};
++const green = {
++  50: "#ecfdf5",
++  100: "#d1fae5",
++  200: "#a7f3d0",
++  300: "#6ee7b7",
++  400: "#34d399",
++  500: "#04805b",
++  600: "#047857",
++  700: "#065f46",
++  800: "#064e3b",
++  900: "#053b2d",
++  950: "#022c22",
++};
++const red = {
++  50: "#fef2f2",
++  100: "#fee2e2",
++  200: "#fecaca",
++  300: "#fca5a5",
++  400: "#f87171",
++  500: "#dc2626",
++  600: "#b91c1c",
++  700: "#991b1b",
++  800: "#7f1d1d",
++  900: "#641515",
++  950: "#450a0a",
++};
++const { amber, cyan, violet } = colors;
++const scales = { blue, gray, green, red, amber, cyan, violet };
++
++// name: [light, dark]
++const single = {
++  surface: ["#ffffff", "#121a2b"],
++  canvas: ["#f1f5f9", "#0b1120"],
++  // Input borders need 3:1 against the surface, which gray-300 does not reach
++  control: ["#8290a5", "#65758f"],
++  focus: ["#2563eb", "#7da2ff"],
++  link: ["#2563eb", "#93b4ff"],
++  // Selected and hovered borders, also around a filled button
++  "line-blue": ["#4f46e5", "#6b6ef6"],
++  sidebar: ["#172554", "#111c40"],
++  "sidebar-hover": ["#253b68", "#1f2f5c"],
++  // Text and background of each season. See utils/seasons.js
++  spring: ["#166534", "#86efac"],
++  "spring-tint": ["#dcfce7", "#14352a"],
++  summer: ["#92400e", "#fcd34d"],
++  "summer-tint": ["#fef3c7", "#3a2e16"],
++  fall: ["#9a3412", "#fdba74"],
++  "fall-tint": ["#ffedd5", "#40291d"],
++  winter: ["#1e40af", "#a3c4ff"],
++  "winter-tint": ["#dbeafe", "#1b2f5a"],
++};
++
++const toRgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
++const mix = (hex, share) => {
++  const base = toRgb(single.surface[1]);
++  return toRgb(hex).map((value, i) => Math.round(value * share + base[i] * (1 - share)));
++};
++
++const darkGray = {
++  50: "#182236",
++  100: "#1e2a41",
++  200: "#2b3950",
++  300: "#3b4b66",
++  400: "#7488a5",
++  500: "#9aaac0",
++  600: "#b3c0d3",
++  700: "#cbd5e1",
++  800: "#e2e8f0",
++  900: "#f1f5f9",
++  950: "#f8fafc",
++};
++const getDark = (name, scale) =>
++  name === "gray"
++    ? Object.fromEntries(Object.entries(darkGray).map(([step, hex]) => [step, toRgb(hex)]))
++    : {
++        50: mix(scale[600], 0.16),
++        100: mix(scale[600], 0.26),
++        200: mix(scale[600], 0.42),
++        300: mix(scale[600], 0.62),
++        400: toRgb(scale[400]),
++        500: toRgb(scale[400]),
++        600: toRgb(scale[400]),
++        700: toRgb(scale[300]),
++        800: toRgb(scale[200]),
++        900: toRgb(scale[100]),
++        950: toRgb(scale[50]),
++      };
++
++const light = {};
++const dark = {};
++for (const [name, scale] of Object.entries(scales)) {
++  const turned = getDark(name, scale);
++  for (const step of Object.keys(turned)) {
++    light[`--${name}-${step}`] = toRgb(scale[step]).join(" ");
++    dark[`--${name}-${step}`] = turned[step].join(" ");
++  }
++}
++for (const [name, [lightHex, darkHex]] of Object.entries(single)) {
++  light[`--${name}`] = toRgb(lightHex).join(" ");
++  dark[`--${name}`] = toRgb(darkHex).join(" ");
++}
++
++const get = (name) => `rgb(var(--${name}) / <alpha-value>)`;
++const getScales = (getValue) =>
++  Object.fromEntries(
++    Object.entries(scales).map(([name, scale]) => [
++      name,
++      Object.fromEntries(
++        Object.keys(scale)
++          .map((step) => [step, getValue(name, Number(step), scale)])
++          .filter(([, value]) => value),
++      ),
++    ]),
++  );
++
++export const themeColors = {
++  colors: {
++    ...getScales((name, step) => get(`${name}-${step}`)),
++    surface: get("surface"),
++    // White in both modes: behind drawings, and as a veil on dark media
++    paper: "#ffffff",
++    canvas: get("canvas"),
++    control: get("control"),
++    focus: get("focus"),
++    link: get("link"),
++    season: Object.fromEntries(
++      ["spring", "summer", "fall", "winter"].flatMap((name) => [
++        [name, get(name)],
++        [`${name}-tint`, get(`${name}-tint`)],
++      ]),
++    ),
++    sidebar: {
++      DEFAULT: get("sidebar"),
++      hover: get("sidebar-hover"),
++      text: "#dbe4f5",
++      muted: "#a9b9dc",
++    },
++  },
++  // Filled buttons, badges and media backgrounds are the same in both modes
++  backgroundColor: {
++    ...getScales((name, step, scale) => (step >= 400 ? scale[step] : null)),
++    white: get("surface"),
++  },
++  // The light steps are only used on dark media, tooltips and filled buttons
++  textColor: getScales((name, step, scale) => (step <= 300 ? scale[step] : null)),
++  borderColor: {
++    blue: { 600: get("line-blue"), 700: get("line-blue"), 800: get("line-blue") },
++  },
++  // Front of a drawn folder
++  gradientColorStops: getScales((name, step, scale) =>
++    step >= 200 && step <= 400 ? scale[step] : null,
++  ),
++  ringOffsetColor: { DEFAULT: "rgb(var(--surface))" },
++};
++
++export const themeModes = plugin(({ addBase }) =>
++  addBase({
++    ":root": { colorScheme: "light", ...light },
++    // Paper stays light
++    "@media screen": { ":root.dark": { colorScheme: "dark", ...dark } },
++  }),
++);

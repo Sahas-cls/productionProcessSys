@@ -1,0 +1,415 @@
+diff --git a/server/.gitignore b/server/.gitignore
+index 7565be8..a57c79c 100644
+--- a/server/.gitignore
++++ b/server/.gitignore
+@@ -9,4 +9,7 @@ node_modules/
+ ./server/node_modules
+ 
+ # remove temp - videos 
+-server/temp/
+\ No newline at end of file
++server/temp/
++
++# files waiting to be removed from storage
++temp/storage-cleanup.queue*
+diff --git a/server/controllers/StyleController.js b/server/controllers/StyleController.js
+index 8f2218a..b027859 100644
+--- a/server/controllers/StyleController.js
++++ b/server/controllers/StyleController.js
+@@ -14,6 +14,12 @@ const {
+   NeedleTypeN,
+   SubOperationMedia,
+   SubOperationTechPack,
++  SubOperationImages,
++  SubOperationFolder,
++  Layout,
++  Helper,
++  HelperImage,
++  HelperVideo,
+ } = require("../models");
+ const ExcelJS = require("exceljs");
+ const { v4: uuidv4 } = require("uuid");
+@@ -21,6 +27,13 @@ const path = require("path");
+ const fs = require("fs");
+ require("dotenv").config();
+ const b2Storage = require("../utils/b2Storage");
++const deleteIfUnused = require("../utils/deleteIfUnused");
++const storageCleanup = require("../utils/storageCleanup");
++
++const toStoredFile = ({ media_url, b2_file_id }) => ({
++  filePath: media_url,
++  fileId: b2_file_id,
++});
+ 
+ // Import B2 Storage helper
+ // const b2Storage = require("../utils/b2Storage");
+@@ -476,6 +489,7 @@ exports.editStyle = async (req, res, next) => {
+     );
+ 
+     const files = req.files || {};
++    const oldImages = [];
+ 
+     const deleteMedia = async (type) => {
+       const media = await StyleMedia.findOne({
+@@ -484,15 +498,8 @@ exports.editStyle = async (req, res, next) => {
+       });
+       if (!media) return;
+ 
+-      if (media.b2_file_id) {
+-        try {
+-          await b2Storage.deleteFile(media.b2_file_id, media.media_url);
+-        } catch (err) {
+-          console.warn(`Failed to delete ${type} from B2:`, err.message);
+-        }
+-      }
+-
+       await media.destroy({ transaction: t });
++      oldImages.push(toStoredFile(media));
+     };
+ 
+     const uploadMedia = async (file, type) => {
+@@ -565,7 +572,13 @@ exports.editStyle = async (req, res, next) => {
+       }
+     }
+ 
++    // The old files go only after the change is saved
++    const removeFiles = storageCleanup.add(
++      oldImages,
++      `image of style ${styleId} replaced or removed`,
++    );
+     await t.commit();
++    removeFiles();
+     res.status(200).json({
+       status: "success",
+       message: "Style updated successfully",
+@@ -580,6 +593,26 @@ exports.editStyle = async (req, res, next) => {
+   }
+ };
+ 
++// Every table with a foreign key to a style. Only its own images (StyleMedia)
++// are left out, because they are deleted with it.
++const STYLE_LINKS = [
++  [MainOperation, "style_no", "main operation"],
++  [
++    SubOperation,
++    "$mainOperation.style_no$",
++    "sub-operation",
++    [{ model: MainOperation, as: "mainOperation", attributes: [] }],
++  ],
++  [Layout, "style_id", "layout"],
++  [Helper, "style_id", "helper operation"],
++  [SubOperationTechPack, "style_id", "attached file"],
++  [SubOperationFolder, "style_id", "folder document"],
++  [SubOperationMedia, "style_id", "operation video"],
++  [SubOperationImages, "style_id", "operation image"],
++  [HelperVideo, "style_id", "helper video"],
++  [HelperImage, "style_id", "helper image"],
++];
++
+ // for delete existing style
+ exports.deleteStyle = async (req, res, next) => {
+   if (req?.user?.userRole !== "Admin" && req?.user?.userRole !== "SuperAdmin") {
+@@ -589,69 +622,25 @@ exports.deleteStyle = async (req, res, next) => {
+   }
+ 
+   const styleId = req.params.id;
+-  const t = await sequelize.transaction(); // Add transaction
+-
+   try {
+-    // Find style with its media
+-    const style = await Style.findByPk(styleId, {
+-      include: [
+-        {
+-          model: StyleMedia,
+-          as: "style_medias",
+-        },
+-      ],
+-      transaction: t,
+-    });
+-
+-    if (!style) {
+-      await t.rollback();
+-      const error = new Error("Cannot find that record in database");
+-      error.status = 404;
+-      return next(error);
+-    }
+-
+-    console.log(
+-      `Deleting style ${styleId} with ${
+-        style.style_medias?.length || 0
+-      } media files`,
+-    );
+-
+-    // 1️⃣ Delete files from B2 storage (if any)
+-    if (style.style_medias && style.style_medias.length > 0) {
+-      for (const media of style.style_medias) {
+-        try {
+-          // Use b2_file_id if available (more reliable)
+-          if (media.b2_file_id) {
+-            console.log(`Deleting B2 file with ID: ${media.b2_file_id}`);
+-            await b2Storage.deleteFile(media.b2_file_id, media.media_url);
+-          } else {
+-            // Fallback: try to delete by file path
+-            console.log(`Deleting B2 file by path: ${media.media_url}`);
+-            await b2Storage.deleteFileByPath(media.media_url);
+-          }
+-          console.log(`✅ Deleted: ${media.media_url}`);
+-        } catch (deleteError) {
+-          console.warn(
+-            `⚠️ Could not delete file ${media.media_url}:`,
+-            deleteError.message,
+-          );
+-          // Continue deleting other files - don't fail entire operation
+-          // File might already be deleted or not exist
+-        }
+-      }
+-    }
+-
+-    // 2️⃣ Delete media records from database
+-    await StyleMedia.destroy({
+-      where: { style_id: styleId },
+-      transaction: t,
++    let removeFiles;
++    await deleteIfUnused({
++      model: Style,
++      id: styleId,
++      name: "style",
++      links: STYLE_LINKS,
++      beforeDelete: async (style, transaction) => {
++        const where = { style_id: style.style_id };
++        const images = await StyleMedia.findAll({ where, transaction });
++        await StyleMedia.destroy({ where, transaction });
++        removeFiles = storageCleanup.add(
++          images.map(toStoredFile),
++          `style ${style.style_id} deleted`,
++        );
++      },
+     });
+-
+-    // 3️⃣ Delete style record
+-    await style.destroy({ transaction: t });
+-
+-    // 4️⃣ Commit transaction
+-    await t.commit();
++    // The style is gone for good, so its image files can go too
++    removeFiles();
+ 
+     res.status(200).json({
+       status: "success",
+@@ -659,7 +648,6 @@ exports.deleteStyle = async (req, res, next) => {
+       deletedStyleId: styleId,
+     });
+   } catch (error) {
+-    await t.rollback();
+     console.error("Delete style error:", error);
+     return next(error);
+   }
+diff --git a/server/utils/deleteIfUnused.js b/server/utils/deleteIfUnused.js
+index baa890d..db6d2a4 100644
+--- a/server/utils/deleteIfUnused.js
++++ b/server/utils/deleteIfUnused.js
+@@ -3,7 +3,9 @@ const db = require("../models");
+ // Deletes one record, or refuses with the reason while other records use it.
+ // links: every table with a foreign key to it, as [model, column, name]. The
+ // database would delete those rows, and everything below them, without asking.
+-module.exports = async ({ model, id, name, links }) => {
++// A link through another table also gives its include as a fourth value.
++// beforeDelete: runs in the same transaction, once nothing uses the record.
++module.exports = async ({ model, id, name, links, beforeDelete }) => {
+   await db.sequelize.transaction(async (transaction) => {
+     // Locking the row makes other requests wait before they can link a new
+     // record to it, so the counts stay true until it is deleted
+@@ -18,9 +20,10 @@ module.exports = async ({ model, id, name, links }) => {
+     }
+ 
+     const linked = [];
+-    for (const [linkedModel, column, linkedName] of links) {
++    for (const [linkedModel, column, linkedName, include] of links) {
+       const count = await linkedModel.count({
+         where: { [column]: id },
++        include,
+         transaction,
+       });
+       if (count > 0) {
+@@ -35,6 +38,7 @@ module.exports = async ({ model, id, name, links }) => {
+       throw error;
+     }
+ 
++    await beforeDelete?.(record, transaction);
+     await record.destroy({ transaction });
+   });
+ };
+diff --git b/server/utils/storageCleanup.js b/server/utils/storageCleanup.js
+new file mode 100644
+index 0000000..1507345
+--- /dev/null
++++ b/server/utils/storageCleanup.js
+@@ -0,0 +1,168 @@
++const fs = require("fs");
++const path = require("path");
++const { randomUUID } = require("crypto");
++const { Op } = require("sequelize");
++const db = require("../models");
++const b2Storage = require("./b2Storage");
++
++// Removes stored files after the records that used them are deleted.
++//
++// Storage can't take part in a database transaction, so a file is only noted
++// here before the commit and removed after it. Every file is checked first: if
++// any record still uses it, because the deletion failed or another record
++// shares it, the file stays. The list is kept on disk, so a failed removal is
++// tried again later, also after a restart.
++//
++// The extension is not .json, because nodemon restarts the server for those.
++const FILE =
++  process.env.STORAGE_CLEANUP_FILE ||
++  path.join(__dirname, "../temp/storage-cleanup.queue");
++const MINUTE = 60 * 1000;
++// Wait after each failed attempt. The last one repeats
++const RETRY_MINUTES = [1, 5, 30, 120, 720, 1440];
++// Longer than a deletion takes. Used when the server stops before start()
++const COMMIT_WAIT = MINUTE;
++
++// Every column that holds the address of a stored file
++const FILE_COLUMNS = [
++  ["StyleMedia", "media_url"],
++  ["SubOperationMedia", "media_url"],
++  ["SubOperationImages", "image_url"],
++  ["SubOperationTechPack", "tech_pack_url"],
++  ["SubOperationFolder", "folder_url"],
++  ["HelperImage", "image_url"],
++  ["HelperVideo", "video_url"],
++  ["AttachmentMedia", "media_url"],
++  ["JigOperationMedia", "media_url"],
++  ["SpecialVideos", "media_url"],
++];
++
++const read = () => {
++  if (!fs.existsSync(FILE)) return [];
++  try {
++    return JSON.parse(fs.readFileSync(FILE, "utf8"));
++  } catch (error) {
++    // Keep the unreadable list for a person to look at
++    const copy = `${FILE}.unreadable-${Date.now()}`;
++    fs.renameSync(FILE, copy);
++    console.error(`Storage cleanup: list moved to ${copy}:`, error.message);
++    return [];
++  }
++};
++
++let jobs = read();
++let timer = null;
++let running = null;
++
++const save = () => {
++  fs.mkdirSync(path.dirname(FILE), { recursive: true });
++  fs.writeFileSync(`${FILE}.tmp`, JSON.stringify(jobs, null, 2));
++  fs.renameSync(`${FILE}.tmp`, FILE);
++};
++
++const isUsed = async ({ filePath, fileId }) => {
++  for (const [model, column] of FILE_COLUMNS) {
++    const count = await db[model].count({
++      where: {
++        [Op.or]: [
++          { [column]: filePath },
++          ...(fileId ? [{ b2_file_id: fileId }] : []),
++        ],
++      },
++    });
++    if (count > 0) return true;
++  }
++  return false;
++};
++
++const removeFile = async ({ filePath, fileId }) => {
++  await b2Storage.authorize();
++  if (!fileId) return b2Storage.deleteFileByPath(filePath);
++  try {
++    return await b2Storage.deleteFile(fileId, filePath);
++  } catch (error) {
++    // Already gone, which is the result we want
++    if (error.response?.data?.code === "file_not_present") return null;
++    throw error;
++  }
++};
++
++const handleJob = async (job) => {
++  try {
++    if (await isUsed(job)) {
++      console.log(`Storage cleanup: kept ${job.filePath}, still in use`);
++    } else {
++      await removeFile(job);
++      console.log(`Storage cleanup: removed ${job.filePath} (${job.reason})`);
++    }
++    jobs = jobs.filter(({ id }) => id !== job.id);
++  } catch (error) {
++    const wait =
++      RETRY_MINUTES[Math.min(job.attempts, RETRY_MINUTES.length - 1)];
++    job.attempts += 1;
++    job.lastError = error.message;
++    job.nextTry = Date.now() + wait * MINUTE;
++    console.error(
++      `Storage cleanup: attempt ${job.attempts} failed for ${job.filePath}, next in ${wait} min:`,
++      error.message,
++    );
++  }
++  save();
++};
++
++const schedule = () => {
++  clearTimeout(timer);
++  if (!jobs.length) return;
++  const next = Math.min(...jobs.map(({ nextTry }) => nextTry));
++  timer = setTimeout(run, Math.max(0, next - Date.now()));
++  timer.unref();
++};
++
++const processDue = async () => {
++  let job;
++  while ((job = jobs.find(({ nextTry }) => nextTry <= Date.now()))) {
++    await handleJob(job);
++  }
++};
++
++// One at a time, so a file is never handled twice
++const run = () => {
++  running ??= processDue()
++    .catch((error) => console.error("Storage cleanup stopped:", error))
++    .finally(() => {
++      running = null;
++      schedule();
++    });
++  return running;
++};
++
++// Call inside the transaction, before the commit. If the list can't be saved
++// this throws, so the deletion is rolled back and nothing is lost.
++// files: [{ filePath, fileId }]. Returns start(), to call after the commit.
++exports.add = (files, reason) => {
++  const added = files.map(({ filePath, fileId }) => ({
++    id: randomUUID(),
++    filePath,
++    fileId: fileId || null,
++    reason,
++    attempts: 0,
++    nextTry: Date.now() + COMMIT_WAIT,
++  }));
++  const before = jobs;
++  jobs = [...jobs, ...added];
++  try {
++    if (added.length) save();
++  } catch (error) {
++    jobs = before;
++    throw error;
++  }
++  schedule();
++
++  return () => {
++    for (const job of added) job.nextTry = Date.now();
++    run();
++  };
++};
++
++// Continue with what was left when the server stopped
++schedule();

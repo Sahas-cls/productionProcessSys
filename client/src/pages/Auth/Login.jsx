@@ -1,375 +1,111 @@
-import React, { useState, useEffect } from "react";
-import concordLogo from "../../assets/Sidebar-a/concord_logo.png";
-import { motion, AnimatePresence } from "framer-motion";
-import { loginData } from "../../data/loginData.js";
-import GeoShapes from "../../components/GeoShapes";
-import LineArt from "../../components/LineArt";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useFormik } from "formik";
 import * as yup from "yup";
 import axios from "axios";
-import swal from "../../utils/dialogs";
-import { useUser } from "../../contexts/userContext.jsx";
-import { useNavigate } from "react-router-dom";
-import { SiReactivex } from "react-icons/si";
+import { LuLoaderCircle } from "react-icons/lu";
+import AuthLayout from "../../components/AuthLayout";
+import ErrorNote from "../../components/ui/ErrorNote";
+import FormField from "../../components/ui/FormField";
+import PasswordInput from "../../components/ui/PasswordInput";
+import { useUser } from "../../contexts/userContext";
+import { toastSuccess } from "../../utils/dialogs";
+
+const apiUrl = import.meta.env.VITE_API_URL;
+
+const validationSchema = yup.object({
+  userName: yup
+    .string()
+    .required("Enter your user name")
+    .min(3, "Name should have at least 3 characters"),
+  userPassword: yup
+    .string()
+    .required("Enter your password")
+    .min(3, "Password must be at least 6 characters"),
+});
 
 const Login = () => {
-  const apiUrl = import.meta.env.VITE_API_URL;
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [submitAttempted, setSubmitAttempted] = useState(false);
-  const [serverValidation, setServerValidation] = useState(false);
-  const [serverMessages, setServerMessages] = useState(null);
   const { loginUser } = useUser();
   const navigate = useNavigate();
+  const [loginError, setLoginError] = useState(null);
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % loginData.length);
-    }, 7000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Animation variants
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        when: "beforeChildren",
-        staggerChildren: 0.1,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: {
-      y: 0,
-      opacity: 1,
-      transition: {
-        type: "spring",
-        stiffness: 100,
-      },
-    },
-  };
-
-  const slideVariants = {
-    enter: { opacity: 0, y: 8 },
-    center: { opacity: 1, y: 0 },
-    exit: { opacity: 0, y: -8 },
-  };
-
-  // Shake effect for errors
-  const errorVariants = {
-    hidden: { x: 0, opacity: 0 },
-    visible: {
-      x: [0, -10, 10, -10, 10, 0], // Shake pattern
-      opacity: 1,
-      transition: {
-        duration: 0.5,
-        ease: "easeInOut",
-      },
-    },
-    exit: { opacity: 0 },
-  };
-
-  // Field shake effect when invalid after submit
-  const fieldErrorVariants = {
-    shake: {
-      x: [0, -5, 5, -5, 5, 0], // Subtler shake for fields
-      transition: {
-        duration: 0.4,
-      },
-    },
-  };
-
-  // Validation schema
-  const validationSchema = yup.object({
-    userName: yup
-      .string()
-      .required("Name is required")
-      .min(3, "Name should have at least 3 characters"),
-    userPassword: yup
-      .string()
-      .required("Password is required")
-      .min(3, "Password must be at least 6 characters"),
-  });
-
-  // Formik configuration
   const formik = useFormik({
-    initialValues: {
-      userName: "",
-      userPassword: "",
-      rememberMe: false,
-    },
+    initialValues: { userName: "", userPassword: "", rememberMe: false },
     validationSchema,
     onSubmit: async (values) => {
-      // console.log("Form submitted:", values);
+      setLoginError(null);
       try {
-        const result = await axios.post(`${apiUrl}/api/user/login`, values, {
+        const { data } = await axios.post(`${apiUrl}/api/user/login`, values, {
           withCredentials: true,
         });
-        // console.log(result);
-        // console.log(result);
-        if (result.status === 200) {
-          setServerMessages({
-            status: "success",
-            message: "User Login success",
-          });
-
-          swal.fire({
-            title: "User login success",
-            icon: "success",
-            confirmButtonText: "Ok",
-            showCancelButton: false,
-          });
-
-          loginUser(result.data.user);
-
-          const { userName, userId } = result.data?.user;
-          localStorage.setItem("userName", userName);
-          localStorage.setItem("userId", userId);
-          // alert(userName);
-          if (result.data?.user.userCategoryN === "Admin") {
-            navigate("/dashboard");
-          } else {
-            navigate("/dashboard");
-          }
-        }
+        toastSuccess("You are logged in");
+        loginUser(data.user);
+        localStorage.setItem("userName", data.user.userName);
+        localStorage.setItem("userId", data.user.userId);
+        navigate("/dashboard");
       } catch (error) {
-        const res = error?.response;
-        console.log(error);
-        if (res?.status === 422 && res.data?.errors) {
-          const serverErrors = res.data.errors;
-          const formattedErrors = {};
-          serverErrors.forEach((err) => {
-            formattedErrors[err.field] = err.message;
-          });
-          formik.setErrors(formattedErrors);
-        } else {
-          setServerMessages({
-            status: "error",
-            message:
-              res?.data?.message || "Something went wrong. Please try again.",
-          });
+        const response = error.response;
+        if (response?.status === 422 && response.data?.errors) {
+          formik.setErrors(
+            Object.fromEntries(
+              response.data.errors.map(({ field, message }) => [field, message]),
+            ),
+          );
+          return;
         }
+        console.error("Login failed:", error.message);
+        setLoginError(
+          !response
+            ? "The server could not be reached. Check your connection and try again."
+            : response.data?.message ||
+                "Something went wrong. Please try again.",
+        );
       }
-      // Handle login logic here
     },
   });
-  // console.log("server message", serverMessages);
-  // const handleSubmit = (e) => {
-  //   e.preventDefault();
-  //   setSubmitAttempted(true);
-  //   formik.handleSubmit(e);
-  // };
 
   return (
-    <div className="min-h-screen bg-white">
-      <motion.div
-        className="flex min-h-screen flex-col md:flex-row"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.5 }}
-      >
-        {/* Login Form Section */}
-        <motion.section
-          className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center p-8 md:p-12 lg:p-16"
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
+    <AuthLayout
+      title="Log in"
+      text="Enter your user name and password to continue."
+    >
+      <form noValidate className="space-y-3" onSubmit={formik.handleSubmit}>
+        <FormField
+          autoFocus
+          formik={formik}
+          name="userName"
+          label="User name"
+          autoComplete="username"
+        />
+        <FormField
+          as={PasswordInput}
+          formik={formik}
+          name="userPassword"
+          label="Password"
+          autoComplete="current-password"
+        />
+        {loginError && <ErrorNote>{loginError}</ErrorNote>}
+        <button
+          type="submit"
+          className="btn btn-primary w-full"
+          disabled={formik.isSubmitting}
         >
-          <motion.div
-            className="mb-8"
-            variants={itemVariants}
-          >
-            <img src={concordLogo} alt="" className="mb-8 h-10 w-10 rounded-xl bg-sidebar object-contain p-1.5" />
-            <h1 className="page-title">
-              Log in to Operation Bulletin
-            </h1>
-            <p className="mt-2 text-gray-500"> Enter your user name and password to continue. </p>
-          </motion.div>
-
-          <form onSubmit={formik.handleSubmit}>
-            {/* Email Field */}
-            <motion.div className="flex flex-col mb-6" variants={itemVariants}>
-              <label htmlFor="userName" className="text-gray-700 mb-1">
-                User Name
-              </label>
-              <motion.div
-                animate={
-                  submitAttempted && formik.errors.userName ? "shake" : ""
-                }
-                variants={fieldErrorVariants}
-              >
-                <input
-                  type="text"
-                  id="userName"
-                  name="userName"
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  value={formik.values.userName}
-                  className={`form-input ${
-                    formik.errors.userName &&
-                    (formik.touched.userName || submitAttempted)
-                      ? "border-red-500"
-                      : "border-gray-300 focus:border-blue-500"
-                  }`}
-                  placeholder="Enter your user name"
-                />
-              </motion.div>
-              <AnimatePresence>
-                {formik.errors.userName &&
-                  (formik.touched.userName || submitAttempted) && (
-                    <motion.p
-                      className="text-red-600 text-sm mt-1"
-                      variants={errorVariants}
-                      initial="hidden"
-                      animate="visible"
-                      exit="exit"
-                      key="email-error"
-                    >
-                      {formik.errors.userName}
-                    </motion.p>
-                  )}
-              </AnimatePresence>
-            </motion.div>
-
-            {/* Password Field */}
-            <motion.div className="flex flex-col mb-6" variants={itemVariants}>
-              <label htmlFor="userPassword" className="text-gray-700 mb-1">
-                Password
-              </label>
-              <motion.div
-                animate={
-                  submitAttempted && formik.errors.userPassword ? "shake" : ""
-                }
-                variants={fieldErrorVariants}
-              >
-                <input
-                  type="password"
-                  id="userPassword"
-                  name="userPassword"
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  value={formik.values.userPassword}
-                  className={`form-input ${
-                    formik.errors.userPassword &&
-                    (formik.touched.userPassword || submitAttempted)
-                      ? "border-red-500"
-                      : "border-gray-300 focus:border-blue-500"
-                  }`}
-                  placeholder="Enter your password"
-                />
-              </motion.div>
-              <AnimatePresence>
-                {formik.errors.userPassword &&
-                  (formik.touched.userPassword || submitAttempted) && (
-                    <motion.p
-                      className="text-red-600 text-sm mt-1"
-                      variants={errorVariants}
-                      initial="hidden"
-                      animate="visible"
-                      exit="exit"
-                      key="password-error"
-                    >
-                      {formik.errors.userPassword}
-                    </motion.p>
-                  )}
-              </AnimatePresence>
-            </motion.div>
-
-            {/* Remember Me */}
-            <motion.div
-              className="flex justify-between items-center mb-8"
-              variants={itemVariants}
-            >
-              <div className="flex items-center">
-                {/* <input
-                  type="checkbox"
-                  id="rememberMe"
-                  name="rememberMe"
-                  checked={formik.values.rememberMe}
-                  onChange={formik.handleChange}
-                  className="mr-2 h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
-                />
-                <label htmlFor="rememberMe" className="text-gray-700">
-                  Remember me
-                </label> */}
-              </div>
-
-              <motion.a
-                href="#"
-                className="text-blue-600 font-medium hover:text-blue-700 transition-colors"
-                whileHover={{ scale: 1.02 }}
-              >
-                {/* Forgot password? */}
-              </motion.a>
-            </motion.div>
-
-            <motion.div className="text-center" variants={itemVariants}>
-              {serverMessages && serverMessages.message && (
-                <div
-                  className={`text-center mb-4 ${
-                    serverMessages.status === "error"
-                      ? "bg-red-200"
-                      : "bg-green-200"
-                  }`}
-                >
-                  <p
-                    className={`${
-                      serverMessages.status === "error"
-                        ? "text-red-600"
-                        : "text-green-600"
-                    } py-2`}
-                  >
-                    {serverMessages.message}
-                  </p>
-                </div>
-              )}
-              <motion.button
-                type="submit"
-                className="btn btn-primary w-full mb-4"
-                              >
-                Login
-              </motion.button>
-
-              <motion.a
-                href="/user/registration"
-                style={{ color: "#6354df" }}
-                className="text-center mt-4 font-semibold tracking-wide"
-                whileHover={{ color: "#43369f" }}
-                transition={{ duration: 0.5 }}
-              >
-                Register from here
-              </motion.a>
-            </motion.div>
-          </form>
-        </motion.section>
-
-        {/* Image Carousel Section */}
-        <section className="relative isolate hidden w-1/2 overflow-hidden bg-sidebar md:block">
-          <GeoShapes />
-          <LineArt className="absolute -right-[20%] top-[-15%] w-[110%] text-blue-300/50" />
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-primary via-primary/90 to-transparent p-10 pt-24 lg:p-14 lg:pt-32">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={currentSlide}
-                className="flex items-center gap-6"
-                variants={slideVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={{ duration: 0.35 }}
-              >
-                <p className="max-w-md text-xl font-display font-medium leading-snug text-white lg:text-2xl">
-                  {loginData[currentSlide].body}
-                </p>
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </section>
-      </motion.div>
-    </div>
+          {formik.isSubmitting && (
+            <LuLoaderCircle size={16} className="animate-spin" />
+          )}
+          {formik.isSubmitting ? "Logging in..." : "Log in"}
+        </button>
+      </form>
+      <p className="mt-6 text-sm text-gray-600">
+        No account yet?{" "}
+        <Link
+          to="/user/registration"
+          className="font-semibold text-blue-700 hover:underline"
+        >
+          Register
+        </Link>
+      </p>
+    </AuthLayout>
   );
 };
 

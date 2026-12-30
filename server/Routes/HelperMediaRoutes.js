@@ -230,17 +230,18 @@ routes.post(
   generateFilenames, // Add filename generation
   controller.uploadVideos,
 );
-routes.delete("/deleteVideo/:ho_media_id/:deleteVideo", controller.deleteVideo);
+routes.delete("/deleteVideo/:ho_media_id/:deleteVideo", authMiddleware, controller.deleteVideo);
 
 // NOTE to handle helper images
 routes.get("/getImages/:hOpId", controller.getImages);
 routes.post(
   "/uploadImages",
+  authMiddleware,
   imageUpload.single("image"),
   handleMulterError,
   generateFilenames, // Add filename generation
   controller.uploadImage,
 );
-routes.delete("/deleteImage/:ho_img_id", controller.deleteImage);
+routes.delete("/deleteImage/:ho_img_id", authMiddleware, controller.deleteImage);
 
 module.exports = routes;

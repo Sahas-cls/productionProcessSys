@@ -14,32 +14,22 @@ import ViewOperationBulletingPage from "./pages/ViewOperationBulletingPage";
 import ViewOperation from "./components/ViewOperation";
 import ViewMachinePage from "./pages/ViewMachinePage";
 import ViewHelperOperation from "./pages/ViewHelperOperation";
-import EditMainOperation from "./components/admin/EditMainOperation";
 import EditSubOperationPage from "./pages/admin/EditSubOperationPage";
 import AddLayoutPage from "./pages/AddLayoutPage";
 import ViewLayoutPage from "./pages/ViewLayoutPage";
 import ViewWorkstationPage from "./pages/ViewWorkstationPage";
-import EditWorkstation from "./components/EditWorkstation";
-import AddMediaPage from "./pages/AddMediaPage";
-import CameraOrBrowse from "./components/CameraOrBrowse";
 import { useAuth } from "./hooks/useAuth";
 import Reports from "./components/ReportsPage";
 import WatchVideos from "./components/WatchVideos";
-import UploadMaterial from "./components/UploadMaterial";
-import ImageCaptureOrBrowse from "./components/ImageCaptureorBrows";
-import TechPackUploader from "./components/TechPackUploader";
-import FolderDocumentsUploader from "./components/FolderDocumentsUploader";
 import UploadMachine from "./components/UploadMachine";
 import DashboardPage from "./pages/DashboardPage";
 import VideoPage from "./pages/VideoPage";
 import VideoGallery from "./pages/VideoGallery";
 import ImageGallery from "./pages/ImageGallery";
 import TechPackGallery from "./pages/TechPackGallery";
-import DocumentGallery from "./pages/DocumentGallery";
 import NeedleThreatsPage from "./pages/NeedleThreatsPage";
 import NotificationPage from "./pages/NotificationPage";
 import ManageUsersPage from "./pages/admin/ManageUsersPage";
-import AddTechnicalDataPage from "./pages/AddTechnicalDataPage";
 import HelperWorkstationPage from "./pages/HelperWorkstationPage";
 import HelperVideoGallery from "./pages/HelperVideoGallery";
 import HelperImageGallery from "./pages/HelperImageGallery";
@@ -52,6 +42,7 @@ import AttachmentMediaPage from "./pages/AttachmentMediaPage";
 import JigOperationsMediaPage from "./pages/JigOperationsMediaPage";
 import LayoutPage from "./pages/LayoutPage";
 import { LayoutAttachmentPage } from "./pages/LayoutAttachmentPage";
+import HasMovedPage from "./pages/HasMovedPage";
 import AppLayout from "./components/AppLayout";
 import PageLoader from "./components/PageLoader";
 
@@ -70,13 +61,8 @@ const App = () => {
         <Routes>
           {/* Full-screen pages */}
           <Route path="/" element={<Login />} />
-          <Route path="/open-camera" element={<CameraOrBrowse />} />
           <Route path="/user/registration" element={<Register />} />
           <Route path="/test" element={<TestUpload />} />
-          <Route
-            path="/special-videos/upload-new-video"
-            element={<SpecialVideoUpload />}
-          />
 
           {/* Pages with the sidebar and header */}
           <Route element={<AppLayout />}>
@@ -112,10 +98,30 @@ const App = () => {
             />
             <Route path="/view-machine" element={<ViewMachinePage />} />
 
-            <Route path="/technical-data" element={<AddTechnicalDataPage />} />
+            <Route
+              path="/technical-data"
+              element={
+                <HasMovedPage
+                  title="Technical Data"
+                  text="Open a style in the list of operations, then choose Technical data on a sub-operation."
+                  to="/operation-bulletin/list"
+                  linkLabel="Go to Operations"
+                />
+              }
+            />
 
             {/* edit main operation */}
-            <Route path="/operations/edit/:id" element={<EditMainOperation />} />
+            <Route
+              path="/operations/edit/:id"
+              element={
+                <HasMovedPage
+                  title="Edit Operation"
+                  text="Open a style in the list of operations to add, edit or delete its operations."
+                  to="/operation-bulletin/list"
+                  linkLabel="Go to Operations"
+                />
+              }
+            />
 
             {/* edit sub operation */}
             <Route
@@ -149,10 +155,43 @@ const App = () => {
             />
 
             {/* to edit workstation */}
-            <Route path="/workstation/edit" element={<EditWorkstation />} />
+            <Route
+              path="/workstation/edit"
+              element={
+                <HasMovedPage
+                  title="Workstations"
+                  text="Open the operation bulletin of a style to see its operations."
+                  to="/bulletin/list-view"
+                  linkLabel="Go to Operation Bulletin"
+                />
+              }
+            />
 
             {/* to upload medias */}
-            <Route path="/sub-Operation/add-media" element={<AddMediaPage />} />
+            <Route
+              path="/sub-Operation/add-media"
+              element={
+                <HasMovedPage
+                  title="Upload Media"
+                  text="Open the operation bulletin of a style, then choose Upload media on an operation."
+                  to="/bulletin/list-view"
+                  linkLabel="Go to Operation Bulletin"
+                />
+              }
+            />
+
+            {/* the camera is part of the upload window */}
+            <Route
+              path="/open-camera"
+              element={
+                <HasMovedPage
+                  title="Camera"
+                  text="Open the operation bulletin of a style, then choose Upload media on an operation."
+                  to="/bulletin/list-view"
+                  linkLabel="Go to Operation Bulletin"
+                />
+              }
+            />
 
             {/* for display reports */}
             <Route path="/reports" element={<Reports />} />
@@ -167,6 +206,10 @@ const App = () => {
             <Route path="/style/tech-packs" element={<TechPackGallery />} />
 
             {/* to upload special videos */}
+            <Route
+              path="/special-videos/upload-new-video"
+              element={<SpecialVideoUpload />}
+            />
             {/* to watch uploaded special videos */}
             <Route path="/special/uploaded-videos" element={<SpecialVideos />} />
 
@@ -211,7 +254,17 @@ const App = () => {
               path="/helper/images/:hOpId"
               element={<HelperImageGallery />}
             />
-            <Route path="/style/documents" element={<DocumentGallery />} />
+            <Route
+              path="/style/documents"
+              element={
+                <HasMovedPage
+                  title="Style Documents"
+                  text="Files of a style are kept with its layouts."
+                  to="/Layout"
+                  linkLabel="Go to Layouts"
+                />
+              }
+            />
 
             <Route path="/user/notifications" element={<NotificationPage />} />
           </Route>

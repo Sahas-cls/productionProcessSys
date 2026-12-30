@@ -1,35 +1,43 @@
-import React, { useState, useEffect, useRef } from "react";
-import {
-  useLocation,
-  useNavigate,
-  useOutletContext,
-  useParams,
-} from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useOutletContext, useParams } from "react-router-dom";
 import axios from "axios";
-import { IoClose } from "react-icons/io5";
 import {
-  LuArrowLeft,
   LuChevronDown,
   LuChevronUp,
+  LuChevronsDownUp,
+  LuChevronsUpDown,
   LuClipboardList,
-  LuGripVertical,
-  LuLoaderCircle,
+  LuImage,
+  LuListTree,
+  LuPlay,
   LuSearch,
 } from "react-icons/lu";
 import Swal from "../utils/dialogs";
-import PageHeader from "./PageHeader";
+import BackLink from "./ui/BackLink";
+import Drawer from "./ui/Drawer";
 import SearchInput from "./ui/SearchInput";
 import { EmptyState, ErrorState } from "./ui/States";
-import { HelperOperations, OperationCard } from "./BulletinOperations";
-import AddSubOperation from "./AddSubOperation";
-import { motion, AnimatePresence } from "framer-motion";
-import CameraOrBrowse from "./CameraOrBrowse";
+import {
+  CardsLoading,
+  DragPreview,
+  HelperOperations,
+  OperationCard,
+  UnsavedOrderBar,
+} from "./BulletinOperations";
+import MediaUploadDialog from "./media/MediaUploadDialog";
+import OperationNavigator from "./operations/OperationNavigator";
+import StyleOverview from "./operations/StyleOverview";
 import { useAuth } from "../hooks/useAuth";
-import UploadMaterial from "./UploadMaterial";
-import ImageCaptureOrBrowse from "./ImageCaptureorBrows";
-import TechPackUploader from "./TechPackUploader";
-import FolderDocumentsUploader from "./FolderDocumentsUploader";
-// Import DnD Kit components
+import { useCurrentSection } from "../hooks/useCurrentSection";
+import { useScrollReturn } from "../hooks/useScrollReturn";
+import useStyles from "../hooks/useStyles";
+import {
+  getBulletinView,
+  getReferenceLink,
+  getRowId,
+  saveBulletinView,
+  takeLastViewed,
+} from "../utils/referenceLinks";
 import {
   DndContext,
   closestCenter,
@@ -45,87 +53,114 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import AddHelperOperations from "./AddHelperOperations";
 
-// Dragging overlay component
-const DraggingOverlay = ({ activeWorkstation }) => {
-  if (!activeWorkstation) return null;
+const apiUrl = import.meta.env.VITE_API_URL;
 
+const NAVIGATOR_KEY = "bulletinNavigator";
+const HELPERS = "helpers";
+
+const hasNoMedia = ({ videos, images }) => !videos && !images;
+
+// The numbers beside them count operations, not files
+const MEDIA_FILTERS = [
+  { id: "all", label: "All operations", matches: () => true },
+  {
+    id: "videos",
+    label: "With videos",
+    icon: <LuPlay size={13} className="fill-current" />,
+    matches: ({ videos }) => videos > 0,
+  },
+  {
+    id: "images",
+    label: "With images",
+    icon: <LuImage size={14} />,
+    matches: ({ images }) => images > 0,
+  },
+  {
+    id: "none",
+    label: "Without reference media",
+    matches: hasNoMedia,
+  },
+];
+
+const getMedia = ({ actions }) => ({
+  videos: Number(actions.videoCount) || 0,
+  images: Number(actions.imageCount) || 0,
+});
+const sumMedia = (rows) =>
+  rows.map(getMedia).reduce(
+    (sum, { videos, images }) => ({
+      videos: sum.videos + videos,
+      images: sum.images + images,
+    }),
+    { videos: 0, images: 0 },
+  );
+
+// How many operations have at least one reference video or image. Says nothing
+// about production. Rounded down, so 100% means all of them
+const MediaCoverage = ({ covered, total }) => {
+  const percent = Math.floor((covered * 100) / total);
   return (
-    <div className="card flex items-center gap-2 border-blue-500 px-4 py-3 shadow-raised">
-      <LuGripVertical size={16} className="text-gray-500" />
-      <p className="section-title">
-        {activeWorkstation.operation_name || "Not assigned"}
-      </p>
-    </div>
+    <p
+      title="Sub-operations and helper operations of this style with at least one reference video or image"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-gray-600"
+    >
+      Reference media coverage
+      <span
+        aria-hidden="true"
+        className="h-1.5 w-20 overflow-hidden rounded-full bg-gray-200"
+      >
+        <span
+          className="block h-full rounded-full bg-cyan-600"
+          style={{ width: `${percent}%` }}
+        />
+      </span>
+      <span className="tabular-nums">
+        <strong className="font-semibold text-gray-900">
+          {covered} of {total}
+        </strong>{" "}
+        operations ({covered > 0 && percent < 1 ? "<1" : percent}%)
+      </span>
+    </p>
   );
 };
 
-const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
-  const [style, setStyle] = useState([]);
-  // console.log("STYLE", style);
-  const getStyle = async () => {
-    // alert("calling get styles");
-    try {
-      const response = await axios.get(
-        `${apiUrl}/api/styles/getStyle/${styleId}`,
-        { withCredentials: true },
-      );
-      if (response.status == 200) {
-        setStyle(response.data.data);
-      }
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  useEffect(() => {
-    getStyle();
-  }, []);
-
-  const { user, loading } = useAuth();
+// The operation bulletin of one style
+const ViewWorkstations = () => {
+  const { user } = useAuth();
   const userRole = user?.userRole;
-  const apiUrl = import.meta.env.VITE_API_URL;
-  const location = useLocation();
-  const navigate = useNavigate();
-  const { state } = location;
   const { layoutId, styleId, styleNo: pStyleNo } = useParams();
-  // console.log("state: ", pStyleNo);
-  useEffect(() => {
-    if (state?.layout) {
-      setLayoutId?.(state.layout);
-      setStyleNo(state.style.style.style_no);
-    }
-  }, [state]);
+  const collapsedKey = `bulletinCollapsed-${styleId}`;
 
+  const [style, setStyle] = useState(null);
   const [workstationList, setWorkstationList] = useState([]);
   const [originalWorkstationList, setOriginalWorkstationList] = useState([]);
   const [helperList, setHelperList] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [searchTerm, setSearchTerm] = useState("");
+  // { search, media }. Kept while the reference viewer is visited
+  const [view, setView] = useState(() => getBulletinView(styleId));
+  const { search: searchTerm = "", media: mediaFilter = "all" } = view;
+  const { stylesList, error: stylesError } = useStyles();
+  const [hasNavigator, setHasNavigator] = useState(
+    () => localStorage.getItem(NAVIGATOR_KEY) !== "hidden",
+  );
+  // The same list in a side panel, for screens without room beside the table
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
+  // { id } of the operation to scroll to. A new object scrolls again
+  const [target, setTarget] = useState(null);
+  const [highlightedId, setHighlightedId] = useState(null);
   const setPageName = useOutletContext();
-  const [isAddingSubM, setIsAddingSubM] = useState(false);
-  const [selectedWorkstation, setSelectedWorkstation] = useState(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [isAddingHM, setIsAddingHM] = useState(false);
+  // Operation that a file is uploaded for
+  const [uploadTarget, setUploadTarget] = useState(null);
+  // Ids of closed operations. Kept while a gallery is visited
+  const [collapsed, setCollapsed] = useState(
+    () => new Set(JSON.parse(sessionStorage.getItem(collapsedKey) ?? "[]")),
+  );
   // DnD State
   const [activeWorkstation, setActiveWorkstation] = useState(null);
   const [isSavingOrder, setIsSavingOrder] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-
-  // FIXED: Proper uploading data structure - RESTORED from working code
-  const [uploadingData, setUploadingData] = useState({
-    styleId: "",
-    styleNo: "",
-  });
-
-  const [editingWorkstationId, setEditingWorkstationId] = useState(null);
-  const [newWorkstationNo, setNewWorkstationNo] = useState("");
-  const [uploadingMaterial, setUploadingMaterial] = useState(null);
-
-  const isUploadRef = useRef(null);
-  const inputRef = useRef(null);
 
   // Configure sensors for DnD
   const sensors = useSensors(
@@ -138,38 +173,6 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
-
-  useEffect(() => {
-    if (editingWorkstationId && inputRef.current) {
-      inputRef.current.focus();
-    }
-  }, [editingWorkstationId]);
-
-  // FIXED: Click outside handler for upload modal
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (isUploadRef.current && !isUploadRef.current.contains(event.target)) {
-        setIsUploading(false);
-        setUploadingMaterial(null);
-      }
-    }
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isUploading]);
-
-  // FIXED: Initialize uploading data with style info - RESTORED from working code
-  // console.log("style 👖: ", style);
-  useEffect(() => {
-    if (style && style.style_id) {
-      setUploadingData({
-        styleId: style.style_id,
-        styleNo: style.style_no || "",
-      });
-    }
-  }, [style]);
 
   // Show the style number in the breadcrumb
   useEffect(() => {
@@ -189,6 +192,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
 
       const styleData = response.data.data;
       const helperData = response.data.helperOp;
+      setStyle(styleData);
 
       // Process operations
       if (styleData?.operations && styleData.operations.length > 0) {
@@ -279,19 +283,35 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
     }
   };
 
-  useEffect(() => {
-    const restoreScroll = () => {
-      const savedScroll = sessionStorage.getItem("listScroll");
-      if (savedScroll) {
-        window.scrollTo(0, parseInt(savedScroll, 10));
-        sessionStorage.removeItem("listScroll");
-      }
-    };
+  const isReady = !isLoading && !error;
+  useScrollReturn(isReady);
 
-    if (!isLoading && workstationList.length > 0) {
-      restoreScroll();
+  // Back from the reference viewer: show the operation that was viewed last
+  useEffect(() => {
+    if (isReady) setHighlightedId(takeLastViewed(styleId));
+  }, [isReady, styleId]);
+
+  useEffect(() => {
+    if (!highlightedId) return;
+    const row = document.getElementById(highlightedId);
+    const { top, bottom } = row?.getBoundingClientRect() ?? {};
+    // Leaves the page where it was when the row is on screen
+    if (row && (top < 140 || bottom > window.innerHeight)) {
+      row.scrollIntoView({ block: "center" });
     }
-  }, [isLoading, workstationList]);
+    const timer = setTimeout(() => setHighlightedId(null), 2500);
+    return () => clearTimeout(timer);
+  }, [highlightedId]);
+
+  useEffect(() => {
+    if (!target) return;
+    const section = document.getElementById(`mo-${target.id}`);
+    section?.scrollIntoView({ block: "start" });
+    // The keyboard continues from here
+    section
+      ?.querySelector("button[aria-expanded]")
+      ?.focus({ preventScroll: true });
+  }, [target]);
 
   const checkForChanges = (newList) => {
     if (originalWorkstationList.length !== newList.length) {
@@ -307,174 +327,11 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
     setHasUnsavedChanges(hasChanged);
   };
 
-  const handleStyleUpload = () => {
-    if (!uploadingData.style_id || !uploadingData.styleNo) {
-      Swal.fire({
-        title: "Error",
-        text: "Style information not available",
-        icon: "error",
-      });
-      return;
-    }
-  };
-
-  const helperOpDelete = async (helperId) => {
-    const isDelete = await Swal.fire({
-      title: `Are you sure want to delete helper operation #${helperId}`,
-      icon: "warning",
-      showCancelButton: true,
-    });
-
-    if (!isDelete.isConfirmed) {
-      return;
-    }
-
-    try {
-      const response = await axios.delete(
-        `${apiUrl}/api/workstations/deleteHelper/${helperId}`,
-      );
-      if (response.status === 200) {
-        Swal.fire({
-          title: "Helper operation deleted successfully",
-          icon: "success",
-        });
-        getWorkstations();
-      }
-    } catch (error) {
-      console.error(error);
-      Swal.fire({
-        title: "Error",
-        text: "Failed to delete helper operation",
-        icon: "error",
-      });
-    }
-  };
-
-  const handleGoBack = () => {
-    navigate(-1);
-  };
-
-  // MODIFIED: Disabled since we're working with operations now
-  const handleAddNewWorkstation = async () => {
-    Swal.fire({
-      title: "Info",
-      text: "Adding new operations is not available in this view",
-      icon: "info",
-    });
-  };
-
-  // MODIFIED: Disabled since we're working with operations now
-  const handleWorkstationDelete = async (workstation_id) => {
-    Swal.fire({
-      title: "Info",
-      text: "Deleting operations is not available in this view",
-      icon: "info",
-    });
-  };
-
-  const handleDeleteSubOP = async (subOpId, wsId) => {
-    const isDelete = await Swal.fire({
-      title:
-        "Are you sure want to delete this sub operation from your workstation?",
-      icon: "question",
-      showCancelButton: true,
-    });
-
-    if (!isDelete.isConfirmed) {
-      return;
-    }
-
-    try {
-      const response = await axios.delete(
-        `${apiUrl}/api/workstations/deleteSubOperation/${subOpId}/${wsId}`,
-      );
-
-      if (response.status === 200) {
-        Swal.fire({
-          title: "Sub Operation delete success",
-          icon: "success",
-        });
-        getWorkstations();
-      }
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const handleEditWorkstation = (workstation) => {
-    navigate("/workstation/edit", { state: workstation });
-  };
-
-  const openAddSubOperationModal = (workstation) => {
-    setSelectedWorkstation(workstation);
-    setIsAddingSubM(true);
-  };
-
-  const openAddHelperOperationModal = (workstation) => {
-    setSelectedWorkstation(workstation);
-    setIsAddingHM(true);
-  };
-
-  const closeAddSubOperationModal = () => {
-    setIsAddingSubM(false);
-    setSelectedWorkstation(null);
-  };
-
-  // MODIFIED: Disabled since we're working with operations now
-  const startEditingWorkstation = (workstation) => {
-    Swal.fire({
-      title: "Info",
-      text: "Renaming operations is not available in this view",
-      icon: "info",
-    });
-  };
-
-  const cancelEditing = () => {
-    setEditingWorkstationId(null);
-    setNewWorkstationNo("");
-  };
-
-  // MODIFIED: Disabled since we're working with operations now
-  const saveWorkstationNo = async (workstationId) => {
-    Swal.fire({
-      title: "Info",
-      text: "Renaming operations is not available in this view",
-      icon: "info",
-    });
-  };
-
-  // MODIFIED: Updated useEffect to call getWorkstations when styleId changes
   useEffect(() => {
     if (styleId) {
       getWorkstations();
     }
-  }, [styleId, state?.layout, layoutId]);
-
-  // ============= FIXED: CRITICAL FIX - RESTORED FROM WORKING CODE =============
-  const handleUploadData = (moId, sopId, soName, subOpId) => {
-    setUploadingData((prev) => ({
-      ...prev,
-      style_id: state?.style?.style?.style_id || styleId,
-      styleNo: state?.style?.style?.style_no || pStyleNo,
-      moId: moId,
-      sopId: sopId,
-      sopName: soName,
-      subOpId: subOpId,
-      operationType: "MainOperation",
-    }));
-  };
-
-  const handleHWUploadData = (moId, sopId, soName, subOpId) => {
-    setUploadingData((prev) => ({
-      ...prev,
-      style_id: state?.style?.style?.style_id || styleId,
-      styleNo: state?.style?.style?.style_no || pStyleNo,
-      hoId: moId || "",
-      hOpName: soName || "",
-      operationType: "HelperOperation",
-    }));
-  };
-  // ============================================================================
+  }, [styleId, layoutId]);
 
   const handleDragStart = (event) => {
     const { active } = event;
@@ -560,8 +417,8 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
       text: "This will update the sequence numbers for all operations.",
       icon: "question",
       showCancelButton: true,
-      confirmButtonColor: "#6354df",
-      cancelButtonColor: "#716c8e",
+      confirmButtonColor: "#4f46e5",
+      cancelButtonColor: "#5b6b82",
       confirmButtonText: "Yes, save it!",
       cancelButtonText: "Cancel",
     });
@@ -623,8 +480,8 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
       text: "This will discard all unsaved changes and restore the original order.",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#6354df",
-      cancelButtonColor: "#716c8e",
+      confirmButtonColor: "#4f46e5",
+      cancelButtonColor: "#5b6b82",
       confirmButtonText: "Yes, reset!",
       cancelButtonText: "Cancel",
     });
@@ -645,118 +502,207 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
 
   const isAdmin = userRole === "Admin" || userRole === "SuperAdmin";
 
-  const openPage = (path, state) => {
-    sessionStorage.setItem("listScroll", window.scrollY);
-    navigate(path, { state });
+  const styleNo = style?.style_no ?? pStyleNo;
+
+  // Raises the count of one row only. Loading the list again would lose an
+  // order that is not saved yet
+  const handleUploaded = (type) => {
+    const { isHelper, id } = uploadTarget;
+    if (type === "techpack") return;
+    const field = isHelper
+      ? `${type}_count`
+      : type === "video"
+        ? "media_count"
+        : "image_count";
+    const raise = (row) => ({ ...row, [field]: (Number(row[field]) || 0) + 1 });
+
+    if (isHelper) {
+      setHelperList((list) =>
+        list.map((helper) => (helper.helper_id === id ? raise(helper) : helper)),
+      );
+      return;
+    }
+    const raiseIn = (list) =>
+      list.map((workstation) => ({
+        ...workstation,
+        subOperations: workstation.subOperations.map((subOp) =>
+          subOp.sub_operation_id === id ? raise(subOp) : subOp,
+        ),
+      }));
+    setWorkstationList(raiseIn);
+    setOriginalWorkstationList(raiseIn);
   };
 
-  const openUpload = () => {
-    setUploadingMaterial(null);
-    setIsUploading(true);
+  const updateCollapsed = (ids) => {
+    setCollapsed(new Set(ids));
+    sessionStorage.setItem(collapsedKey, JSON.stringify([...ids]));
   };
+  const updateView = (change) => {
+    const next = { ...view, ...change };
+    setView(next);
+    saveBulletinView(styleId, next);
+  };
+  const setSearchTerm = (search) => updateView({ search });
+  const showAll = () => updateView({ search: "", media: "all" });
 
-  const toSubOperationRow = (subOp) => ({
-    id: subOp.sub_operation_id,
-    name: subOp.sub_operation_name,
-    smv: subOp.smv,
-    machine: subOp.machine_type,
-    actions: {
-      videoCount: subOp.media_count,
-      imageCount: subOp.image_count,
-      onVideos: () =>
-        openPage("/sub-operation/videos", { subOpId: subOp.sub_operation_id }),
-      onImages: () =>
-        openPage("/sub-operation/images", { subOpId: subOp.sub_operation_id }),
-      onUpload:
-        isAdmin &&
-        (() => {
-          handleUploadData(
-            subOp.main_operation_id,
-            subOp.sub_operation_id,
-            subOp.sub_operation_name || "Untitled Operation",
-            subOp.sub_operation_id,
-          );
-          openUpload();
-        }),
-    },
-  });
-
-  const toHelperRow = (helper) => ({
-    id: helper.helper_id,
-    code: helper.operation_code,
-    name: helper.operation_name,
-    smv: helper.mc_smv,
-    machine: helper.mc_type,
-    actions: {
-      videoCount: helper.video_count,
-      imageCount: helper.image_count,
-      onVideos: () =>
-        openPage(`/helper/videos/${helper.helper_id}`, {
-          subOpId: helper.helper_id,
-          isHelper: true,
-        }),
-      onImages: () => openPage(`/helper/images/${helper.helper_id}`),
-      onUpload: () => {
-        handleHWUploadData(helper.helper_id, null, helper.operation_name, null);
-        openUpload();
+  const toSubOperationRow = (subOp) => {
+    const id = subOp.sub_operation_id;
+    const name = subOp.sub_operation_name;
+    const reference = { id, styleId, from: "bulletin" };
+    return {
+      id,
+      rowId: getRowId(id),
+      name,
+      smv: subOp.smv,
+      machine: subOp.machine_type,
+      actions: {
+        videoCount: subOp.media_count,
+        imageCount: subOp.image_count,
+        videosTo: getReferenceLink({ ...reference, kind: "videos" }),
+        imagesTo: getReferenceLink({ ...reference, kind: "images" }),
+        onUpload:
+          isAdmin &&
+          (() =>
+            setUploadTarget({
+              id,
+              name: name || "Untitled Operation",
+              mainOperationId: subOp.main_operation_id,
+              styleId,
+              styleNo,
+            })),
       },
-      onDelete: isAdmin && (() => helperOpDelete(helper.helper_id)),
-    },
-  });
+    };
+  };
+
+  const toHelperRow = (helper) => {
+    const id = helper.helper_id;
+    const name = helper.operation_name;
+    const reference = { id, isHelper: true, styleId, from: "bulletin" };
+    return {
+      id,
+      rowId: getRowId(id, true),
+      code: helper.operation_code,
+      name,
+      smv: helper.mc_smv,
+      machine: helper.mc_type,
+      actions: {
+        videoCount: helper.video_count,
+        imageCount: helper.image_count,
+        videosTo: getReferenceLink({ ...reference, kind: "videos" }),
+        imagesTo: getReferenceLink({ ...reference, kind: "images" }),
+        onUpload: () =>
+          setUploadTarget({ isHelper: true, id, name: name ?? "", styleId, styleNo }),
+      },
+    };
+  };
 
   // Searching a main operation shows all of it; otherwise only matching rows
   const keyword = searchTerm.trim().toLowerCase();
   const isMatch = (...values) =>
     values.some((value) => String(value ?? "").toLowerCase().includes(keyword));
-  const visibleWorkstations = workstationList
-    .map((workstation) => ({
+  const { matches: hasMedia } =
+    MEDIA_FILTERS.find(({ id }) => id === mediaFilter) ?? MEDIA_FILTERS[0];
+  const isFiltered = Boolean(keyword) || mediaFilter !== "all";
+  const matchesMedia = (row) => hasMedia(getMedia(row));
+
+  const operationRows = workstationList.map((workstation) => ({
+    workstation,
+    rows: workstation.subOperations.map(toSubOperationRow),
+  }));
+  const helperRows = helperList.map(toHelperRow);
+  const allRows = [...operationRows.flatMap(({ rows }) => rows), ...helperRows];
+  // Files. The filters and the coverage count operations instead
+  const mediaTotals = sumMedia(allRows);
+  const getMatchCount = (matches) =>
+    allRows.filter((row) => matches(getMedia(row))).length;
+
+  const visibleOperations = operationRows
+    .map(({ workstation, rows }) => ({
       workstation,
-      rows: workstation.subOperations
+      rows: rows
         .filter(
-          (subOp) =>
+          (row) =>
             isMatch(workstation.operation_name) ||
-            isMatch(
-              subOp.sub_operation_name,
-              subOp.sub_operation_id,
-              subOp.machine_type,
-            ),
+            isMatch(row.name, row.id, row.machine),
         )
-        .map(toSubOperationRow),
+        .filter(matchesMedia),
     }))
     .filter(
       ({ workstation, rows }) =>
-        rows.length > 0 || isMatch(workstation.operation_name),
+        rows.length > 0 ||
+        (mediaFilter === "all" && isMatch(workstation.operation_name)),
     );
-  const visibleHelpers = helperList.filter((helper) =>
-    isMatch(
-      helper.operation_name,
-      helper.operation_code,
-      helper.helper_id,
-      helper.mc_type,
-    ),
-  );
-  // Positions are only meaningful when the whole list is on screen
-  const canReorder = isAdmin && !keyword;
+  const visibleHelpers = helperRows
+    .filter((row) => isMatch(row.name, row.code, row.id, row.machine))
+    .filter(matchesMedia);
 
-  if (isLoading) {
-    return (
-      <div role="status" aria-label="Loading" className="space-y-4 px-4 py-6 md:px-8">
-        <div className="skeleton h-7 w-56" />
-        <div className="skeleton h-9 w-72" />
-        {[1, 2, 3].map((item) => (
-          <div key={item} className="card space-y-4 p-5">
-            <div className="skeleton h-4 w-1/3" />
-            <div className="skeleton h-3 w-full" />
-            <div className="skeleton h-3 w-5/6" />
-          </div>
-        ))}
-      </div>
-    );
-  }
+  // Positions are only meaningful when the whole list is on screen
+  const canReorder = isAdmin && !isFiltered;
+
+  // What the navigator lists, and what Expand all works on
+  const sections = [
+    ...visibleOperations.map(({ workstation, rows }) => ({
+      id: String(workstation.workstation_id),
+      name: workstation.operation_name || "Not assigned",
+      count: rows.length,
+      media: sumMedia(rows),
+    })),
+    ...(visibleHelpers.length
+      ? [
+          {
+            id: HELPERS,
+            name: "Helper operations",
+            count: visibleHelpers.length,
+            media: sumMedia(visibleHelpers),
+            isHelper: true,
+          },
+        ]
+      : []),
+  ];
+  const [currentSection, setCurrentSection] = useCurrentSection(
+    isReady ? sections.map(({ id }) => `mo-${id}`) : [],
+  );
+
+  // Stored as text. Older entries of this browser session hold numbers
+  const closedIds = new Set([...collapsed].map(String));
+  // Search results are always open
+  const isOpen = (id) => Boolean(keyword) || !closedIds.has(String(id));
+  const toggle = (id) => {
+    if (keyword) return;
+    const next = new Set(closedIds);
+    if (!next.delete(String(id))) next.add(String(id));
+    updateCollapsed(next);
+    setCurrentSection(`mo-${id}`);
+  };
+  const goTo = (id) => {
+    const next = new Set(closedIds);
+    next.delete(id);
+    updateCollapsed(next);
+    setIsPanelOpen(false);
+    setCurrentSection(`mo-${id}`);
+    setTarget({ id });
+  };
+  const isAllCollapsed =
+    sections.length > 0 && sections.every(({ id }) => closedIds.has(id));
+  const toggleNavigator = () => {
+    localStorage.setItem(NAVIGATOR_KEY, hasNavigator ? "hidden" : "shown");
+    setHasNavigator(!hasNavigator);
+  };
+
+  // Undefined while loading, null if the list has no such style
+  const details = useMemo(
+    () =>
+      stylesList?.find(({ style_id }) => String(style_id) === styleId) ??
+      (stylesList || stylesError ? null : undefined),
+    [stylesList, stylesError, styleId],
+  );
+
+  if (isLoading && !style) return <CardsLoading />;
 
   if (error) {
     return (
       <div className="px-4 py-6 md:px-8">
+        <BackLink to="/bulletin/list-view" />
         <ErrorState
           title="Operations could not be loaded"
           text="Check your connection and try again."
@@ -766,41 +712,43 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
     );
   }
 
+  const getNavigator = (onHide) => (
+    <OperationNavigator
+      sections={sections}
+      currentId={currentSection?.replace("mo-", "")}
+      onChoose={goTo}
+      onHide={onHide}
+    />
+  );
+  const hasRows = workstationList.length + helperList.length > 0;
+
   return (
     <div className="px-4 py-6 md:px-8">
       {isAdmin && hasUnsavedChanges && (
-        <div className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md animate-pop-in items-center gap-2 rounded-xl border border-gray-200 bg-white p-3 shadow-raised">
-          <p className="mr-auto pl-1 text-[13px] font-medium text-gray-900">
-            Order not saved
-          </p>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={isSavingOrder}
-            onClick={resetToOriginalOrder}
-          >
-            Reset
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={isSavingOrder}
-            onClick={saveLayoutOrder}
-          >
-            {isSavingOrder && (
-              <LuLoaderCircle size={16} className="animate-spin" />
-            )}
-            {isSavingOrder ? "Saving" : "Save order"}
-          </button>
-        </div>
+        <UnsavedOrderBar
+          isSaving={isSavingOrder}
+          onReset={resetToOriginalOrder}
+          onSave={saveLayoutOrder}
+        />
       )}
 
-      <div className="fixed bottom-4 right-4 z-30 hidden flex-col rounded-lg border border-gray-200 bg-white p-0.5 shadow-raised sm:flex">
+      <div className="fixed bottom-4 right-4 z-30 flex flex-col rounded-lg border border-gray-200 bg-white p-0.5 shadow-raised">
+        {hasRows && (
+          <button
+            type="button"
+            title="Go to operation"
+            aria-label="Go to operation"
+            className={`icon-btn p-3 sm:p-2 ${hasNavigator ? "xl:hidden" : ""}`}
+            onClick={() => setIsPanelOpen(true)}
+          >
+            <LuListTree size={18} />
+          </button>
+        )}
         <button
           type="button"
           title="Go to top"
           aria-label="Go to top"
-          className="icon-btn"
+          className="icon-btn hidden sm:block"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
         >
           <LuChevronUp size={18} />
@@ -809,7 +757,7 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
           type="button"
           title="Go to bottom"
           aria-label="Go to bottom"
-          className="icon-btn"
+          className="icon-btn hidden sm:block"
           onClick={() =>
             window.scrollTo({
               top: document.documentElement.scrollHeight,
@@ -821,230 +769,210 @@ const ViewWorkstations = ({ setLayoutId, setStyleNo }) => {
         </button>
       </div>
 
-      {/* ============= FIXED: UPLOAD MODAL - EXACTLY LIKE WORKING CODE ============= */}
-      <AnimatePresence>
-        {!isAddingSubM && isUploading && (
-          <motion.div
-            ref={isUploadRef}
-            initial={{ y: "100%", opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: "100%", opacity: 0 }}
-            transition={{
-              type: "spring",
-              stiffness: 300,
-              damping: 30,
-            }}
-            className="fixed left-0 backdrop-brightness-50 right-0 bottom-0 w-full z-50 lg:w-full lg:h-screen lg:flex lg:justify-center lg:items-center"
-          >
-            <div className="md:w-[100%] flex justify-center">
-              {uploadingMaterial === null && (
-                <UploadMaterial
-                  uploadingMaterial={uploadingMaterial}
-                  setUploadingMaterial={setUploadingMaterial}
-                  setIsUploading={setIsUploading}
-                  uploadingData={uploadingData}
-                />
-              )}
+      <BackLink to="/bulletin/list-view" />
+      <StyleOverview
+        style={{ ...style, style_no: styleNo }}
+        details={details}
+        metrics={[
+          ["Main operations", workstationList.length, "indigo"],
+          ["Sub-operations", allRows.length - helperRows.length, "teal"],
+          ["Helper operations", helperRows.length, "violet"],
+          ["Video files", mediaTotals.videos, "indigo"],
+          ["Image files", mediaTotals.images, "teal"],
+        ]}
+      />
 
-              {uploadingMaterial === "video" && (
-                <CameraOrBrowse
-                  uploadingMaterial={uploadingMaterial}
-                  setUploadingMaterial={setUploadingMaterial}
-                  setIsUploading={setIsUploading}
-                  uploadingData={uploadingData}
-                  operationType={uploadingData.operationType}
-                />
-              )}
-
-              {uploadingMaterial === "image" && (
-                <ImageCaptureOrBrowse
-                  uploadingMaterial={uploadingMaterial}
-                  setUploadingMaterial={setUploadingMaterial}
-                  setIsUploading={setIsUploading}
-                  uploadingData={uploadingData}
-                  operationType={uploadingData.operationType}
-                />
-              )}
-
-              {uploadingMaterial === "techpack" && (
-                <TechPackUploader
-                  uploadingMaterial={uploadingMaterial}
-                  setUploadingMaterial={setUploadingMaterial}
-                  setIsUploading={setIsUploading}
-                  uploadingData={uploadingData}
-                  isStyleLevel={true}
-                />
-              )}
-
-              {uploadingMaterial === "folder" && (
-                <FolderDocumentsUploader
-                  uploadingMaterial={uploadingMaterial}
-                  setUploadingMaterial={setUploadingMaterial}
-                  setIsUploading={setIsUploading}
-                  uploadingData={uploadingData}
-                  isStyleLevel={true}
-                />
-              )}
-            </div>
-          </motion.div>
+      <div className="mt-5 flex items-start gap-5">
+        {hasNavigator && hasRows && (
+          <aside className="card sticky top-[88px] hidden max-h-[calc(100vh-104px)] w-64 shrink-0 flex-col overflow-hidden xl:flex">
+            {getNavigator(toggleNavigator)}
+          </aside>
         )}
-      </AnimatePresence>
-      {/* ======================================================================== */}
 
-      {isAddingSubM && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 overlay">
-          <div className="modal-panel max-w-2xl w-full h-2/4">
-            <div className="flex justify-between items-center border-b p-4">
-              <h3 className="section-title">
-                Add Sub-Operation to Operation #
-                {selectedWorkstation?.operation_name}
-              </h3>
-              <button
-                onClick={closeAddSubOperationModal}
-                className="text-gray-500 hover:text-gray-700"
+        <div className="min-w-0 flex-1">
+          {hasRows && (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <SearchInput
+                  value={searchTerm}
+                  onChange={setSearchTerm}
+                  placeholder="Search operations"
+                />
+                {!hasNavigator && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary hidden xl:inline-flex"
+                    onClick={toggleNavigator}
+                  >
+                    <LuListTree size={16} />
+                    Show navigator
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-secondary xl:hidden"
+                  onClick={() => setIsPanelOpen(true)}
+                >
+                  <LuListTree size={16} />
+                  Go to operation
+                </button>
+                {sections.length > 1 && !keyword && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary sm:ml-auto"
+                    onClick={() =>
+                      updateCollapsed(
+                        isAllCollapsed ? [] : sections.map(({ id }) => id),
+                      )
+                    }
+                  >
+                    {isAllCollapsed ? (
+                      <LuChevronsUpDown size={16} />
+                    ) : (
+                      <LuChevronsDownUp size={16} />
+                    )}
+                    {isAllCollapsed ? "Expand all" : "Collapse all"}
+                  </button>
+                )}
+              </div>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5">
+                <div
+                  role="group"
+                  aria-label="Reference media"
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  {MEDIA_FILTERS.map(({ id, label, icon, matches }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={mediaFilter === id}
+                      title={`${getMatchCount(matches)} of ${allRows.length} operations`}
+                      className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition-colors duration-150 sm:min-h-8 ${
+                        mediaFilter === id
+                          ? "border-blue-600 bg-blue-600 text-white"
+                          : "border-gray-200 bg-white text-gray-700 hover:border-blue-400 hover:text-blue-700"
+                      }`}
+                      onClick={() => updateView({ media: id })}
+                    >
+                      {icon}
+                      {label}
+                      <span
+                        className={`tabular-nums ${mediaFilter === id ? "text-blue-100" : "text-gray-500"}`}
+                      >
+                        {getMatchCount(matches)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {allRows.length > 0 && (
+                  <MediaCoverage
+                    covered={allRows.length - getMatchCount(hasNoMedia)}
+                    total={allRows.length}
+                  />
+                )}
+              </div>
+            </>
+          )}
+
+          <div className={`space-y-3 ${hasRows ? "mt-4" : ""}`}>
+            {isFiltered && hasRows && !sections.length && (
+              <EmptyState
+                icon={<LuSearch size={22} />}
+                title="No matching operations"
+                text={
+                  keyword
+                    ? `Nothing matches "${searchTerm.trim()}"${mediaFilter === "all" ? "" : " with this filter"}.`
+                    : "No operation of this style matches the filter."
+                }
               >
-                <IoClose className="text-2xl" />
-              </button>
-            </div>
-            <div className="p-4">
-              <AddSubOperation
-                style_id={state?.layout || layoutId}
-                workstation_id={selectedWorkstation?.workstation_id}
-                onSuccess={() => {
-                  closeAddSubOperationModal();
-                  getWorkstations();
-                }}
-                onCancel={closeAddSubOperationModal}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {isAddingHM && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 overlay">
-          <div className="modal-panel max-w-2xl w-full h-2/4">
-            <div className="flex justify-between items-center border-b p-4">
-              <h3 className="section-title">
-                Add Helper Operation to Operation #
-                {selectedWorkstation?.operation_name}
-              </h3>
-              <button
-                onClick={closeAddSubOperationModal}
-                className="text-gray-500 hover:text-gray-700"
-              >
-                <IoClose className="text-2xl" />
-              </button>
-            </div>
-            <div className="p-4">
-              <AddHelperOperations
-                styleId={state?.style?.style_id || styleId}
-                layoutId={state?.layout || layoutId}
-                workstationId={selectedWorkstation?.workstation_id}
-                onClose={() => setIsAddingHM(false)}
-                onRefresh={() => getWorkstations()}
-                onSuccess={() => {
-                  closeAddSubOperationModal();
-                  getWorkstations();
-                }}
-                onCancel={closeAddSubOperationModal}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      <button
-        type="button"
-        className="mb-3 inline-flex items-center gap-1.5 rounded text-[13px] font-medium text-gray-500 transition-colors hover:text-gray-900"
-        onClick={() => navigate(-1)}
-      >
-        <LuArrowLeft size={16} />
-        Back
-      </button>
-      <PageHeader
-        title={`Style ${style.style_no || "N/A"}`}
-        intro={[
-          style.style_name,
-          `${workstationList.length} ${workstationList.length === 1 ? "operation" : "operations"}`,
-          helperList.length > 0 &&
-            `${helperList.length} helper ${helperList.length === 1 ? "operation" : "operations"}`,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      >
-        <SearchInput
-          value={searchTerm}
-          onChange={setSearchTerm}
-          placeholder="Search operations"
-        />
-      </PageHeader>
-
-      <div className="mt-6">
-        {keyword && visibleWorkstations.length + visibleHelpers.length === 0 && (
-          <EmptyState
-            icon={<LuSearch size={22} />}
-            title="No matching operations"
-            text={`Nothing matches "${searchTerm.trim()}".`}
-          >
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setSearchTerm("")}
-            >
-              Clear search
-            </button>
-          </EmptyState>
-        )}
-        {!keyword && workstationList.length === 0 && (
-          <EmptyState
-            icon={<LuClipboardList size={22} />}
-            title="No operations yet"
-            text="There are no operations set up for this style."
-          >
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={getWorkstations}
-            >
-              Refresh
-            </button>
-          </EmptyState>
-        )}
-
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-          onDragCancel={handleDragCancel}
-        >
-          <SortableContext
-            items={visibleWorkstations.map(({ workstation }) =>
-              workstation.workstation_id.toString(),
+                <button type="button" className="btn btn-secondary" onClick={showAll}>
+                  Show all operations
+                </button>
+              </EmptyState>
             )}
-            strategy={verticalListSortingStrategy}
-          >
-            <div className="space-y-4">
-              {visibleWorkstations.map(({ workstation, rows }) => (
-                <OperationCard
-                  key={workstation.workstation_id}
-                  workstation={workstation}
-                  rows={rows}
-                  canReorder={canReorder}
-                />
-              ))}
-            </div>
-          </SortableContext>
-          <DragOverlay>
-            <DraggingOverlay activeWorkstation={activeWorkstation} />
-          </DragOverlay>
-        </DndContext>
+            {!isFiltered && workstationList.length === 0 && (
+              <EmptyState
+                icon={<LuClipboardList size={22} />}
+                title="No operations yet"
+                text="There are no operations set up for this style."
+              >
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={getWorkstations}
+                >
+                  Refresh
+                </button>
+              </EmptyState>
+            )}
 
-        {visibleHelpers.length > 0 && (
-          <HelperOperations rows={visibleHelpers.map(toHelperRow)} />
-        )}
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragStart={handleDragStart}
+              onDragEnd={handleDragEnd}
+              onDragCancel={handleDragCancel}
+            >
+              <SortableContext
+                items={visibleOperations.map(({ workstation }) =>
+                  workstation.workstation_id.toString(),
+                )}
+                strategy={verticalListSortingStrategy}
+              >
+                {visibleOperations.map(({ workstation, rows }) => (
+                  <OperationCard
+                    key={workstation.workstation_id}
+                    workstation={workstation}
+                    rows={rows}
+                    highlightedId={highlightedId}
+                    canReorder={canReorder}
+                    isOpen={isOpen(workstation.workstation_id)}
+                    onToggle={() => toggle(workstation.workstation_id)}
+                  />
+                ))}
+              </SortableContext>
+              <DragOverlay>
+                {activeWorkstation && (
+                  <DragPreview>
+                    {activeWorkstation.operation_name || "Not assigned"}
+                  </DragPreview>
+                )}
+              </DragOverlay>
+            </DndContext>
+
+            {visibleHelpers.length > 0 && (
+              <HelperOperations
+                id={`mo-${HELPERS}`}
+                rows={visibleHelpers}
+                total={helperRows.length}
+                highlightedId={highlightedId}
+                isOpen={isOpen(HELPERS)}
+                onToggle={() => toggle(HELPERS)}
+              />
+            )}
+          </div>
+        </div>
       </div>
+
+      {isPanelOpen && (
+        <Drawer
+          title="Go to operation"
+          description={`Style ${styleNo ?? ""}`}
+          onClose={() => setIsPanelOpen(false)}
+        >
+          <div className="-mx-5 -my-5">{getNavigator()}</div>
+        </Drawer>
+      )}
+
+      {uploadTarget && (
+        <MediaUploadDialog
+          title="Upload media"
+          target={uploadTarget}
+          types={["video", "image", "techpack"]}
+          onUploaded={handleUploaded}
+          onClose={() => setUploadTarget(null)}
+        />
+      )}
     </div>
   );
 };

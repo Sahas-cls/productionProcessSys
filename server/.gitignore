@@ -10,3 +10,6 @@ node_modules/
 
 # remove temp - videos 
 server/temp/
+
+# files waiting to be removed from storage
+temp/storage-cleanup.queue*

@@ -28,17 +28,31 @@ export const ErrorState = ({ title, text, onRetry }) => (
   </div>
 );
 
-export const SkeletonGrid = ({ count = 8, media = false }) => (
+export const SkeletonRows = ({ label }) => (
+  <div role="status" aria-label={label}>
+    {Array.from({ length: 5 }, (_, index) => (
+      <div
+        key={index}
+        className="flex items-center gap-4 border-b border-gray-200 px-5 py-3 last:border-0"
+      >
+        <div className="skeleton h-9 w-9" />
+        <div className="skeleton h-3 w-16" />
+        <div className="skeleton h-3 w-48" />
+      </div>
+    ))}
+  </div>
+);
+
+export const SkeletonGrid = ({ count = 8 }) => (
   <div
     role="status"
     aria-label="Loading"
-    className={media ? "file-grid" : "folder-grid"}
+    className="file-grid"
   >
     {Array.from({ length: count }, (_, index) => (
       <div key={index} className="card overflow-hidden">
-        {media && <div className="skeleton aspect-video rounded-none" />}
+        <div className="skeleton aspect-video rounded-none" />
         <div className="flex items-center gap-3 p-4">
-          {!media && <div className="skeleton h-10 w-10" />}
           <div className="flex-1 space-y-2">
             <div className="skeleton h-3 w-3/4" />
             <div className="skeleton h-3 w-1/2" />

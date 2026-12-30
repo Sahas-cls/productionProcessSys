@@ -1,825 +1,412 @@
-import React, { useState, useEffect } from "react";
-import { FaUsersCog, FaUserCircle, FaUsersSlash } from "react-icons/fa";
-import { MdOutlineLockReset, MdDeleteForever } from "react-icons/md";
-import { ImBlocked } from "react-icons/im";
-import { AiOutlineUserSwitch } from "react-icons/ai";
-import { IoSearch, IoChevronBack, IoChevronForward } from "react-icons/io5";
-import useUsers from "../hooks/useUsers";
+import { useMemo, useState } from "react";
 import axios from "axios";
-import { useAuth } from "../hooks/useAuth";
-import { useNavigate } from "react-router-dom";
-import Swal from "../utils/dialogs";
+import {
+  LuBan,
+  LuCircleCheck,
+  LuKeyRound,
+  LuRefreshCw,
+  LuSearch,
+  LuTrash2,
+  LuUserCog,
+  LuUsers,
+} from "react-icons/lu";
+import { useListFilters } from "../hooks/useListFilters";
+import useUsers from "../hooks/useUsers";
+import { describeError } from "../utils/apiError";
+import { confirmDelete, toastError, toastSuccess } from "../utils/dialogs";
+import { ChangeRoleDrawer, ResetPasswordDrawer } from "./admin/UserDrawers";
+import PageHeader from "./PageHeader";
+import ActionMenu from "./ui/ActionMenu";
+import FilterSelect from "./ui/FilterSelect";
+import InitialsAvatar from "./ui/InitialsAvatar";
+import Pagination from "./ui/Pagination";
+import SearchInput from "./ui/SearchInput";
+import { EmptyState, ErrorState, SkeletonRows } from "./ui/States";
 
-const ManageUsers = ({ userRole }) => {
-  const { usersList, usersLoading, userError, refreshUsers } = useUsers();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
-  const apiUrl = import.meta.env.VITE_API_URL;
+const usersUrl = `${import.meta.env.VITE_API_URL}/api/user`;
+const config = { withCredentials: true };
+const PAGE_SIZE = 25;
+const FILTERS = { search: "", role: "", status: "", factory: "" };
+const SETTINGS = { page: "1" };
 
-  // Modal states
-  const [selectedUser, setSelectedUser] = useState({});
-  const [showResetPW, setShowResetPW] = useState(false);
-  const [showBlockModal, setShowBlockModal] = useState(false);
-  const [showRoleModal, setShowRoleModal] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [availableRoles, setAvailableRoles] = useState([]);
-  const [message, setMessage] = useState({ status: null, message: null });
-  const navigate = useNavigate();
-  // Fetch available roles
-  // console.log("user role: ", userRole);
-  const checkUser = async () => {
-    if (userRole && !userRole.toLowerCase().includes("admin")) {
-      await Swal.fire({
-        title: "You don't have permission to access this page",
-        icon: "warning",
-      });
-      navigate(-1);
-    }
+const getRole = (user) => user.category?.category_name ?? "";
+
+// The server applies the same rules
+const getPermissions = (currentUser, user) => {
+  const isSelf = user.user_id === currentUser.userId;
+  const isSuperAdmin = currentUser.userRole === "SuperAdmin";
+  const role = getRole(user);
+  return {
+    isSelf,
+    canReset: role === "User" || (role === "Admin" && isSuperAdmin),
+    canManage: !isSelf && (role !== "SuperAdmin" || isSuperAdmin),
   };
-  useEffect(() => {
-    checkUser();
-    const fetchRoles = async () => {
-      try {
-        const response = await axios.get(`${apiUrl}/api/user/categories`, {
-          withCredentials: true,
-        });
-        if (response.data.data) {
-          setAvailableRoles(response.data.data);
-        }
-      } catch (error) {
-        console.error("Failed to fetch roles:", error);
-        // If API endpoint doesn't exist, create default roles
-        setAvailableRoles([
-          { category_id: 1, category_name: "SuperAdmin" },
-          { category_id: 2, category_name: "Admin" },
-          { category_id: 3, category_name: "User" },
-        ]);
-      }
-    };
-    fetchRoles();
-  }, [apiUrl]);
+};
 
-  // Add this after your state declarations, before the totalPages calculation
-  const filteredUsers =
-    usersList?.filter((user) => {
-      if (!searchTerm.trim()) return true;
+const STATUS_STYLES = {
+  active: "bg-green-50 text-green-700",
+  blocked: "bg-red-50 text-red-700",
+};
 
-      const term = searchTerm.toLowerCase();
-      return (
-        user.user_name?.toLowerCase().includes(term) ||
-        user.user_email?.toLowerCase().includes(term) ||
-        user.department?.department_name?.toLowerCase().includes(term) ||
-        user.factory?.factory_code?.toLowerCase().includes(term) ||
-        user.category?.category_name?.toLowerCase().includes(term)
-      );
-    }) || [];
+const StatusBadge = ({ status }) => (
+  <span
+    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+      STATUS_STYLES[status?.toLowerCase()] ?? "bg-gray-100 text-gray-700"
+    }`}
+  >
+    <span className="h-1.5 w-1.5 rounded-full bg-current" />
+    {status || "N/A"}
+  </span>
+);
 
-  // Filter users based on search term
+const RoleBadge = ({ role }) => (
+  <span
+    className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+      role.toLowerCase().includes("admin")
+        ? "bg-blue-50 text-blue-700"
+        : "bg-gray-100 text-gray-700"
+    }`}
+  >
+    {role === "SuperAdmin" ? "Super Admin" : role || "N/A"}
+  </span>
+);
 
-  // Calculate pagination
-  const totalPages = Math.ceil(filteredUsers.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const currentUsers = filteredUsers.slice(startIndex, endIndex);
+// Choices of a filter, taken from the users themselves
+const getChoices = (users, getChoice) =>
+  [
+    ...new Map(
+      users
+        .map(getChoice)
+        .filter(([id]) => id)
+        .map(([id, name]) => [String(id), { id: String(id), name }]),
+    ).values(),
+  ].sort((a, b) => a.name.localeCompare(b.name));
 
-  // Handle block/unblock user
-  const handleUserStatus = async (user) => {
-    setSelectedUser(user);
-    setShowBlockModal(true);
-  };
+const UserRow = ({ user, currentUser, isBusy, onReset, onRole, onStatus, onDelete }) => {
+  const { isSelf, canReset, canManage } = getPermissions(currentUser, user);
+  const isActive = user.status === "Active";
+  const items = [
+    canReset && {
+      label: "Reset password",
+      icon: <LuKeyRound size={16} />,
+      onSelect: onReset,
+    },
+    canManage && {
+      label: "Change role",
+      icon: <LuUserCog size={16} />,
+      onSelect: onRole,
+    },
+    canManage && {
+      label: isActive ? "Block" : "Unblock",
+      icon: isActive ? <LuBan size={16} /> : <LuCircleCheck size={16} />,
+      onSelect: onStatus,
+    },
+    canManage && {
+      label: "Delete",
+      icon: <LuTrash2 size={16} />,
+      danger: true,
+      onSelect: onDelete,
+    },
+  ].filter(Boolean);
 
-  const confirmBlockUser = async () => {
-    try {
-      const response = await axios.put(
-        `${apiUrl}/api/user/blockUser/${selectedUser.user_id}`,
-        {},
-        { withCredentials: true }
-      );
-
-      if (response.status === 200) {
-        setMessage({ status: "Ok", message: response.data.message });
-        setTimeout(() => {
-          setShowBlockModal(false);
-          setMessage({ status: null, message: null });
-          refreshUsers();
-        }, 1500);
-      }
-    } catch (error) {
-      setMessage({
-        status: "Error",
-        message:
-          error?.response?.data?.message || "Failed to update user status",
-      });
-      console.error(error);
-    }
-  };
-
-  // Handle change role
-  const handleChangeRole = async (user) => {
-    setSelectedUser(user);
-    setShowRoleModal(true);
-  };
-
-  const confirmChangeRole = async (roleId) => {
-    try {
-      const response = await axios.put(
-        `${apiUrl}/api/user/changeRole/${selectedUser.user_id}`,
-        { roleId },
-        { withCredentials: true }
-      );
-
-      if (response.status === 200) {
-        setMessage({ status: "Ok", message: response.data.message });
-        setTimeout(() => {
-          setShowRoleModal(false);
-          setMessage({ status: null, message: null });
-          refreshUsers();
-        }, 1500);
-      }
-    } catch (error) {
-      setMessage({
-        status: "Error",
-        message: error?.response?.data?.message || "Failed to change user role",
-      });
-      console.error(error);
-    }
-  };
-
-  // Handle delete user
-  const handleDeleteUser = async (user) => {
-    setSelectedUser(user);
-    setShowDeleteModal(true);
-  };
-
-  const confirmDeleteUser = async () => {
-    try {
-      const response = await axios.delete(
-        `${apiUrl}/api/user/deleteUser/${selectedUser.user_id}`,
-        { withCredentials: true }
-      );
-
-      if (response.status === 200) {
-        setMessage({ status: "Ok", message: response.data.message });
-        setTimeout(() => {
-          setShowDeleteModal(false);
-          setMessage({ status: null, message: null });
-          refreshUsers();
-        }, 1500);
-      }
-    } catch (error) {
-      setMessage({
-        status: "Error",
-        message: error?.response?.data?.message || "Failed to delete user",
-      });
-      console.error(error);
-    }
-  };
-
-  // Handle reset password
-  const handleResetPassword = (user) => {
-    setShowResetPW(true);
-    setSelectedUser(user);
-  };
-
-  const handleRPWOnClose = () => {
-    setShowResetPW(false);
-    setMessage({ status: null, message: null });
-  };
-
-  // Status badge styling
-  const getStatusBadge = (status) => {
-    const statusLower = status?.toLowerCase();
-    if (statusLower === "active") {
-      return (
-        <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-          Active
-        </span>
-      );
-    }
-    if (statusLower === "blocked") {
-      return (
-        <span className="px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
-          Blocked
-        </span>
-      );
-    }
-    return (
-      <span className="px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-        {status || "N/A"}
-      </span>
-    );
-  };
-
-  // Role badge styling
-  const getRoleBadge = (role) => {
-    const roleLower = role?.toLowerCase();
-    if (roleLower === "admin") {
-      return (
-        <span className="px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 text-center">
-          Admin
-        </span>
-      );
-    }
-    if (roleLower === "superadmin") {
-      return (
-        <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 text-center">
-          Super Admin
-        </span>
-      );
-    }
-    if (roleLower === "user") {
-      return (
-        <span className="px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800 text-center">
-          User
-        </span>
-      );
-    }
-    return (
-      <span className="px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800 text-center">
-        {role || "N/A"}
-      </span>
-    );
-  };
-
-  const handlePageChange = (page) => {
-    setCurrentPage(page);
-  };
-
-  const handleItemsPerPageChange = (e) => {
-    setItemsPerPage(Number(e.target.value));
-    setCurrentPage(1);
-  };
-
-  // Reset Password Modal Component
-  const ResetPassword = ({ handleRPWOnClose }) => {
-    const [password, setPassword] = useState("");
-    const [localMessage, setLocalMessage] = useState({
-      status: null,
-      message: null,
-    });
-
-    const handlePasswordChange = (e) => {
-      setPassword(e.target.value);
-    };
-
-    const handleSubmit = async () => {
-      // validate input
-      if (!password || password.length < 5) {
-        setLocalMessage({
-          status: "Error",
-          message: "Password must be at least 5 characters long",
-        });
-        return;
-      }
-
-      try {
-        const response = await axios.put(
-          `${apiUrl}/api/user/resetPassword/${selectedUser.user_id}`,
-          { password: password },
-          { withCredentials: true }
-        );
-        if (response.status === 200) {
-          setLocalMessage({ status: "Ok", message: response.data.message });
-          setTimeout(() => {
-            handleRPWOnClose();
-            refreshUsers();
-          }, 1500);
-        }
-      } catch (error) {
-        setLocalMessage({
-          status: "Error",
-          message: error?.response?.data?.message || "Unknown Error",
-        });
-        console.error(error);
-      }
-    };
-
-    return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 overlay">
-        <div className="card w-[90%] max-w-md p-6">
-          <h2 className="section-title mb-4">Reset Password</h2>
-
-          <p className="text-sm text-gray-600 mb-6">
-            Enter new password for{" "}
-            <span className="font-semibold">{selectedUser.user_name}</span>
-          </p>
-          <div className="mb-4">
-            <input
-              type="password"
-              placeholder="Enter new password (min. 5 characters)"
-              value={password}
-              onChange={handlePasswordChange}
-              className="form-input outline-blue-400"
-            />
+  return (
+    <tr className={isBusy ? "pointer-events-none opacity-50" : undefined}>
+      <td className="px-5 py-2.5">
+        <div className="flex items-center gap-3">
+          <InitialsAvatar id={user.user_id} name={user.user_name || "?"} />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-gray-900 [overflow-wrap:anywhere]">
+              {user.user_name || "N/A"}
+              {isSelf && (
+                <span className="ml-2 font-normal text-gray-600">(you)</span>
+              )}
+            </p>
+            <p className="text-gray-600 [overflow-wrap:anywhere]">
+              {user.user_email || "N/A"}
+            </p>
           </div>
-          {localMessage.message && (
-            <div
-              className={`p-3 rounded-md mb-4 ${
-                localMessage.status === "Error" ? "bg-red-100" : "bg-green-100"
-              }`}
-            >
-              <p
-                className={`text-sm font-medium ${
-                  localMessage.status === "Error"
-                    ? "text-red-700"
-                    : "text-green-700"
-                }`}
-              >
-                {localMessage.message}
-              </p>
-            </div>
+        </div>
+      </td>
+      <td className="whitespace-nowrap px-5 py-2.5">
+        <RoleBadge role={getRole(user)} />
+      </td>
+      <td className="hidden px-5 py-2.5 text-gray-700 md:table-cell">
+        {user.factory?.factory_name ?? "N/A"}
+        {user.factory && (
+          <span className="block text-gray-600">{user.factory.factory_code}</span>
+        )}
+      </td>
+      <td className="hidden px-5 py-2.5 text-gray-700 lg:table-cell">
+        {user.department?.department_name ?? "N/A"}
+      </td>
+      <td className="whitespace-nowrap px-5 py-2.5">
+        <StatusBadge status={user.status} />
+      </td>
+      <td className="px-5 py-2.5">
+        <div className="flex justify-end">
+          {items.length > 0 ? (
+            <ActionMenu label={`Actions for ${user.user_name}`} items={items} />
+          ) : (
+            <span className="text-gray-600">
+              {isSelf ? "Your account" : "Super Admins only"}
+            </span>
           )}
-          <div className="flex justify-end gap-3">
-            <button
-              onClick={() => {
-                setPassword("");
-                setLocalMessage({ status: null, message: null });
-                handleRPWOnClose();
-              }}
-              className="btn btn-secondary"
-            >
-              Cancel
-            </button>
-
-            <button
-              onClick={handleSubmit}
-              className="btn btn-primary"
-            >
-              Reset Password
-            </button>
-          </div>
         </div>
-      </div>
+      </td>
+    </tr>
+  );
+};
+
+const ManageUsers = ({ currentUser }) => {
+  const { usersList, usersLoading, userError, refreshUsers } = useUsers();
+  const { state, hasFilters, setFilters, clearFilters, setPage } =
+    useListFilters(FILTERS, SETTINGS);
+  // { type: "password" | "role", user }
+  const [drawer, setDrawer] = useState(null);
+  const [busyId, setBusyId] = useState(null);
+
+  const choices = useMemo(
+    () => ({
+      roles: getChoices(usersList, (user) => [getRole(user), getRole(user)]),
+      statuses: getChoices(usersList, ({ status }) => [status, status]),
+      factories: getChoices(usersList, ({ factory }) => [
+        factory?.factory_id,
+        factory?.factory_name,
+      ]),
+    }),
+    [usersList],
+  );
+
+  const visible = useMemo(() => {
+    const words = state.search.toLowerCase().split(/\s+/).filter(Boolean);
+    return usersList.filter((user) => {
+      if (state.role && getRole(user) !== state.role) return false;
+      if (state.status && user.status !== state.status) return false;
+      if (state.factory && String(user.factory?.factory_id) !== state.factory) {
+        return false;
+      }
+      const text = [
+        user.user_name,
+        user.user_email,
+        user.department?.department_name,
+        user.factory?.factory_code,
+        user.factory?.factory_name,
+        getRole(user),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return words.every((word) => text.includes(word));
+    });
+  }, [usersList, state]);
+
+  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const page = Math.min(Math.max(1, Number(state.page) || 1), pageCount);
+  const isFirstLoad = usersLoading && !usersList.length;
+  const isReady = !isFirstLoad && !userError;
+  const total = `${usersList.length} ${usersList.length === 1 ? "user" : "users"}`;
+
+  const change = async (user, request, success, failure) => {
+    setBusyId(user.user_id);
+    try {
+      const { data } = await request();
+      toastSuccess(success, data.message);
+      await refreshUsers();
+    } catch (error) {
+      console.error("User was not changed:", error);
+      toastError(failure, describeError(error, "Please try again."));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleStatus = async (user) => {
+    const isActive = user.status === "Active";
+    if (
+      isActive &&
+      !(await confirmDelete(
+        "Block this user?",
+        "They can't log in until someone unblocks them.",
+        { record: user.user_name, confirmText: "Block user" },
+      ))
+    ) {
+      return;
+    }
+    await change(
+      user,
+      () => axios.put(`${usersUrl}/blockUser/${user.user_id}`, {}, config),
+      isActive ? "User blocked" : "User unblocked",
+      isActive ? "User not blocked" : "User not unblocked",
     );
   };
 
-  // Block Modal Component
-  const BlockModal = ({ onClose }) => (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 overlay">
-      <div className="card w-[90%] max-w-md p-6">
-        <h2 className="section-title mb-4">
-          {selectedUser?.status === "Active" ? "Block User" : "Unblock User"}
-        </h2>
+  const handleDelete = async (user) => {
+    const isConfirmed = await confirmDelete(
+      "Delete this user?",
+      "The account is removed for good. To only stop them from logging in, block them instead.",
+      { record: user.user_name, confirmText: "Delete user" },
+    );
+    if (!isConfirmed) return;
+    await change(
+      user,
+      () => axios.delete(`${usersUrl}/deleteUser/${user.user_id}`, config),
+      "User deleted",
+      "User not deleted",
+    );
+  };
 
-        <p className="text-sm text-gray-600 mb-6">
-          Are you sure you want to{" "}
-          {selectedUser?.status === "Active" ? "block" : "unblock"}{" "}
-          <span className="font-semibold">{selectedUser.user_name}</span>?
-          {selectedUser?.status === "Active" &&
-            " This will prevent them from logging in."}
-        </p>
-
-        {message.message && (
-          <div
-            className={`p-3 rounded-md mb-4 ${
-              message.status === "Error" ? "bg-red-100" : "bg-green-100"
-            }`}
-          >
-            <p
-              className={`text-sm font-medium ${
-                message.status === "Error" ? "text-red-700" : "text-green-700"
-              }`}
-            >
-              {message.message}
-            </p>
-          </div>
-        )}
-
-        <div className="flex justify-end gap-3">
-          <button
-            onClick={onClose}
-            className="btn btn-secondary"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={confirmBlockUser}
-            className={`px-4 py-2 rounded text-white transition-colors ${
-              selectedUser?.status === "Active"
-                ? "bg-red-600 hover:bg-red-700"
-                : "bg-green-600 hover:bg-green-700"
-            }`}
-          >
-            {selectedUser?.status === "Active" ? "Block User" : "Unblock User"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-
-  // Role Modal Component
-  const RoleModal = ({ onClose }) => (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 overlay">
-      <div className="card w-[90%] max-w-md p-6">
-        <h2 className="section-title mb-4">Change User Role</h2>
-
-        <p className="text-sm text-gray-600 mb-4">
-          Select new role for{" "}
-          <span className="font-semibold">{selectedUser.user_name}</span>
-        </p>
-
-        <div className="space-y-3 mb-6">
-          {availableRoles.map((role) => (
-            <button
-              key={role.category_id}
-              onClick={() => confirmChangeRole(role.category_id)}
-              disabled={selectedUser.user_category === role.category_id}
-              className={`w-full p-4 rounded-lg border text-left transition-all ${
-                selectedUser.user_category === role.category_id
-                  ? "border-blue-500 bg-blue-50 cursor-not-allowed"
-                  : "border-gray-200 hover:bg-gray-50 hover:border-gray-300"
-              }`}
-            >
-              <div className="font-medium flex items-center justify-between">
-                <span className="text-base">{role.category_name}</span>
-                {selectedUser.user_category === role.category_id && (
-                  <span className="text-xs font-medium px-2 py-1 bg-blue-100 text-blue-800 rounded">
-                    Current Role
-                  </span>
-                )}
-              </div>
-            </button>
-          ))}
-        </div>
-
-        {message.message && (
-          <div
-            className={`p-3 rounded-md mb-4 ${
-              message.status === "Error" ? "bg-red-100" : "bg-green-100"
-            }`}
-          >
-            <p
-              className={`text-sm font-medium ${
-                message.status === "Error" ? "text-red-700" : "text-green-700"
-              }`}
-            >
-              {message.message}
-            </p>
-          </div>
-        )}
-
-        <div className="flex justify-end gap-3">
-          <button
-            onClick={onClose}
-            className="btn btn-secondary"
-          >
-            Cancel
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-
-  // Delete Modal Component
-  const DeleteModal = ({ onClose }) => (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 overlay">
-      <div className="card w-[90%] max-w-md p-6">
-        <div className="text-red-600 mb-4 flex justify-center">
-          <MdDeleteForever className="text-5xl" />
-        </div>
-
-        <h2 className="section-title mb-2 text-center">Delete User</h2>
-
-        <p className="text-sm text-gray-600 mb-6 text-center">
-          Are you sure you want to permanently delete{" "}
-          <span className="font-semibold">{selectedUser.user_name}</span>?
-          <br />
-          <span className="text-red-500 font-medium mt-2 inline-block">
-            This action cannot be undone.
-          </span>
-        </p>
-
-        {message.message && (
-          <div
-            className={`p-3 rounded-md mb-4 ${
-              message.status === "Error" ? "bg-red-100" : "bg-green-100"
-            }`}
-          >
-            <p
-              className={`text-sm font-medium ${
-                message.status === "Error" ? "text-red-700" : "text-green-700"
-              }`}
-            >
-              {message.message}
-            </p>
-          </div>
-        )}
-
-        <div className="flex justify-end gap-3">
-          <button
-            onClick={onClose}
-            className="btn btn-secondary"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={confirmDeleteUser}
-            className="btn btn-danger"
-          >
-            Delete User
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+  const closeDrawer = () => setDrawer(null);
+  const finishDrawer = () => {
+    closeDrawer();
+    refreshUsers();
+  };
 
   return (
     <div className="px-4 py-6 md:px-8">
-      {/* Modals */}
-      {showResetPW && <ResetPassword handleRPWOnClose={handleRPWOnClose} />}
-      {showBlockModal && (
-        <BlockModal
-          onClose={() => {
-            setShowBlockModal(false);
-            setMessage({ status: null, message: null });
-          }}
-        />
-      )}
-      {showRoleModal && (
-        <RoleModal
-          onClose={() => {
-            setShowRoleModal(false);
-            setMessage({ status: null, message: null });
-          }}
-        />
-      )}
-      {showDeleteModal && (
-        <DeleteModal
-          onClose={() => {
-            setShowDeleteModal(false);
-            setMessage({ status: null, message: null });
-          }}
-        />
-      )}
+      <PageHeader title="Users" intro="Manage accounts, roles and access">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={usersLoading}
+          onClick={refreshUsers}
+        >
+          <LuRefreshCw size={16} className={usersLoading ? "animate-spin" : ""} />
+          Refresh
+        </button>
+      </PageHeader>
 
-      {/* Header with stats and search */}
-      <div className="mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <div className="flex items-center gap-3">
-            <div>
-              <p className="text-gray-600 text-sm">
-                Total Users:{" "}
-                <span className="font-semibold">{usersList?.length || 0}</span>
-                {searchTerm && (
-                  <span className="ml-2">
-                    | Filtered:{" "}
-                    <span className="font-semibold">
-                      {filteredUsers.length}
-                    </span>
-                  </span>
-                )}
-              </p>
-            </div>
-          </div>
+      <div className="card mt-6">
+        <div className="flex flex-wrap items-center gap-3 border-b border-gray-200 px-5 py-3">
+          <SearchInput
+            value={state.search}
+            onChange={(search) => setFilters({ search })}
+            placeholder="Search users"
+          />
+          <FilterSelect
+            label="Role"
+            all="All roles"
+            className=""
+            value={state.role}
+            options={choices.roles}
+            onChange={(role) => setFilters({ role })}
+          />
+          <FilterSelect
+            label="Status"
+            all="All statuses"
+            className=""
+            value={state.status}
+            options={choices.statuses}
+            onChange={(status) => setFilters({ status })}
+          />
+          <FilterSelect
+            label="Factory"
+            all="All factories"
+            value={state.factory}
+            options={choices.factories}
+            onChange={(factory) => setFilters({ factory })}
+          />
+          {isReady && (
+            <p aria-live="polite" className="ml-auto text-gray-600">
+              {hasFilters ? `${visible.length} of ${total}` : total}
+            </p>
+          )}
+        </div>
 
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <IoSearch className="text-gray-400" />
-            </div>
-            <input
-              type="text"
-              placeholder="Search users by name, email, department..."
-              className="form-input pl-10 pr-4 sm:w-80"
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setCurrentPage(1);
-              }}
+        {isFirstLoad && <SkeletonRows label="Loading users" />}
+
+        {userError && !usersLoading && (
+          <div className="p-5">
+            <ErrorState
+              title="Users could not be loaded"
+              text={describeError(userError, "Please try again.")}
+              onRetry={refreshUsers}
             />
           </div>
-        </div>
+        )}
 
-        {/* Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-          <button
-            onClick={refreshUsers}
-            className="btn btn-secondary"
-          >
-            Refresh Users
-          </button>
-        </div>
-      </div>
-
-      {/* Users Table */}
-      <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="table-head">
-              <tr>
-                <th className="px-6 py-4 text-left">
-                  User
-                </th>
-                <th className="px-6 py-4 text-left">
-                  Role
-                </th>
-                <th className="px-6 py-4 text-left">
-                  Department
-                </th>
-                <th className="px-6 py-4 text-left">
-                  Status
-                </th>
-                <th className="px-6 py-4 text-left">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-100">
-              {usersLoading ? (
-                <tr>
-                  <td colSpan={5} className="px-6 py-12">
-                    <div className="flex flex-col items-center justify-center">
-                      <div className="w-12 h-12 border-4 border-blue-500 border-l-transparent rounded-full animate-spin"></div>
-                      <p className="mt-4 text-lg font-medium text-gray-700">
-                        Loading users...
-                      </p>
-                    </div>
-                  </td>
+        {isReady && visible.length > 0 && (
+          // No scroll box on a wide screen, so the menu of the last row fits
+          <div className="overflow-x-auto pb-1 lg:overflow-visible">
+            <table className="w-full">
+              <thead className="table-head">
+                <tr className="text-left">
+                  <th scope="col" className="w-1/3 px-5 py-2.5">User</th>
+                  <th scope="col" className="px-5 py-2.5">Role</th>
+                  <th scope="col" className="hidden px-5 py-2.5 md:table-cell">
+                    Factory
+                  </th>
+                  <th scope="col" className="hidden px-5 py-2.5 lg:table-cell">
+                    Department
+                  </th>
+                  <th scope="col" className="px-5 py-2.5">Status</th>
+                  <th scope="col" className="px-5 py-2.5 text-right">Actions</th>
                 </tr>
-              ) : currentUsers.length > 0 ? (
-                currentUsers.map((user) => (
-                  <tr
-                    key={user.user_id}
-                    className="hover:bg-gray-50 transition-colors"
-                  >
-                    <td className="px-6 py-4">
-                      <div className="flex items-center">
-                        <FaUserCircle className="h-10 w-10 text-gray-400 flex-shrink-0" />
-                        <div className="ml-4">
-                          <div className="text-sm font-medium text-gray-900">
-                            {user.user_name || "N/A"}
-                          </div>
-                          <div className="text-sm text-gray-500 truncate max-w-xs">
-                            {user.user_email || "N/A"}
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex flex-col gap-2">
-                        {getRoleBadge(user?.category?.category_name)}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-gray-900">
-                        {user?.department?.department_name || "N/A"}
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        Factory: {user?.factory?.factory_code || "N/A"}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      {getStatusBadge(user?.status)}
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        <button
-                          className="icon-btn"
-                          title="Reset Password"
-                          onClick={() => handleResetPassword(user)}
-                        >
-                          <MdOutlineLockReset size={30} />
-                        </button>
-                        <button
-                          className={`p-2 rounded-lg transition-colors ${
-                            user?.status === "Active"
-                              ? "text-gray-400 hover:text-red-600 hover:bg-red-50"
-                              : "text-gray-400 hover:text-green-700 hover:bg-green-50"
-                          }`}
-                          title={
-                            user?.status === "Active"
-                              ? "Block User"
-                              : "Unblock User"
-                          }
-                          onClick={() => handleUserStatus(user)}
-                        >
-                          <ImBlocked size={25} />
-                        </button>
-                        <button
-                          className="icon-btn"
-                          title="Change Role"
-                          onClick={() => handleChangeRole(user)}
-                        >
-                          <AiOutlineUserSwitch size={25} />
-                        </button>
-                        <button
-                          className="icon-btn icon-btn-danger"
-                          title="Delete User"
-                          onClick={() => handleDeleteUser(user)}
-                        >
-                          <MdDeleteForever size={25} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={5} className="px-6 py-12">
-                    <div className="flex flex-col items-center justify-center text-gray-500">
-                      <FaUsersSlash className="h-12 w-12 mb-4" />
-                      <p className="text-lg font-medium">No users found</p>
-                      <p className="text-sm mt-1">
-                        {searchTerm
-                          ? "Try a different search term"
-                          : "There are no users registered yet"}
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-gray-200">
+                {visible
+                  .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+                  .map((user) => (
+                    <UserRow
+                      key={user.user_id}
+                      user={user}
+                      currentUser={currentUser}
+                      isBusy={busyId === user.user_id}
+                      onReset={() => setDrawer({ type: "password", user })}
+                      onRole={() => setDrawer({ type: "role", user })}
+                      onStatus={() => handleStatus(user)}
+                      onDelete={() => handleDelete(user)}
+                    />
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-        {/* Pagination */}
-        {filteredUsers.length > 0 && (
-          <div className="px-6 py-4 border-t border-gray-200">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div className="text-sm text-gray-700">
-                Showing <span className="font-medium">{startIndex + 1}</span> to{" "}
-                <span className="font-medium">
-                  {Math.min(endIndex, filteredUsers.length)}
-                </span>{" "}
-                of <span className="font-medium">{filteredUsers.length}</span>{" "}
-                results
-              </div>
-
-              <div className="flex items-center gap-2">
+        {isReady && visible.length === 0 && (
+          <div className="p-5">
+            {hasFilters ? (
+              <EmptyState
+                icon={<LuSearch size={22} />}
+                title="No matching users"
+                text="No user matches your search and filters."
+              >
                 <button
-                  onClick={() => handlePageChange(currentPage - 1)}
-                  disabled={currentPage === 1}
-                  className={`px-3 py-1.5 rounded-md flex items-center gap-1 text-sm font-medium ${
-                    currentPage === 1
-                      ? "text-gray-400 cursor-not-allowed"
-                      : "text-gray-700 hover:bg-gray-100"
-                  }`}
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={clearFilters}
                 >
-                  <IoChevronBack />
-                  Previous
+                  Clear all
                 </button>
-
-                <div className="flex items-center gap-1">
-                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                    let pageNum;
-                    if (totalPages <= 5) {
-                      pageNum = i + 1;
-                    } else if (currentPage <= 3) {
-                      pageNum = i + 1;
-                    } else if (currentPage >= totalPages - 2) {
-                      pageNum = totalPages - 4 + i;
-                    } else {
-                      pageNum = currentPage - 2 + i;
-                    }
-
-                    return (
-                      <button
-                        key={pageNum}
-                        onClick={() => handlePageChange(pageNum)}
-                        className={`w-8 h-8 rounded-md text-sm font-medium ${
-                          currentPage === pageNum
-                            ? "bg-blue-600 text-white"
-                            : "text-gray-700 hover:bg-gray-100"
-                        }`}
-                      >
-                        {pageNum}
-                      </button>
-                    );
-                  })}
-                  {totalPages > 5 && currentPage < totalPages - 2 && (
-                    <>
-                      <span className="px-1">...</span>
-                      <button
-                        onClick={() => handlePageChange(totalPages)}
-                        className={`w-8 h-8 rounded-md text-sm font-medium ${
-                          currentPage === totalPages
-                            ? "bg-blue-600 text-white"
-                            : "text-gray-700 hover:bg-gray-100"
-                        }`}
-                      >
-                        {totalPages}
-                      </button>
-                    </>
-                  )}
-                </div>
-
-                <button
-                  onClick={() => handlePageChange(currentPage + 1)}
-                  disabled={currentPage === totalPages}
-                  className={`px-3 py-1.5 rounded-md flex items-center gap-1 text-sm font-medium ${
-                    currentPage === totalPages
-                      ? "text-gray-400 cursor-not-allowed"
-                      : "text-gray-700 hover:bg-gray-100"
-                  }`}
-                >
-                  Next
-                  <IoChevronForward />
-                </button>
-              </div>
-            </div>
+              </EmptyState>
+            ) : (
+              <EmptyState
+                icon={<LuUsers size={22} />}
+                title="No users yet"
+                text="People appear here after they register."
+              />
+            )}
           </div>
         )}
       </div>
+      <Pagination page={page} pageCount={pageCount} onChange={setPage} />
+
+      {drawer?.type === "password" && (
+        <ResetPasswordDrawer
+          user={drawer.user}
+          onDone={finishDrawer}
+          onClose={closeDrawer}
+        />
+      )}
+      {drawer?.type === "role" && (
+        <ChangeRoleDrawer
+          user={drawer.user}
+          canAssign={({ category_name }) =>
+            category_name !== "SuperAdmin" ||
+            currentUser.userRole === "SuperAdmin"
+          }
+          onDone={finishDrawer}
+          onClose={closeDrawer}
+        />
+      )}
     </div>
   );
 };

@@ -1,0 +1,2147 @@
+diff --git a/client/src/components/Header.jsx b/client/src/components/Header.jsx
+index 8571d53..291e099 100644
+--- a/client/src/components/Header.jsx
++++ b/client/src/components/Header.jsx
+@@ -99,7 +99,7 @@ const Header = ({
+               // Phones only have room for the way back and the current page
+               const isHidden = !isLast && !path;
+               return (
+-                <Fragment key={title}>
++                <Fragment key={index}>
+                   <li
+                     aria-current={isLast ? "page" : undefined}
+                     className={
+diff --git a/client/src/components/ManageDepartments.jsx b/client/src/components/ManageDepartments.jsx
+index a6b94bc..9d202e7 100644
+--- a/client/src/components/ManageDepartments.jsx
++++ b/client/src/components/ManageDepartments.jsx
+@@ -1,421 +1,334 @@
+-import React, { useState, useEffect } from "react";
+-import { IoClose, IoAdd, IoTrash, IoPencil } from "react-icons/io5";
+-import { motion, AnimatePresence } from "framer-motion";
++import { useCallback, useEffect, useRef, useState } from "react";
+ import axios from "axios";
+-import swal from "../utils/dialogs";
+-
+-const ManageDepartments = ({ isOpen, onClose, factoryId, factoryName }) => {
+-  const [departments, setDepartments] = useState([]);
+-  const [loading, setLoading] = useState(false);
++import {
++  LuLoaderCircle,
++  LuNetwork,
++  LuPencil,
++  LuPlus,
++  LuTrash2,
++} from "react-icons/lu";
++import { confirmDelete, toastError, toastSuccess } from "../utils/dialogs";
++import FactoryIcon from "./admin/FactoryIcon";
++import Drawer from "./ui/Drawer";
++import { EmptyState, ErrorState } from "./ui/States";
++import Tooltip from "./ui/Tooltip";
++
++const departmentsUrl = `${import.meta.env.VITE_API_URL}/api/departments`;
++const config = { withCredentials: true };
++
++const getErrorMessage = (error, fallback) =>
++  (error.response?.status < 500 && error.response.data?.message) || fallback;
++
++// The server refuses short names without giving a reason
++const getSaveHint = (name) =>
++  name.length < 3
++    ? "Use at least 3 characters."
++    : "Check your connection and try again.";
++
++const DepartmentRow = ({ department, isBusy, onRename, onDelete }) => {
++  // null when the row is not being edited
++  const [name, setName] = useState(null);
+   const [error, setError] = useState(null);
+-  const [newDepartmentName, setNewDepartmentName] = useState("");
+-  const [editingDepartment, setEditingDepartment] = useState(null);
+-  const [editDepartmentName, setEditDepartmentName] = useState("");
+-  const apiUrl = import.meta.env.VITE_API_URL;
+-
+-  useEffect(() => {
+-    const handleEsc = (e) => {
+-      if (e.key === "Escape") {
+-        onClose();
+-      }
+-    };
+-
+-    document.addEventListener("keydown", handleEsc);
++  const { department_name } = department;
+ 
+-    return () => {
+-      document.removeEventListener("keydown", handleEsc);
+-    };
+-  }, [isOpen, onClose]);
+-
+-  // Fetch departments when popup opens
+-  useEffect(() => {
+-    if (isOpen && factoryId) {
+-      fetchDepartments();
+-    }
+-  }, [isOpen, factoryId]);
+-
+-  // Fetch departments by factory ID
+-  const fetchDepartments = async () => {
+-    try {
+-      setLoading(true);
+-      setError(null);
+-      const response = await axios.get(
+-        `${apiUrl}/api/departments/${factoryId}`,
+-        { withCredentials: true },
+-      );
++  const stopEditing = () => {
++    setName(null);
++    setError(null);
++  };
+ 
+-      if (response.data.status === "success") {
+-        setDepartments(response.data.data || []);
+-      }
+-    } catch (error) {
+-      console.error("Error fetching departments:", error);
+-      setError("Failed to load departments. Please try again.");
+-    } finally {
+-      setLoading(false);
+-    }
++  const handleSubmit = async (event) => {
++    event.preventDefault();
++    const message = await onRename(name.trim());
++    if (message) setError(message);
++    else stopEditing();
+   };
+ 
+-  // Create new department
+-  const handleCreateDepartment = async (e) => {
+-    e.preventDefault();
++  if (name !== null) {
++    return (
++      <li className="bg-blue-50/50 px-3 py-2.5">
++        <form className="flex items-center gap-2" onSubmit={handleSubmit}>
++          <input
++            type="text"
++            autoFocus
++            aria-label={`New name for ${department_name}`}
++            aria-invalid={Boolean(error)}
++            className="form-input min-w-0 flex-1"
++            value={name}
++            disabled={isBusy}
++            onChange={(event) => setName(event.target.value)}
++            onKeyDown={(event) => {
++              // Escape leaves the row, not the whole drawer
++              if (event.key !== "Escape") return;
++              event.stopPropagation();
++              stopEditing();
++            }}
++          />
++          <button
++            type="submit"
++            className="btn btn-sm btn-primary"
++            disabled={isBusy || !name.trim()}
++          >
++            Save
++          </button>
++          <button
++            type="button"
++            className="btn btn-sm btn-secondary"
++            disabled={isBusy}
++            onClick={stopEditing}
++          >
++            Cancel
++          </button>
++        </form>
++        {error && (
++          <p role="alert" className="mt-1.5 text-[13px] font-medium text-red-600">
++            {error}
++          </p>
++        )}
++      </li>
++    );
++  }
+ 
+-    if (!newDepartmentName.trim()) {
+-      swal.fire({
+-        title: "Error",
+-        text: "Please enter a department name",
+-        icon: "error",
+-        confirmButtonText: "OK",
+-      });
+-      return;
+-    }
++  return (
++    <li className="flex items-center gap-2 py-1.5 pl-4 pr-2 transition-colors duration-150 hover:bg-gray-50">
++      <span className="min-w-0 flex-1 break-words text-sm font-medium text-gray-900">
++        {department_name}
++      </span>
++      <Tooltip label="Edit department">
++        <button
++          type="button"
++          className="icon-btn p-2"
++          aria-label={`Edit ${department_name}`}
++          disabled={isBusy}
++          onClick={() => setName(department_name)}
++        >
++          <LuPencil size={16} />
++        </button>
++      </Tooltip>
++      <Tooltip label="Delete department">
++        <button
++          type="button"
++          className="icon-btn icon-btn-danger p-2 text-red-600"
++          aria-label={`Delete ${department_name}`}
++          disabled={isBusy}
++          onClick={onDelete}
++        >
++          <LuTrash2 size={16} />
++        </button>
++      </Tooltip>
++    </li>
++  );
++};
+ 
++const ManageDepartments = ({ factory, onClose }) => {
++  const { factory_id, factory_code, factory_name } = factory;
++  const [departments, setDepartments] = useState([]);
++  const [status, setStatus] = useState("loading");
++  const [isBusy, setIsBusy] = useState(false);
++  // The change being saved. A second click waits for it instead of repeating it
++  const saving = useRef(null);
++  const [newName, setNewName] = useState("");
++  const [addError, setAddError] = useState(null);
++
++  const fetchDepartments = useCallback(async () => {
+     try {
+-      setLoading(true);
+-      const response = await axios.post(
+-        `${apiUrl}/api/departments`,
+-        {
+-          department_name: newDepartmentName.trim(),
+-          factory_id: factoryId,
+-        },
+-        { withCredentials: true },
+-      );
+-
+-      if (response.data.status === "success") {
+-        swal.fire({
+-          title: "Success!",
+-          text: "Department created successfully",
+-          icon: "success",
+-          timer: 1500,
+-          showConfirmButton: false,
+-        });
+-
+-        setNewDepartmentName("");
+-        await fetchDepartments();
+-      }
++      const response = await axios.get(`${departmentsUrl}/${factory_id}`, config);
++      setDepartments(response.data.data ?? []);
++      setStatus("ready");
+     } catch (error) {
+-      console.error("Error creating department:", error);
+-      const errorMessage =
+-        error.response?.data?.message || "Failed to create department";
+-
+-      swal.fire({
+-        title: "Error",
+-        text: errorMessage,
+-        icon: "error",
+-        confirmButtonText: "OK",
+-      });
+-    } finally {
+-      setLoading(false);
++      console.error("Error fetching departments:", error);
++      setStatus("error");
+     }
+-  };
++  }, [factory_id]);
+ 
+-  // Update department
+-  const handleUpdateDepartment = async (departmentId) => {
+-    if (!editDepartmentName.trim()) {
+-      swal.fire({
+-        title: "Error",
+-        text: "Please enter a department name",
+-        icon: "error",
+-        confirmButtonText: "OK",
+-      });
+-      return;
+-    }
++  useEffect(() => {
++    fetchDepartments();
++  }, [fetchDepartments]);
+ 
++  const runSave = async (request, successTitle, name, fallback) => {
++    setIsBusy(true);
+     try {
+-      setLoading(true);
+-      const response = await axios.put(
+-        `${apiUrl}/api/departments/${departmentId}`,
+-        {
+-          department_name: editDepartmentName.trim(),
+-        },
+-        { withCredentials: true },
+-      );
+-
+-      if (response.data.status === "success") {
+-        swal.fire({
+-          title: "Success!",
+-          text: "Department updated successfully",
+-          icon: "success",
+-          timer: 1500,
+-          showConfirmButton: false,
+-        });
+-
+-        setEditingDepartment(null);
+-        setEditDepartmentName("");
+-        await fetchDepartments();
+-      }
++      await request();
++      toastSuccess(successTitle, name);
++      await fetchDepartments();
++      return null;
+     } catch (error) {
+-      console.error("Error updating department:", error);
+-      const errorMessage =
+-        error.response?.data?.message || "Failed to update department";
+-
+-      swal.fire({
+-        title: "Error",
+-        text: errorMessage,
+-        icon: "error",
+-        confirmButtonText: "OK",
+-      });
++      console.error("Department operation error:", error);
++      return getErrorMessage(error, fallback);
+     } finally {
+-      setLoading(false);
++      setIsBusy(false);
+     }
+   };
+ 
+-  // Delete department
+-  const handleDeleteDepartment = async (departmentId, departmentName) => {
+-    const confirmation = await swal.fire({
+-      title: "Delete Department",
+-      text: `Are you sure you want to delete "${departmentName}"? This action cannot be undone.`,
+-      icon: "warning",
+-      showCancelButton: true,
+-      confirmButtonColor: "#ca3f56",
+-      cancelButtonColor: "#716c8e",
+-      confirmButtonText: "Yes, delete it!",
+-      cancelButtonText: "Cancel",
++  // Runs one change at a time and returns a message when it fails
++  const save = (...change) => {
++    saving.current ??= runSave(...change).finally(() => {
++      saving.current = null;
+     });
+-
+-    if (!confirmation.isConfirmed) {
+-      return;
+-    }
+-
+-    try {
+-      setLoading(true);
+-      const response = await axios.delete(
+-        `${apiUrl}/api/departments/${departmentId}`,
+-        { withCredentials: true },
+-      );
+-
+-      if (response.data.status === "success") {
+-        swal.fire({
+-          title: "Deleted!",
+-          text: "Department has been deleted successfully",
+-          icon: "success",
+-          timer: 1500,
+-          showConfirmButton: false,
+-        });
+-
+-        await fetchDepartments();
+-      }
+-    } catch (error) {
+-      console.error("Error deleting department:", error);
+-      const errorMessage =
+-        error.response?.data?.message || "Failed to delete department";
+-
+-      swal.fire({
+-        title: "Error",
+-        text: errorMessage,
+-        icon: "error",
+-        confirmButtonText: "OK",
+-      });
+-    } finally {
+-      setLoading(false);
+-    }
+-  };
+-
+-  // Start editing a department
+-  const startEditing = (department) => {
+-    setEditingDepartment(department.department_id);
+-    setEditDepartmentName(department.department_name);
+-  };
+-
+-  // Cancel editing
+-  const cancelEditing = () => {
+-    setEditingDepartment(null);
+-    setEditDepartmentName("");
++    return saving.current;
+   };
+ 
+-  // Modal animation variants
+-  const overlayVariants = {
+-    hidden: { opacity: 0 },
+-    visible: { opacity: 1 },
+-    exit: { opacity: 0 },
++  const handleAdd = async (event) => {
++    event.preventDefault();
++    const name = newName.trim();
++    const message = await save(
++      () =>
++        axios.post(
++          departmentsUrl,
++          { department_name: name, factory_id },
++          config,
++        ),
++      "Department added",
++      name,
++      `The department was not added. ${getSaveHint(name)}`,
++    );
++    setAddError(message);
++    if (!message) setNewName("");
+   };
+ 
+-  const modalVariants = {
+-    hidden: { opacity: 0, scale: 0.95, y: 20 },
+-    visible: { opacity: 1, scale: 1, y: 0 },
+-    exit: { opacity: 0, scale: 0.95, y: 20 },
++  const handleRename = (department, name) =>
++    save(
++      () =>
++        axios.put(
++          `${departmentsUrl}/${department.department_id}`,
++          { department_name: name },
++          config,
++        ),
++      "Department updated",
++      name,
++      `The name was not saved. ${getSaveHint(name)}`,
++    );
++
++  const handleDelete = async ({ department_id, department_name }) => {
++    const isConfirmed = await confirmDelete(
++      "Delete this department?",
++      "Departments with users assigned can't be deleted. This can't be undone.",
++      {
++        record: `${department_name} (${factory_code})`,
++        confirmText: "Delete Department",
++      },
++    );
++    if (!isConfirmed) return;
++    const message = await save(
++      () => axios.delete(`${departmentsUrl}/${department_id}`, config),
++      "Department deleted",
++      department_name,
++      "The server could not delete it. Please try again.",
++    );
++    if (message) toastError("Department not deleted", message);
+   };
+ 
+-  if (!isOpen) return null;
+-
+   return (
+-    <AnimatePresence>
+-      {/* Overlay */}
+-      <motion.div
+-        className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+-        variants={overlayVariants}
+-        initial="hidden"
+-        animate="visible"
+-        exit="exit"
+-        onClick={onClose}
+-      >
+-        {/* Modal */}
+-        <motion.div
+-          className="modal-panel w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col"
+-          variants={modalVariants}
+-          onClick={(e) => e.stopPropagation()}
++    <Drawer
++      title="Departments"
++      description={`${factory_code} · ${factory_name}`}
++      icon={<FactoryIcon factoryId={factory_id} />}
++      onClose={onClose}
++      canClose={!isBusy}
++      footer={
++        <button
++          type="button"
++          className="btn btn-secondary"
++          disabled={isBusy}
++          onClick={onClose}
+         >
+-          {/* Header */}
+-          <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+-            <div>
+-              <h2 className="page-title">
+-                Manage Departments
+-              </h2>
+-              <p className="text-sm text-gray-600 mt-1">
+-                {factoryName ? `Factory: ${factoryName}` : "Select a factory"}
+-              </p>
+-            </div>
+-            <button
+-              onClick={onClose}
+-              className="p-2 hover:bg-gray-200 rounded-full transition-colors duration-200 relative"
+-            >
+-              <IoClose className="text-2xl text-gray-600" />
+-            </button>
+-          </div>
+-
+-          {/* Body */}
+-          <div className="flex-1 overflow-y-auto p-6">
+-            {/* Create Department Form */}
+-            <div className="mb-8">
+-              <h3 className="section-title mb-4 flex items-center gap-2">
+-                <IoAdd className="text-blue-600" />
+-                Create New Department
+-              </h3>
+-              <form onSubmit={handleCreateDepartment} className="flex gap-3">
+-                <input
+-                  type="text"
+-                  value={newDepartmentName}
+-                  onChange={(e) => setNewDepartmentName(e.target.value)}
+-                  placeholder="Enter department name..."
+-                  className="form-input flex-1"
+-                  disabled={loading}
+-                />
+-                <button
+-                  type="submit"
+-                  disabled={loading || !newDepartmentName.trim()}
+-                  className="btn btn-primary"
+-                >
+-                  {loading ? "Creating..." : "Create"}
+-                </button>
+-              </form>
+-            </div>
+-
+-            {/* Departments List */}
+-            <div>
+-              <h3 className="section-title mb-4">
+-                Existing Departments
+-                <span className="ml-2 text-sm font-normal text-gray-500">
+-                  ({departments.length})
+-                </span>
+-              </h3>
+-
+-              {loading && departments.length === 0 ? (
+-                <div className="text-center py-8 text-gray-500">
+-                  Loading departments...
+-                </div>
+-              ) : error ? (
+-                <div className="text-center py-8 text-red-500">{error}</div>
+-              ) : departments.length === 0 ? (
+-                <div className="text-center py-8 text-gray-500 bg-gray-50 rounded-lg">
+-                  No departments found for this factory.
+-                  <br />
+-                  <span className="text-sm">
+-                    Create one using the form above.
+-                  </span>
+-                </div>
+-              ) : (
+-                <div className="space-y-3">
+-                  {departments.map((department) => (
+-                    <motion.div
+-                      key={department.department_id}
+-                      className="bg-gray-50 rounded-lg p-4 flex items-center justify-between hover:bg-gray-100 transition-colors duration-200"
+-                      initial={{ opacity: 0, y: 10 }}
+-                      animate={{ opacity: 1, y: 0 }}
+-                      transition={{ duration: 0.3 }}
+-                    >
+-                      {editingDepartment === department.department_id ? (
+-                        // Edit mode
+-                        <div className="flex-1 flex gap-3">
+-                          <input
+-                            type="text"
+-                            value={editDepartmentName}
+-                            onChange={(e) =>
+-                              setEditDepartmentName(e.target.value)
+-                            }
+-                            className="form-input form-input-sm flex-1"
+-                            autoFocus
+-                            disabled={loading}
+-                          />
+-                          <button
+-                            onClick={() =>
+-                              handleUpdateDepartment(department.department_id)
+-                            }
+-                            disabled={loading || !editDepartmentName.trim()}
+-                            className="btn btn-sm btn-primary"
+-                          >
+-                            Save
+-                          </button>
+-                          <button
+-                            onClick={cancelEditing}
+-                            className="btn btn-sm btn-secondary"
+-                          >
+-                            Cancel
+-                          </button>
+-                        </div>
+-                      ) : (
+-                        // View mode
+-                        <>
+-                          <div className="flex-1">
+-                            <p className="text-gray-800 font-medium">
+-                              {department.department_name}
+-                            </p>
+-                            <p className="text-xs text-gray-500">
+-                              ID: {department.department_id}
+-                            </p>
+-                          </div>
+-                          <div className="flex gap-2">
+-                            <button
+-                              onClick={() => startEditing(department)}
+-                              className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors duration-200"
+-                              title="Edit department"
+-                              disabled={loading}
+-                            >
+-                              <IoPencil className="text-lg" />
+-                            </button>
+-                            <button
+-                              onClick={() =>
+-                                handleDeleteDepartment(
+-                                  department.department_id,
+-                                  department.department_name,
+-                                )
+-                              }
+-                              className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors duration-200"
+-                              title="Delete department"
+-                              disabled={loading}
+-                            >
+-                              <IoTrash className="text-lg" />
+-                            </button>
+-                          </div>
+-                        </>
+-                      )}
+-                    </motion.div>
+-                  ))}
+-                </div>
+-              )}
+-            </div>
+-          </div>
+-
+-          {/* Footer */}
+-          <div className="p-4 border-t border-gray-200 bg-gray-50">
+-            <button
+-              onClick={onClose}
+-              className="btn btn-secondary w-full"
+-            >
+-              Close (Esc)
+-            </button>
+-          </div>
+-        </motion.div>
+-      </motion.div>
+-    </AnimatePresence>
++          Close
++        </button>
++      }
++    >
++      <form onSubmit={handleAdd}>
++        <label
++          htmlFor="newDepartment"
++          className="mb-1.5 block text-sm font-medium text-gray-700"
++        >
++          Add a department
++        </label>
++        <div className="flex gap-2">
++          <input
++            id="newDepartment"
++            type="text"
++            autoComplete="off"
++            data-autofocus
++            className={`form-input min-w-0 flex-1 ${
++              addError ? "!border-red-600" : ""
++            }`}
++            aria-invalid={Boolean(addError)}
++            aria-describedby="newDepartment-help"
++            value={newName}
++            disabled={isBusy}
++            onChange={(event) => {
++              setNewName(event.target.value);
++              setAddError(null);
++            }}
++          />
++          <button
++            type="submit"
++            className="btn btn-primary"
++            disabled={isBusy || !newName.trim()}
++          >
++            {isBusy ? (
++              <LuLoaderCircle size={16} className="animate-spin" />
++            ) : (
++              <LuPlus size={16} />
++            )}
++            Add
++          </button>
++        </div>
++        <p
++          id="newDepartment-help"
++          role={addError ? "alert" : undefined}
++          className={`mt-1.5 text-[13px] ${
++            addError ? "font-medium text-red-600" : "text-gray-500"
++          }`}
++        >
++          {addError || "At least 3 characters"}
++        </p>
++      </form>
++
++      <h3 className="mb-2 mt-6 flex items-center gap-2 text-sm font-semibold text-gray-900">
++        Current departments
++        {status === "ready" && (
++          <span className="badge">{departments.length}</span>
++        )}
++      </h3>
++
++      {status === "loading" && (
++        <div role="status" aria-label="Loading departments" className="space-y-2">
++          {Array.from({ length: 3 }, (_, index) => (
++            <div key={index} className="skeleton h-11" />
++          ))}
++        </div>
++      )}
++      {status === "error" && (
++        <ErrorState
++          title="Departments could not be loaded"
++          text="Check your connection and try again."
++          onRetry={() => {
++            setStatus("loading");
++            fetchDepartments();
++          }}
++        />
++      )}
++      {status === "ready" && departments.length === 0 && (
++        <EmptyState
++          icon={<LuNetwork size={22} />}
++          title="No departments yet"
++          text="Add the first one above."
++        />
++      )}
++      {status === "ready" && departments.length > 0 && (
++        <ul className="divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200">
++          {departments.map((department) => (
++            <DepartmentRow
++              key={department.department_id}
++              department={department}
++              isBusy={isBusy}
++              onRename={(name) => handleRename(department, name)}
++              onDelete={() => handleDelete(department)}
++            />
++          ))}
++        </ul>
++      )}
++    </Drawer>
+   );
+ };
+ 
+diff --git a/client/src/components/admin/AddFactory.jsx b/client/src/components/admin/AddFactory.jsx
+index b9280a5..128e771 100644
+--- a/client/src/components/admin/AddFactory.jsx
++++ b/client/src/components/admin/AddFactory.jsx
+@@ -1,630 +1,318 @@
+-// AddFactory.jsx (Updated with Department Popup)
+-import React, { useEffect, useState, useMemo } from "react";
+-import { IoSearchSharp } from "react-icons/io5";
+-import { IoMdAdd } from "react-icons/io";
+-import { MdFactory, MdModeEditOutline } from "react-icons/md";
+-import { LuCirclePlus } from "react-icons/lu";
+-import { MdDeleteForever } from "react-icons/md";
+-import { motion, AnimatePresence } from "framer-motion";
+-import { useFormik } from "formik";
+-import * as yup from "yup";
+-import swal from "../../utils/dialogs";
++import { useMemo, useState } from "react";
++import { useNavigate } from "react-router-dom";
+ import axios from "axios";
++import {
++  LuFactory,
++  LuNetwork,
++  LuPencil,
++  LuPlus,
++  LuSearch,
++  LuTrash2,
++} from "react-icons/lu";
+ import useFactory from "../../hooks/useFactories";
+-import { useUser } from "../../contexts/userContext.jsx";
+-import { useNavigate } from "react-router-dom";
+-import ManageDepartments from "../ManageDepartments.jsx";
++import swal, {
++  confirmDelete,
++  toastError,
++  toastSuccess,
++} from "../../utils/dialogs";
++import ManageDepartments from "../ManageDepartments";
++import PageHeader from "../PageHeader";
++import SearchInput from "../ui/SearchInput";
++import { EmptyState, ErrorState } from "../ui/States";
++import Tooltip from "../ui/Tooltip";
++import FactoryDrawer from "./FactoryDrawer";
++import FactoryIcon from "./FactoryIcon";
++
++const apiUrl = import.meta.env.VITE_API_URL;
++
++const SkeletonRows = () => (
++  <div role="status" aria-label="Loading factories">
++    {Array.from({ length: 5 }, (_, index) => (
++      <div
++        key={index}
++        className="flex items-center gap-4 border-b border-gray-200 px-5 py-3 last:border-0"
++      >
++        <div className="skeleton h-9 w-9" />
++        <div className="skeleton h-3 w-16" />
++        <div className="skeleton h-3 w-48" />
++      </div>
++    ))}
++  </div>
++);
++
++const FactoryRow = ({
++  factory,
++  canManage,
++  isDeleting,
++  onDepartments,
++  onEdit,
++  onDelete,
++}) => {
++  const { factory_id, factory_code, factory_name } = factory;
++  return (
++    <tr className={isDeleting ? "opacity-50" : undefined}>
++      <td className="px-5 py-2.5">
++        <div className="flex items-center gap-3">
++          <FactoryIcon factoryId={factory_id} />
++          <div className="min-w-0">
++            <p className="font-display text-sm font-bold tracking-wide text-gray-900">
++              {factory_code}
++            </p>
++            <p className="text-gray-600 sm:hidden">{factory_name}</p>
++          </div>
++        </div>
++      </td>
++      <td className="hidden px-5 py-2.5 text-sm text-gray-700 sm:table-cell">
++        {factory_name}
++      </td>
++      {canManage && (
++        <td className="px-5 py-2.5">
++          <div className="flex items-center justify-end gap-1.5">
++            <button
++              type="button"
++              className="btn btn-sm btn-tint"
++              aria-label={`Departments of ${factory_name}`}
++              disabled={isDeleting}
++              onClick={onDepartments}
++            >
++              <LuNetwork size={15} />
++              Departments
++            </button>
++            <Tooltip label="Edit factory">
++              <button
++                type="button"
++                className="icon-btn p-2"
++                aria-label={`Edit ${factory_name}`}
++                disabled={isDeleting}
++                onClick={onEdit}
++              >
++                <LuPencil size={16} />
++              </button>
++            </Tooltip>
++            <Tooltip label="Delete factory">
++              <button
++                type="button"
++                className="icon-btn icon-btn-danger p-2 text-red-600"
++                aria-label={`Delete ${factory_name}`}
++                disabled={isDeleting}
++                onClick={onDelete}
++              >
++                <LuTrash2 size={16} />
++              </button>
++            </Tooltip>
++          </div>
++        </td>
++      )}
++    </tr>
++  );
++};
+ 
+ const AddFactory = ({ userRole }) => {
+-  const [isAddFactory, setIsAddFactory] = useState(false);
+-  const apiUrl = import.meta.env.VITE_API_URL;
+-  const [serverMessages, setServerMessages] = useState(null);
+-  const [isEditing, setIsEditing] = useState(false);
+-  const [currentFactoryId, setCurrentFactoryId] = useState(null);
+-  const { user } = useUser();
+-  const [searchTerm, setSearchTerm] = useState("");
+-  const [searchTimeout, setSearchTimeout] = useState(null);
++  const canManage = userRole === "Admin" || userRole === "SuperAdmin";
++  const { factories, loading, error, refresh } = useFactory();
+   const navigate = useNavigate();
++  const [search, setSearch] = useState("");
++  // { factory } while the form is open. The factory is null for a new one
++  const [form, setForm] = useState(null);
++  const [departmentsOf, setDepartmentsOf] = useState(null);
++  const [deletingId, setDeletingId] = useState(null);
++
++  const keyword = search.trim().toLowerCase();
++  const visibleFactories = useMemo(
++    () =>
++      factories.filter(
++        ({ factory_code, factory_name }) =>
++          factory_code.toLowerCase().includes(keyword) ||
++          factory_name.toLowerCase().includes(keyword),
++      ),
++    [factories, keyword],
++  );
+ 
+-  // Department popup state
+-  const [isDepartmentPopupOpen, setIsDepartmentPopupOpen] = useState(false);
+-  const [selectedFactory, setSelectedFactory] = useState(null);
+-
+-  useEffect(() => {
+-    if (user) {
+-      formik.setFieldValue("userId", user.userId);
+-    }
+-  }, [user]);
+-
+-  const {
+-    factories: allFactories,
+-    loading,
+-    error,
+-    refresh: refreshFactories,
+-  } = useFactory();
+-
+-  const filteredFactories = useMemo(() => {
+-    if (!searchTerm) return allFactories;
+-
+-    return allFactories.filter(
+-      (factory) =>
+-        factory.factory_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+-        factory.factory_code.toLowerCase().includes(searchTerm.toLowerCase()),
+-    );
+-  }, [allFactories, searchTerm]);
+-
+-  // Animation variants
+-  const containerVariants = {
+-    hidden: {
+-      opacity: 0,
+-      height: 0,
+-      transition: {
+-        duration: 0.3,
+-        ease: "easeInOut",
+-        when: "afterChildren",
+-      },
+-    },
+-    visible: {
+-      opacity: 1,
+-      height: "auto",
+-      transition: {
+-        duration: 0.3,
+-        ease: "easeInOut",
+-        staggerChildren: 0.1,
+-        when: "beforeChildren",
+-      },
+-    },
+-    exit: {
+-      opacity: 0,
+-      height: 0,
+-      transition: {
+-        duration: 0.3,
+-        ease: "easeInOut",
+-        when: "beforeChildren",
+-      },
+-    },
+-  };
+-
+-  const formVariants = {
+-    hidden: { y: -20, opacity: 0 },
+-    visible: {
+-      y: 0,
+-      opacity: 1,
+-      transition: {
+-        duration: 0.3,
+-        ease: "easeOut",
++  // Keep the rows on screen while the list is refreshed after a change
++  const isFirstLoad = loading && factories.length === 0;
++  const total = `${factories.length} ${
++    factories.length === 1 ? "factory" : "factories"
++  }`;
++
++  const handleDelete = async ({ factory_id, factory_code, factory_name }) => {
++    const isConfirmed = await confirmDelete(
++      "Delete this factory?",
++      "A factory that still has departments, users or styles can't be deleted. This can't be undone.",
++      {
++        record: `${factory_code} · ${factory_name}`,
++        confirmText: "Delete Factory",
+       },
+-    },
+-    exit: {
+-      y: -20,
+-      opacity: 0,
+-      transition: {
+-        duration: 0.2,
+-        ease: "easeIn",
+-      },
+-    },
+-  };
+-
+-  const buttonVariants = {
+-    hover: {
+-      scale: 1.05,
+-      transition: { duration: 0.2 },
+-    },
+-    tap: {
+-      scale: 0.98,
+-    },
+-  };
+-
+-  const handleSearch = (e) => {
+-    const value = e.target.value;
+-
+-    if (searchTimeout) {
+-      clearTimeout(searchTimeout);
+-    }
+-
+-    setSearchTimeout(
+-      setTimeout(() => {
+-        setSearchTerm(value);
+-      }, 300),
+     );
+-  };
+-
+-  useEffect(() => {
+-    return () => {
+-      if (searchTimeout) {
+-        clearTimeout(searchTimeout);
+-      }
+-    };
+-  }, [searchTimeout]);
+-
+-  const validations = yup.object({
+-    factoryCode: yup
+-      .string()
+-      .required("Factory code required")
+-      .min(1, "Factory code should at least include 3 characters")
+-      .matches(/^[A-Za-z]+$/, "Factory code should be letters only"),
+-    factoryName: yup
+-      .string()
+-      .required("Factory name required")
+-      .min(3, "Factory name should contain at least 3 characters")
+-      .matches(/^[A-Za-z() /]+$/, "Factory name should contain letters only"),
+-  });
++    if (!isConfirmed) return;
+ 
+-  const handleDelete = async (index) => {
+-    const confirmation = await swal.fire({
+-      title: "Do you want delete this factory",
+-      text: "After delete you cannot recover this data again",
+-      icon: "warning",
+-      showConfirmButton: true,
+-      showCancelButton: true,
+-    });
+-
+-    if (!confirmation.isConfirmed) {
+-      return;
+-    }
+-
+-    if (!index) {
+-      swal.fire({
+-        title: "Factory index is empty please try again later",
+-        icon: "error",
+-        showCancelButton: false,
+-        confirmButtonText: "Ok",
+-      });
+-      return;
+-    }
++    setDeletingId(factory_id);
+     try {
+-      const response = await axios.delete(
+-        `${apiUrl}/api/factories/deleteFactory/${index}`,
+-        { withCredentials: true },
+-      );
+-      if (response.status === 200 || response.status === 201) {
+-        swal.fire({
+-          title: "Factory delete success",
+-          icon: "success",
+-          showCancelButton: false,
+-          confirmButtonText: "ok",
+-        });
+-        refreshFactories();
+-      }
+-    } catch (error) {
+-      const res = error?.response;
+-      console.error("Factory operation error:", error);
+-      if (res?.status === 401) {
+-        await swal.fire({
+-          title: "Unauthorized - (401)",
+-          text: "You don't have a enough permission to perform this action or maybe your session is expired please login to the system again",
+-          icon: "error",
+-        });
+-
+-        navigate("/");
+-      }
+-      await swal.fire({
+-        title: "Can't delete this factory",
+-        icon: "error",
+-        text: error.response.data.message || "Server error",
+-        showCancelButton: false,
++      await axios.delete(`${apiUrl}/api/factories/deleteFactory/${factory_id}`, {
++        withCredentials: true,
+       });
+-      console.log("error when delete: ", error.response.data.message);
+-    }
+-  };
+-
+-  const handleSubmit = async (values) => {
+-    try {
+-      let result;
+-
+-      if (isEditing) {
+-        result = await axios.put(
+-          `${apiUrl}/api/factories/updateFactory/${currentFactoryId}`,
+-          values,
+-          { withCredentials: true },
+-        );
+-      } else {
+-        result = await axios.post(
+-          `${apiUrl}/api/factories/createNewFactory`,
+-          values,
+-          { withCredentials: true },
+-        );
+-      }
+-
+-      if (result.status === 200 || result.status === 201) {
+-        setServerMessages(null);
+-        setServerMessages({
+-          status: "success",
+-          message: isEditing
+-            ? "Factory updated successfully"
+-            : "Factory created successfully",
+-        });
+-
+-        swal.fire({
+-          title: "Success!",
+-          text: isEditing
+-            ? "Factory updated successfully"
+-            : "Factory created successfully",
+-          icon: "success",
+-          confirmButtonText: "OK",
+-          showCancelButton: false,
+-        });
+-
+-        await refreshFactories();
+-        formik.resetForm();
+-        setIsEditing(false);
+-        setCurrentFactoryId(null);
+-      }
+-    } catch (error) {
+-      const res = error?.response;
+-      console.error("Factory operation error:", error);
+-
+-      if (res?.status === 422 && res.data?.errors) {
+-        const serverErrors = res.data.errors;
+-        const formattedErrors = {};
+-        serverErrors.forEach((err) => {
+-          formattedErrors[err.field] = err.message;
+-        });
+-        formik.setErrors(formattedErrors);
+-      } else if (res?.status === 409) {
+-        formik.setErrors({
+-          factoryCode: res.data?.message || "Factory code already exists",
+-        });
+-      } else if (res?.status === 401) {
++      toastSuccess("Factory deleted", `${factory_code} · ${factory_name}`);
++      await refresh();
++    } catch (err) {
++      const res = err?.response;
++      console.error("Factory operation error:", err);
++      if (res?.status === 401) {
+         await swal.fire({
+-          title: "Unauthorized - (401)",
+-          text: "You don't have a enough permission to perform this action or maybe your session is expired please login to the system again",
++          title: "Please log in again",
++          text: "Your session has ended, or you don't have permission to do this.",
+           icon: "error",
+         });
+-
+         navigate("/");
+-      } else {
+-        setServerMessages({
+-          status: "error",
+-          message:
+-            res?.data?.message ||
+-            `Failed to ${
+-              isEditing ? "update" : "create"
+-            } factory. Please try again.`,
+-        });
++        return;
+       }
++      toastError(
++        "Factory not deleted",
++        (res?.status < 500 && res.data?.message) ||
++          (res
++            ? "The server refused to delete it. Other records may still depend on it."
++            : "The server could not be reached. Check your connection."),
++      );
++    } finally {
++      setDeletingId(null);
+     }
+   };
+ 
+-  const formik = useFormik({
+-    initialValues: {
+-      factoryCode: "",
+-      factoryName: "",
+-      userId: "",
+-    },
+-    validationSchema: validations,
+-    onSubmit: handleSubmit,
+-    validateOnBlur: true,
+-    validateOnChange: true,
+-    validateOnSubmit: true,
+-  });
+-
+-  const handleEditFactory = (factory) => {
+-    formik.setValues({
+-      factoryCode: factory.factory_code,
+-      factoryName: factory.factory_name,
+-    });
+-    setCurrentFactoryId(factory.factory_id);
+-    setIsEditing(true);
+-    setIsAddFactory(true);
+-  };
+-
+-  const handleCancel = () => {
+-    setServerMessages(null);
+-    formik.resetForm();
+-    setIsAddFactory(false);
+-    setIsEditing(false);
+-    setCurrentFactoryId(null);
+-  };
+-
+-  // Handle opening department popup
+-  const handleOpenDepartmentPopup = (factory) => {
+-    setSelectedFactory(factory);
+-    setIsDepartmentPopupOpen(true);
+-  };
+-
+-  // Handle closing department popup
+-  const handleCloseDepartmentPopup = () => {
+-    setIsDepartmentPopupOpen(false);
+-    setSelectedFactory(null);
+-  };
++  const addButton = canManage && (
++    <button
++      type="button"
++      className="btn btn-primary"
++      onClick={() => setForm({ factory: null })}
++    >
++      <LuPlus size={18} />
++      Add Factory
++    </button>
++  );
+ 
+   return (
+-    <div className="w-full h-full p-4 md:p-8">
+-      {/* Header Section */}
+-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+-        <motion.div
+-          className="relative w-full md:w-64"
+-          initial={{ opacity: 0, x: -20 }}
+-          animate={{ opacity: 1, x: 0 }}
+-          transition={{ duration: 0.4 }}
+-        >
+-          <input
+-            type="text"
+-            placeholder="Search factories..."
+-            className="form-input pl-10 pr-4"
+-            onChange={handleSearch}
++    <div className="px-4 py-6 md:px-8">
++      <PageHeader
++        title="Factories"
++        intro={
++          canManage
++            ? "Manage factories and their departments"
++            : "Factories in the group"
++        }
++      >
++        {addButton}
++      </PageHeader>
++
++      <div className="card mt-6 overflow-hidden">
++        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-3">
++          <SearchInput
++            value={search}
++            onChange={setSearch}
++            placeholder="Search by code or name"
+           />
+-          <IoSearchSharp className="absolute left-3 top-3 text-gray-400" />
+-        </motion.div>
+-
+-        {userRole === "Admin" || userRole === "SuperAdmin" ? (
+-          <motion.button
+-            className="btn btn-primary w-full md:w-auto"
+-            onClick={() => {
+-              if (isAddFactory) {
+-                handleCancel();
+-              } else {
+-                setIsAddFactory(true);
+-                setIsEditing(false);
+-                setCurrentFactoryId(null);
+-              }
+-            }}
+-            variants={buttonVariants}
+-            whileHover="hover"
+-            whileTap="tap"
+-            initial={{ opacity: 0, x: 20 }}
+-            animate={{ opacity: 1, x: 0 }}
+-            transition={{ duration: 0.4 }}
+-          >
+-            <IoMdAdd className="text-xl" />
+-            {isAddFactory ? "Close Form" : "Add Factory"}
+-          </motion.button>
+-        ) : (
+-          <div></div>
++          {!isFirstLoad && !error && (
++            <p aria-live="polite" className="text-gray-600">
++              {keyword ? `${visibleFactories.length} of ${total}` : total}
++            </p>
++          )}
++        </div>
++
++        {isFirstLoad && <SkeletonRows />}
++
++        {error && !loading && (
++          <div className="p-5">
++            <ErrorState
++              title="Factories could not be loaded"
++              text="Check your connection and try again."
++              onRetry={refresh}
++            />
++          </div>
+         )}
+-      </div>
+-
+-      {/* Form Section */}
+-      <AnimatePresence>
+-        {isAddFactory && (
+-          <motion.div
+-            className="overflow-hidden"
+-            variants={containerVariants}
+-            initial="hidden"
+-            animate="visible"
+-            exit="exit"
+-          >
+-            <motion.div
+-              className="card p-6 mb-8 max-w-2xl"
+-              variants={formVariants}
+-            >
+-              <motion.h2
+-                className="section-title mb-6 text-center"
+-                initial={{ opacity: 0 }}
+-                animate={{ opacity: 1 }}
+-                transition={{ delay: 0.1 }}
+-              >
+-                {isEditing ? "Edit Factory" : "Add New Factory"}
+-              </motion.h2>
+-
+-              <form className="space-y-6" onSubmit={formik.handleSubmit}>
+-                <div className="grid grid-cols-1 gap-6">
+-                  <motion.div
+-                    className="space-y-2"
+-                    initial={{ opacity: 0, y: 10 }}
+-                    animate={{ opacity: 1, y: 0 }}
+-                    transition={{ delay: 0.2 }}
+-                  >
+-                    <label
+-                      htmlFor="factoryCode"
+-                      className="block text-sm font-medium text-gray-700"
+-                    >
+-                      Factory Code
+-                    </label>
+-                    <div className="">
+-                      <input
+-                        id="factoryCode"
+-                        name="factoryCode"
+-                        type="text"
+-                        value={formik.values.factoryCode}
+-                        onChange={formik.handleChange}
+-                        onBlur={formik.handleBlur}
+-                        className="form-input"
+-                        placeholder="Enter factory code"
+-                      />
+-                      <div className="">
+-                        {formik.touched.factoryCode &&
+-                          formik.errors.factoryCode && (
+-                            <p className="text-red-600 font-semibold md:ml-4 text-sm">
+-                              {formik.errors.factoryCode}
+-                            </p>
+-                          )}
+-                      </div>
+-                    </div>
+-                  </motion.div>
+-
+-                  <motion.div
+-                    className="space-y-2"
+-                    initial={{ opacity: 0, y: 10 }}
+-                    animate={{ opacity: 1, y: 0 }}
+-                    transition={{ delay: 0.3 }}
+-                  >
+-                    <label
+-                      htmlFor="factoryName"
+-                      className="block text-sm font-medium text-gray-700"
+-                    >
+-                      Factory Name
+-                    </label>
+-                    <div className="">
+-                      <input
+-                        id="factoryName"
+-                        type="text"
+-                        name="factoryName"
+-                        value={formik.values.factoryName}
+-                        onChange={formik.handleChange}
+-                        onBlur={formik.handleBlur}
+-                        className="form-input"
+-                        placeholder="Enter factory name"
+-                      />
+-                      <div className="">
+-                        {formik.touched.factoryName &&
+-                          formik.errors.factoryName && (
+-                            <p className="text-red-600 font-semibold md:ml-4 text-sm">
+-                              {formik.errors.factoryName}
+-                            </p>
+-                          )}
+-                      </div>
+-                    </div>
+-                  </motion.div>
+-                </div>
+-
+-                {serverMessages && serverMessages !== "" && (
+-                  <div className="">
+-                    <div
+-                      className={`${
+-                        serverMessages.status === "success"
+-                          ? "text-green-600 bg-green-200"
+-                          : "text-red-600 bg-red-200"
+-                      } py-2 text-center rounded-md`}
+-                    >
+-                      {serverMessages.message}
+-                    </div>
+-                  </div>
+-                )}
+ 
+-                <motion.div
+-                  className="flex justify-end space-x-4 pt-4"
+-                  initial={{ opacity: 0 }}
+-                  animate={{ opacity: 1 }}
+-                  transition={{ delay: 0.4 }}
+-                >
+-                  <motion.button
+-                    type="button"
+-                    className="btn btn-secondary"
+-                    onClick={handleCancel}
+-                    variants={buttonVariants}
+-                    whileHover="hover"
+-                    whileTap="tap"
+-                  >
+-                    Cancel
+-                  </motion.button>
+-                  <motion.button
+-                    type="submit"
+-                    className="btn btn-primary"
+-                    variants={buttonVariants}
+-                    whileHover="hover"
+-                    whileTap="tap"
++        {!isFirstLoad && !error && visibleFactories.length > 0 && (
++          <div className="overflow-x-auto">
++            <table className="w-full">
++              <thead className="table-head">
++                <tr>
++                  <th scope="col" className="px-5 py-2.5 text-left sm:w-44">
++                    Factory code
++                  </th>
++                  <th
++                    scope="col"
++                    className="hidden px-5 py-2.5 text-left sm:table-cell"
+                   >
+-                    {isEditing ? "Update" : "Save"}
+-                  </motion.button>
+-                </motion.div>
+-              </form>
+-            </motion.div>
+-          </motion.div>
++                    Factory name
++                  </th>
++                  {canManage && (
++                    <th scope="col" className="px-5 py-2.5 text-right">
++                      Actions
++                    </th>
++                  )}
++                </tr>
++              </thead>
++              <tbody className="divide-y divide-gray-200">
++                {visibleFactories.map((factory) => (
++                  <FactoryRow
++                    key={factory.factory_id}
++                    factory={factory}
++                    canManage={canManage}
++                    isDeleting={deletingId === factory.factory_id}
++                    onDepartments={() => setDepartmentsOf(factory)}
++                    onEdit={() => setForm({ factory })}
++                    onDelete={() => handleDelete(factory)}
++                  />
++                ))}
++              </tbody>
++            </table>
++          </div>
+         )}
+-      </AnimatePresence>
+ 
+-      {/* Factories Table */}
+-      <motion.div
+-        className="card max-h-[70vh] overflow-y-auto w-full"
+-        initial={{ opacity: 0, y: 20 }}
+-        animate={{ opacity: 1, y: 0 }}
+-        transition={{ duration: 0.4, delay: 0.2 }}
+-      >
+-        {loading ? (
+-          <div className="p-4 text-center">Loading factories...</div>
+-        ) : error ? (
+-          <div className="p-4 text-center text-red-600">
+-            Error loading factories: {error.message}
++        {!isFirstLoad && !error && visibleFactories.length === 0 && (
++          <div className="p-5">
++            {keyword ? (
++              <EmptyState
++                icon={<LuSearch size={22} />}
++                title="No matching factories"
++                text={`Nothing matches "${search.trim()}".`}
++              >
++                <button
++                  type="button"
++                  className="btn btn-secondary"
++                  onClick={() => setSearch("")}
++                >
++                  Clear search
++                </button>
++              </EmptyState>
++            ) : (
++              <EmptyState
++                icon={<LuFactory size={22} />}
++                title="No factories yet"
++                text={
++                  canManage
++                    ? "Add the first factory to get started."
++                    : "An administrator has not added any factories."
++                }
++              >
++                {addButton}
++              </EmptyState>
++            )}
+           </div>
+-        ) : (
+-          <table className="min-w-full divide-y divide-gray-200 overflow-x-auto rounded-md">
+-            <thead className="table-head sticky top-0">
+-              <tr>
+-                <th className="px-6 py-4 text-left">
+-                  Factory Code
+-                </th>
+-                <th className="px-6 py-4 text-left">
+-                  Factory Name
+-                </th>
+-                {userRole === "Admin" || userRole === "SuperAdmin" ? (
+-                  <th className="text-center px-6 py-4">
+-                    Actions
+-                  </th>
+-                ) : (
+-                  ""
+-                )}
+-              </tr>
+-            </thead>
+-            <tbody className="bg-white divide-y divide-gray-200">
+-              {filteredFactories.length > 0 ? (
+-                filteredFactories.map((factory) => (
+-                  <motion.tr
+-                    key={factory.factory_id}
+-                    className="hover:bg-gray-50 transition-colors duration-150"
+-                    initial={{ opacity: 0, y: 10 }}
+-                    animate={{ opacity: 1, y: 0 }}
+-                    transition={{ duration: 0.3 }}
+-                  >
+-                    <td className="px-6 py-4 whitespace-nowrap">
+-                      <div className="text-sm font-medium text-gray-900">
+-                        {factory.factory_code}
+-                      </div>
+-                    </td>
+-                    <td className="px-6 py-4 whitespace-nowrap">
+-                      <div className="text-sm text-gray-700">
+-                        {factory.factory_name}
+-                      </div>
+-                    </td>
+-                    {userRole === "Admin" || userRole === "SuperAdmin" ? (
+-                      <td className="px-6 py-4 whitespace-nowrap text-center">
+-                        <div className="flex justify-center space-x-4">
+-                          <motion.button
+-                            className="icon-btn"
+-                            whileHover={{ scale: 1.05 }}
+-                            whileTap={{ scale: 0.9 }}
+-                            onClick={() => handleEditFactory(factory)}
+-                            title="Edit Factory"
+-                          >
+-                            <MdModeEditOutline className="text-lg" />
+-                          </motion.button>
+-                          <motion.button
+-                            className="icon-btn icon-btn-danger"
+-                            whileHover={{ scale: 1.05 }}
+-                            whileTap={{ scale: 0.9 }}
+-                            onClick={() => handleDelete(factory.factory_id)}
+-                            title="Delete Factory"
+-                          >
+-                            <MdDeleteForever className="text-lg" />
+-                          </motion.button>
+-                          <motion.button
+-                            className="icon-btn"
+-                            whileHover={{ scale: 1.05 }}
+-                            whileTap={{ scale: 0.9 }}
+-                            onClick={() => handleOpenDepartmentPopup(factory)}
+-                            title="Manage Departments"
+-                          >
+-                            <LuCirclePlus className="text-lg" />
+-                          </motion.button>
+-                        </div>
+-                      </td>
+-                    ) : (
+-                      ""
+-                    )}
+-                  </motion.tr>
+-                ))
+-              ) : (
+-                <tr>
+-                  <td colSpan="3" className="px-6 py-4 text-center">
+-                    {searchTerm
+-                      ? "No matching factories found"
+-                      : "No factories available"}
+-                  </td>
+-                </tr>
+-              )}
+-            </tbody>
+-          </table>
+         )}
+-      </motion.div>
++      </div>
+ 
+-      {/* Department Management Popup */}
+-      <ManageDepartments
+-        isOpen={isDepartmentPopupOpen}
+-        onClose={handleCloseDepartmentPopup}
+-        factoryId={selectedFactory?.factory_id}
+-        factoryName={selectedFactory?.factory_name}
+-      />
++      {form && (
++        <FactoryDrawer
++          factory={form.factory}
++          onClose={() => setForm(null)}
++          onSaved={() => {
++            setForm(null);
++            refresh();
++          }}
++        />
++      )}
++      {departmentsOf && (
++        <ManageDepartments
++          factory={departmentsOf}
++          onClose={() => setDepartmentsOf(null)}
++        />
++      )}
+     </div>
+   );
+ };
+diff --git b/client/src/components/admin/FactoryDrawer.jsx b/client/src/components/admin/FactoryDrawer.jsx
+new file mode 100644
+index 0000000..9d250df
+--- /dev/null
++++ b/client/src/components/admin/FactoryDrawer.jsx
+@@ -0,0 +1,218 @@
++import { useRef, useState } from "react";
++import { useNavigate } from "react-router-dom";
++import { useFormik } from "formik";
++import * as yup from "yup";
++import axios from "axios";
++import { LuCircleAlert, LuLoaderCircle } from "react-icons/lu";
++import { useUser } from "../../contexts/userContext";
++import swal, { confirmDiscard, toastSuccess } from "../../utils/dialogs";
++import Drawer from "../ui/Drawer";
++import FactoryIcon from "./FactoryIcon";
++
++const apiUrl = import.meta.env.VITE_API_URL;
++
++const validations = yup.object({
++  factoryCode: yup
++    .string()
++    .required("Factory code required")
++    .min(1, "Factory code should at least include 3 characters")
++    .matches(/^[A-Za-z]+$/, "Factory code should be letters only"),
++  factoryName: yup
++    .string()
++    .required("Factory name required")
++    .min(3, "Factory name should contain at least 3 characters")
++    .matches(/^[A-Za-z() /]+$/, "Factory name should contain letters only"),
++});
++
++const Field = ({ formik, name, label, hint, ...props }) => {
++  const error = formik.touched[name] && formik.errors[name];
++  return (
++    <div>
++      <label
++        htmlFor={name}
++        className="mb-1.5 block text-sm font-medium text-gray-700"
++      >
++        {label}
++      </label>
++      <input
++        id={name}
++        type="text"
++        autoComplete="off"
++        className={`form-input ${error ? "!border-red-600" : ""}`}
++        aria-required="true"
++        aria-invalid={Boolean(error)}
++        aria-describedby={`${name}-help`}
++        {...formik.getFieldProps(name)}
++        onBlur={(event) => {
++          // An untouched field shows no error until the form is saved
++          if (event.target.value !== formik.initialValues[name]) {
++            formik.handleBlur(event);
++          }
++        }}
++        {...props}
++      />
++      <p
++        id={`${name}-help`}
++        role={error ? "alert" : undefined}
++        className={`mt-1.5 text-[13px] ${
++          error ? "font-medium text-red-600" : "text-gray-500"
++        }`}
++      >
++        {error || hint}
++      </p>
++    </div>
++  );
++};
++
++// Adds a factory, or edits the one passed in
++const FactoryDrawer = ({ factory, onClose, onSaved }) => {
++  const { user } = useUser();
++  const navigate = useNavigate();
++  const [saveError, setSaveError] = useState(null);
++  // The button is only disabled on the next render, so a fast double click
++  // would send the form twice. Later clicks wait for the save already running
++  const saving = useRef(null);
++  const isEditing = Boolean(factory);
++
++  const saveFactory = async (values) => {
++    setSaveError(null);
++    try {
++      if (isEditing) {
++        await axios.put(
++          `${apiUrl}/api/factories/updateFactory/${factory.factory_id}`,
++          values,
++          { withCredentials: true },
++        );
++      } else {
++        await axios.post(
++          `${apiUrl}/api/factories/createNewFactory`,
++          { ...values, userId: user?.userId ?? "" },
++          { withCredentials: true },
++        );
++      }
++      toastSuccess(
++        isEditing ? "Factory updated" : "Factory created",
++        `${values.factoryCode} · ${values.factoryName}`,
++      );
++      onSaved();
++    } catch (error) {
++      const res = error?.response;
++      console.error("Factory operation error:", error);
++
++      if (res?.status === 422 && res.data?.errors) {
++        formik.setErrors(
++          Object.fromEntries(
++            res.data.errors.map(({ field, message }) => [field, message]),
++          ),
++        );
++      } else if (res?.status === 409) {
++        formik.setErrors({
++          factoryCode: res.data?.message || "Factory code already exists",
++        });
++      } else if (res?.status === 401) {
++        await swal.fire({
++          title: "Please log in again",
++          text: "Your session has ended, or you don't have permission to do this.",
++          icon: "error",
++        });
++        navigate("/");
++      } else {
++        setSaveError(
++          (res?.status < 500 && res.data?.message) ||
++            `The factory was not ${
++              isEditing ? "updated" : "created"
++            }. Check your connection and try again.`,
++        );
++      }
++    }
++  };
++
++  const handleSubmit = (values) => {
++    saving.current ??= saveFactory(values).finally(() => {
++      saving.current = null;
++    });
++    return saving.current;
++  };
++
++  const formik = useFormik({
++    initialValues: {
++      factoryCode: factory?.factory_code ?? "",
++      factoryName: factory?.factory_name ?? "",
++    },
++    validationSchema: validations,
++    onSubmit: handleSubmit,
++  });
++
++  const handleClose = async () => {
++    if (!formik.dirty || (await confirmDiscard())) onClose();
++  };
++
++  return (
++    <Drawer
++      title={isEditing ? "Edit factory" : "Add factory"}
++      description={
++        isEditing
++          ? `${factory.factory_code} · ${factory.factory_name}`
++          : "The IE and Mechanical departments are created with it."
++      }
++      icon={<FactoryIcon factoryId={factory?.factory_id} />}
++      onClose={handleClose}
++      canClose={!formik.isSubmitting}
++      footer={
++        <>
++          <button
++            type="button"
++            className="btn btn-secondary"
++            disabled={formik.isSubmitting}
++            onClick={onClose}
++          >
++            Cancel
++          </button>
++          <button
++            type="submit"
++            form="factory-form"
++            className="btn btn-primary"
++            disabled={formik.isSubmitting}
++          >
++            {formik.isSubmitting && (
++              <LuLoaderCircle size={16} className="animate-spin" />
++            )}
++            {formik.isSubmitting ? "Saving..." : "Save Factory"}
++          </button>
++        </>
++      }
++    >
++      <form
++        id="factory-form"
++        noValidate
++        className="space-y-5"
++        onSubmit={formik.handleSubmit}
++      >
++        <Field
++          formik={formik}
++          name="factoryCode"
++          label="Factory code"
++          hint="At least 3 letters, for example CAL"
++          data-autofocus
++        />
++        <Field
++          formik={formik}
++          name="factoryName"
++          label="Factory name"
++          hint="Letters, spaces, brackets and slashes"
++        />
++        {saveError && (
++          <p
++            role="alert"
++            className="flex gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
++          >
++            <LuCircleAlert size={18} className="mt-px shrink-0" />
++            {saveError}
++          </p>
++        )}
++      </form>
++    </Drawer>
++  );
++};
++
++export default FactoryDrawer;
+diff --git b/client/src/components/admin/FactoryIcon.jsx b/client/src/components/admin/FactoryIcon.jsx
+new file mode 100644
+index 0000000..8db2d5e
+--- /dev/null
++++ b/client/src/components/admin/FactoryIcon.jsx
+@@ -0,0 +1,24 @@
++import { LuFactory } from "react-icons/lu";
++
++const ACCENTS = [
++  "bg-blue-50 text-blue-600",
++  "bg-cyan-50 text-cyan-700",
++  "bg-violet-50 text-violet-700",
++  "bg-amber-50 text-amber-700",
++  "bg-green-50 text-green-600",
++];
++
++// The colour only helps recognition. It follows the ID, so a factory keeps
++// its colour when the list is filtered.
++const FactoryIcon = ({ factoryId = 0 }) => (
++  <span
++    aria-hidden="true"
++    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
++      ACCENTS[factoryId % ACCENTS.length]
++    }`}
++  >
++    <LuFactory size={18} />
++  </span>
++);
++
++export default FactoryIcon;
+diff --git b/client/src/components/ui/Drawer.jsx b/client/src/components/ui/Drawer.jsx
+new file mode 100644
+index 0000000..96b573a
+--- /dev/null
++++ b/client/src/components/ui/Drawer.jsx
+@@ -0,0 +1,67 @@
++import { useRef } from "react";
++import { createPortal } from "react-dom";
++import { LuX } from "react-icons/lu";
++import { useDialogBehaviour } from "../../hooks/useDialogBehaviour";
++
++// Panel on the right for forms and details that belong to the page behind it
++const Drawer = ({
++  title,
++  description,
++  icon,
++  onClose,
++  canClose = true,
++  footer,
++  children,
++}) => {
++  const ref = useRef(null);
++  useDialogBehaviour(ref, onClose, canClose);
++
++  return createPortal(
++    <div
++      className="fixed inset-0 z-50 flex animate-fade-in justify-end bg-gray-950/50"
++      onMouseDown={(event) => {
++        if (event.target === event.currentTarget && canClose) onClose();
++      }}
++    >
++      <div
++        ref={ref}
++        data-drawer
++        role="dialog"
++        aria-modal="true"
++        aria-label={title}
++        tabIndex={-1}
++        className="flex h-full w-full max-w-md animate-slide-in flex-col bg-white shadow-2xl outline-none"
++      >
++        <div className="flex items-start gap-3 border-b border-gray-200 px-5 py-4">
++          {icon}
++          <div className="min-w-0 flex-1">
++            <h2 className="section-title">{title}</h2>
++            {description && (
++              <p className="mt-0.5 break-words text-sm text-gray-600">
++                {description}
++              </p>
++            )}
++          </div>
++          <button
++            type="button"
++            className="icon-btn"
++            aria-label="Close"
++            disabled={!canClose}
++            onClick={onClose}
++          >
++            <LuX size={18} />
++          </button>
++        </div>
++        <div className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
++        {footer && (
++          <div className="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3">
++            {footer}
++          </div>
++        )}
++      </div>
++    </div>,
++    document.body,
++  );
++};
++
++export default Drawer;
+diff --git a/client/src/data/routeMeta.js b/client/src/data/routeMeta.js
+index b9ec0d2..99a5445 100644
+--- a/client/src/data/routeMeta.js
++++ b/client/src/data/routeMeta.js
+@@ -7,7 +7,7 @@ import { adminSidebarData, SECTION_LABELS } from "./sidebarData";
+ // intro: adds the page heading, for screens that have no main heading of their own
+ const routes = [
+   { path: "/dashboard", nav: "/dashboard", title: "Dashboard" },
+-  { path: "/factory", nav: "/factory", title: "Factories", intro: "Manage factories and their departments" },
++  { path: "/factory", nav: "/factory", title: "Factories" },
+   { path: "/customer", nav: "/customer", title: "Customers", intro: "Manage customer records" },
+   { path: "/season", nav: "/season", title: "Seasons", intro: "Manage seasons for each customer" },
+   { path: "/style", nav: "/style", title: "Styles", intro: "Manage garment styles and their files" },
+diff --git a/client/src/hooks/useDialogBehaviour.js b/client/src/hooks/useDialogBehaviour.js
+index e72bec4..99666d2 100644
+--- a/client/src/hooks/useDialogBehaviour.js
++++ b/client/src/hooks/useDialogBehaviour.js
+@@ -3,7 +3,8 @@ import { useEffect, useRef } from "react";
+ const FOCUSABLE =
+   'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), video, [tabindex="0"]';
+ 
+-// Keeps focus inside, closes with Escape, and stops the page behind scrolling
++// Keeps focus inside, closes with Escape, and stops the page behind scrolling.
++// Focus starts on the element marked data-autofocus, or on the dialog itself.
+ export const useDialogBehaviour = (ref, onClose, canClose = true) => {
+   const latest = useRef({ onClose, canClose });
+   useEffect(() => {
+@@ -14,7 +15,8 @@ export const useDialogBehaviour = (ref, onClose, canClose = true) => {
+     const opener = document.activeElement;
+     const { overflow } = document.body.style;
+     document.body.style.overflow = "hidden";
+-    ref.current?.focus();
++    const start = ref.current?.querySelector("[data-autofocus]") ?? ref.current;
++    start?.focus();
+ 
+     const handleKeyDown = (event) => {
+       // A confirmation on top of this dialog handles its own keys
+diff --git a/client/src/index.css b/client/src/index.css
+index 0477559..cde1024 100644
+--- a/client/src/index.css
++++ b/client/src/index.css
+@@ -46,6 +46,10 @@ input:-webkit-autofill {
+     @apply border-control bg-white text-gray-800 hover:border-blue-600 hover:bg-blue-50 hover:text-blue-700
+       active:bg-blue-100;
+   }
++  /* A labelled action inside a table row */
++  .btn-tint {
++    @apply border-blue-200 bg-blue-50 text-blue-700 hover:border-blue-300 hover:bg-blue-100 active:bg-blue-200;
++  }
+   /* Grey only ever means unavailable */
+   .btn:disabled {
+     @apply cursor-not-allowed border-gray-200 bg-gray-200 text-gray-500 opacity-100 shadow-none;
+@@ -244,6 +248,17 @@ input:-webkit-autofill {
+   font-size: 0.875rem;
+   color: theme('colors.gray.600');
+ }
++/* The record a confirmation is about */
++.swal2-popup.swal2-modal .dialog-record {
++  margin-bottom: 0.75rem;
++  padding: 0.625rem 0.75rem;
++  border: 1px solid theme('colors.gray.200');
++  border-radius: 0.5rem;
++  background: theme('colors.gray.50');
++  font-weight: 600;
++  color: theme('colors.gray.900');
++  overflow-wrap: anywhere;
++}
+ .swal2-popup.swal2-modal .swal2-input-label {
+   margin-top: 1rem;
+   font-size: 0.8125rem;
+@@ -283,6 +298,10 @@ input:-webkit-autofill {
+   box-shadow: 0 6px 18px -6px #0f172a33;
+   font-family: inherit;
+ }
++/* A drawer has its buttons in the bottom right corner */
++body.swal2-toast-shown:has([data-drawer]) .swal2-container.swal2-bottom-end {
++  inset: auto auto 0 0;
++}
+ .swal2-popup.swal2-toast .swal2-icon {
+   font-size: 0.65rem;
+ }
+diff --git a/client/src/utils/dialogs.js b/client/src/utils/dialogs.js
+index 8b89bd8..b91e52b 100644
+--- a/client/src/utils/dialogs.js
++++ b/client/src/utils/dialogs.js
+@@ -47,12 +47,29 @@ export const toastSuccess = (title, text) =>
+ export const toastError = (title, text) =>
+   Toast.fire({ icon: "error", title, text, timer: 7000 });
+ 
+-export const confirmDelete = async (title, text) => {
++// Built as elements, so a name typed by a user is never read as HTML
++const withRecord = (record, text) => {
++  const content = document.createElement("div");
++  const name = document.createElement("div");
++  name.className = "dialog-record";
++  name.textContent = record;
++  const message = document.createElement("p");
++  message.textContent = text;
++  content.append(name, message);
++  return content;
++};
++
++// record: what will be deleted, shown on its own line
++export const confirmDelete = async (
++  title,
++  text,
++  { record, confirmText = "Delete" } = {},
++) => {
+   const result = await SweetAlert.fire({
+     title,
+-    text,
++    ...(record ? { html: withRecord(record, text) } : { text }),
+     showCancelButton: true,
+-    confirmButtonText: "Delete",
++    confirmButtonText: confirmText,
+     reverseButtons: true,
+     focusCancel: true,
+     customClass: { confirmButton: "swal-danger" },
+@@ -60,6 +77,19 @@ export const confirmDelete = async (title, text) => {
+   return result.isConfirmed;
+ };
+ 
++export const confirmDiscard = async () => {
++  const result = await SweetAlert.fire({
++    title: "Discard your changes?",
++    text: "What you typed has not been saved.",
++    showCancelButton: true,
++    confirmButtonText: "Discard",
++    cancelButtonText: "Keep editing",
++    reverseButtons: true,
++    focusCancel: true,
++  });
++  return result.isConfirmed;
++};
++
+ // Returns the trimmed name, or null when cancelled
+ export const promptName = async ({ title, value = "", confirmText, onSubmit }) => {
+   const result = await SweetAlert.fire({
+diff --git a/client/tailwind.config.js b/client/tailwind.config.js
+index 3172fd5..66779c4 100644
+--- a/client/tailwind.config.js
++++ b/client/tailwind.config.js
+@@ -84,10 +84,15 @@ export default {
+           from: { opacity: "0", transform: "translateY(8px) scale(0.98)" },
+           to: { opacity: "1", transform: "none" },
+         },
++        "slide-in": {
++          from: { transform: "translateX(100%)" },
++          to: { transform: "none" },
++        },
+       },
+       animation: {
+         "fade-in": "fade-in 0.18s ease-out",
+         "pop-in": "pop-in 0.2s cubic-bezier(0.16, 1, 0.3, 1)",
++        "slide-in": "slide-in 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
+       },
+     },
+   },

@@ -2,6 +2,7 @@ const express = require("express");
 const routes = express.Router();
 const controller = require("../controllers/OperationBuletinController");
 const authMiddleware = require("../middlewares/AuthUser");
+const requireAdmin = require("../middlewares/RequireAdmin");
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
@@ -111,7 +112,7 @@ routes.put(
   controller.updateSubOperation,
 );
 
-routes.delete("/delete-mo/:opId", authMiddleware, controller.deleteMo);
+routes.delete("/delete-mo/:opId", authMiddleware, requireAdmin, controller.deleteMo);
 
 // to delete specific sub operation with it's needle layout
 routes.delete(
@@ -130,6 +131,7 @@ routes.delete("/deleteBO/:id", authMiddleware, controller.deleteOperation);
 
 routes.post(
   "/uploadExcel",
+  authMiddleware,
   upload.single("excelFile"),
   handleMulterError,
   controller.processExcel,

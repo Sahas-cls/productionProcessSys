@@ -1,4 +1,5 @@
-const { Season, Customer } = require("../models");
+const { Season, Customer, Style, Layout } = require("../models");
+const deleteIfUnused = require("../utils/deleteIfUnused");
 
 // to get all seasons
 exports.getSeasons = async (req, res, next) => {
@@ -89,28 +90,30 @@ exports.exitSeason = async (req, res, next) => {
 
 //  to delete existing season
 exports.deleteSeason = async (req, res, next) => {
-  if (req.user.userRole !== "Admin" && req.user.userRole !== "SuperAdmin") {
-    const error = new Error("You have not authorize to perform this action");
-    error.status = 400;
-    return;
-  }
-  console.log(req.params);
-  const seasonId = req.params.id;
-  console.log(seasonId);
   try {
-    const season = await Season.findByPk(seasonId);
-    if (!season) {
-      const error = new Error("Season cannot be find in the database");
-      error.status(404);
-      return next(error);
+    if (req.user.userRole !== "Admin" && req.user.userRole !== "SuperAdmin") {
+      const error = new Error(
+        "You don't have permission to perform this action",
+      );
+      error.status = 401;
+      throw error;
     }
 
-    await season.destroy();
+    // A layout has its own link to a season, besides the one through its style
+    await deleteIfUnused({
+      model: Season,
+      id: req.params.id,
+      name: "season",
+      links: [
+        [Style, "season_id", "style"],
+        [Layout, "season_id", "layout"],
+      ],
+    });
+
     res
       .status(200)
       .json({ status: "success", message: "Season delete success" });
   } catch (error) {
-    console.log(error);
-    return next(error);
+    next(error);
   }
 };

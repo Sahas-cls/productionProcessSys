@@ -14,6 +14,8 @@ import {
 import { getBreadcrumbs } from "../data/routeMeta";
 import { useAuth } from "../hooks/useAuth";
 import useNotifications from "../hooks/useNotifications";
+import ThemeToggle from "./ui/ThemeToggle";
+import Tooltip from "./ui/Tooltip";
 
 const Header = ({
   pageName,
@@ -25,11 +27,12 @@ const Header = ({
   const [showOptions, setShowOptions] = useState(false);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const apiUrl = import.meta.env.VITE_API_URL;
   const fullName = localStorage.getItem("userName") || "Guest";
   const firstName = fullName.split(" ")[0];
-  const breadcrumbs = getBreadcrumbs(pathname, pageName);
+  const breadcrumbs = getBreadcrumbs(location, pageName);
   const SidebarIcon = isSidebarCollapsed ? LuPanelLeftOpen : LuPanelLeftClose;
   const isAdmin =
     loggedUser?.userRole === "Admin" || loggedUser?.userRole === "SuperAdmin";
@@ -71,43 +74,48 @@ const Header = ({
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-4 border-b border-gray-200 bg-white/85 px-4 backdrop-blur-lg md:px-8">
+    <header className="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 md:px-8">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
           aria-label="Open menu"
-          className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 lg:hidden"
+          className="rounded-lg p-2 text-gray-600 transition-colors hover:bg-blue-50 hover:text-blue-700 lg:hidden"
           onClick={onMenuClick}
         >
           <LuMenu size={20} />
         </button>
-        <button
-          type="button"
-          aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="icon-btn -ml-2 hidden lg:block"
-          onClick={onSidebarToggle}
-        >
-          <SidebarIcon size={18} />
-        </button>
+        <Tooltip label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
+          <button
+            type="button"
+            aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="icon-btn -ml-2 hidden lg:block"
+            onClick={onSidebarToggle}
+          >
+            <SidebarIcon size={18} />
+          </button>
+        </Tooltip>
         <nav aria-label="Breadcrumb" className="min-w-0">
-          <ol className="flex items-center gap-1.5 text-[13px] text-gray-500">
-            {breadcrumbs.map(({ title, path }, index) => {
+          <ol className="flex items-center gap-1.5 text-sm text-gray-500">
+            {breadcrumbs.map(({ title, path, state }, index) => {
               const isLast = index === breadcrumbs.length - 1;
               // Phones only have room for the way back and the current page
-              const isHidden = !isLast && !path;
+              const isHidden =
+                !isLast && (!path || index < breadcrumbs.length - 2);
               return (
-                <Fragment key={title}>
+                <Fragment key={index}>
                   <li
                     aria-current={isLast ? "page" : undefined}
                     className={
                       isLast
-                        ? "truncate font-bold text-gray-900"
-                        : `shrink-0 ${isHidden ? "hidden sm:block" : ""}`
+                        ? "truncate font-semibold text-gray-900"
+                        : // A long style number shares the room with the last step
+                          `${index > 0 && path ? "min-w-0 truncate" : "shrink-0"} ${
+                            isHidden ? "hidden sm:block" : ""
+                          }`
                     }
                   >
                     {path ? (
-                      <Link to={path} className="rounded hover:text-gray-900 hover:underline">
+                      <Link to={path} state={state} className="rounded hover:text-link hover:underline">
                         {title}
                       </Link>
                     ) : (
@@ -128,28 +136,30 @@ const Header = ({
         </nav>
       </div>
 
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className="group relative rounded-lg p-2 text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900"
-          title="Notifications"
-          aria-label={`Notifications, ${unreadCount} unread`}
-          onClick={() => {
-            navigate("/user/notifications", { state: { userId: 1 } });
-          }}
-        >
-          <LuBell size={20} />
-          {unreadCount > 0 && (
-            <motion.span
-              key={unreadCount}
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white ring-2 ring-white"
-            >
-              {unreadCount > 99 ? "99+" : unreadCount}
-            </motion.span>
-          )}
-        </button>
+      <div className="flex items-center gap-1 sm:gap-2">
+        <ThemeToggle />
+        <Tooltip label="Notifications">
+          <button
+            type="button"
+            className="icon-btn relative rounded-lg p-2"
+            aria-label={`Notifications, ${unreadCount} unread`}
+            onClick={() => {
+              navigate("/user/notifications", { state: { userId: 1 } });
+            }}
+          >
+            <LuBell size={20} />
+            {unreadCount > 0 && (
+              <motion.span
+                key={unreadCount}
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white ring-2 ring-surface"
+              >
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </motion.span>
+            )}
+          </button>
+        </Tooltip>
 
         <div className="relative" ref={dropdownRef}>
           <button
@@ -158,7 +168,7 @@ const Header = ({
             className="flex items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-gray-100"
             onClick={() => setShowOptions(!showOptions)}
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-blue-200 bg-gradient-to-br from-blue-100 to-[#f3dfff] text-xs font-extrabold uppercase text-blue-700">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-100 text-xs font-bold uppercase text-violet-700">
               {firstName[0]}
             </span>
             <span className="hidden text-left leading-tight sm:block">

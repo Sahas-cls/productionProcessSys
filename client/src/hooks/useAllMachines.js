@@ -5,6 +5,7 @@ export function useAllMachine() {
   const apiUrl = import.meta.env.VITE_API_URL; // Check your Vite env variable naming
   const [machines, setMachies] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   const getMachine = useCallback(async () => {
     setIsLoading(true);
@@ -12,12 +13,14 @@ export function useAllMachine() {
       const response = await axios.get(`${apiUrl}/api/machine/getMachiens`);
       if (response.status === 200) {
         setMachies(response.data.data);
+        setError(null);
       } else {
         setMachies(null);
         throw new Error("Data cannot be fetched...");
       }
     } catch (error) {
       console.error(error);
+      setError(error);
     } finally {
       setIsLoading(false);
     }
@@ -29,6 +32,7 @@ export function useAllMachine() {
 
   return {
     isLoading,
+    error,
     machineList: machines,
     refresh: getMachine,
   };

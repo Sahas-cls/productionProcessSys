@@ -231,29 +231,31 @@ routes.post(
   generateFilenames, // Add filename generation
   controller.uploadVideo,
 );
-routes.delete("/deleteVideo/:so_media_id", controller.deleteVideo);
+routes.delete("/deleteVideo/:so_media_id", authMiddleware, controller.deleteVideo);
 
 // !=============================== IMAGE ROUTES ===============================
 routes.get("/getImages/:subOpId", controller.getImages);
 routes.post(
   "/uploadImages",
+  authMiddleware,
   imageUpload.single("image"),
   handleMulterError,
   generateFilenames, // Add filename generation - 
   controller.uploadImage,
 );
-routes.delete("/deleteImage/:so_img_id", controller.deleteImage);
+routes.delete("/deleteImage/:so_img_id", authMiddleware, controller.deleteImage);
 
 // !=============================== TECH PACK ROUTES ===============================
 routes.get("/getStyleTechPacks/:subOpId", controller.getStyleTechPacks);
 routes.post(
   "/uploadTechPack",
+  authMiddleware,
   folderUpload.single("techPack"),
   handleMulterError,
   generateFilenames, // Add filename generation
   controller.uploadTechPack,
 );
-routes.delete("/deleteTechPack/:so_tech_id", controller.deleteTechPack);
+routes.delete("/deleteTechPack/:so_tech_id", authMiddleware, controller.deleteTechPack);
 
 // !=============================== BULK MEDIA ROUTES ===============================
 // routes.get("/getAllMedia/:subOpId", controller.getAllMedia);

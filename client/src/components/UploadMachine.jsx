@@ -1,421 +1,304 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import axios from "axios";
-import { AnimatePresence, motion } from "framer-motion";
-import { IoClose } from "react-icons/io5";
-import { FaCheck, FaExclamation, FaInfoCircle } from "react-icons/fa";
+import {
+  LuCircleAlert,
+  LuCircleCheck,
+  LuFileSpreadsheet,
+  LuLoaderCircle,
+  LuUpload,
+} from "react-icons/lu";
+import { useSingleSave } from "../hooks/useSingleSave";
+import { formatFileSize } from "../utils/format";
+import { trackUpload, UPLOAD_START } from "../utils/uploadProgress";
+import Modal from "./ui/Modal";
+import UploadProgress from "./ui/UploadProgress";
 
-const UploadMachine = () => {
-  const [dragActive, setDragActive] = useState(false);
-  const [loading, setLoading] = useState(false);
+const apiUrl = import.meta.env.VITE_API_URL;
+const MAX_SIZE = 10 * 1024 * 1024;
+const TYPES = [
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-excel",
+];
+// Column headings the server reads
+const COLUMNS = [
+  "Machine serial ID*",
+  "Machine Type*",
+  "Machine Sub-category",
+  "Brand*",
+  "Machine Status*",
+  "Machine Location*",
+  "Machine Model No.",
+  "Purchase / Rented date",
+  "Last preventive service date",
+];
+
+const checkFile = ({ name, type, size }) => {
+  if (!TYPES.includes(type) && !/\.xlsx?$/i.test(name)) {
+    return "This is not an Excel file. Choose an .xlsx file.";
+  }
+  if (size > MAX_SIZE) return "This file is larger than 10 MB.";
+  return null;
+};
+
+const getUploadError = (error) => {
+  const { status, data } = error.response ?? {};
+  if (error.code === "ECONNABORTED") {
+    return "The server is taking long and may still be adding machines. Check the list before you upload the file again.";
+  }
+  if (!error.response) {
+    return "The server could not be reached. Check your connection, then check the list before you upload the file again.";
+  }
+  if (status === 401) return "Your session has ended. Please log in again.";
+  if (status === 413) return "This file is larger than 10 MB.";
+  if (data?.error?.includes("Failed to read Excel file")) {
+    return "This file could not be read. It may be damaged, protected with a password, or an older .xls file. Open it in Excel, save it as .xlsx and try again.";
+  }
+  return data?.error || data?.message || "The server could not process it.";
+};
+
+const Results = ({ summary, details }) => {
+  const problems = [
+    ...details.failed.map((row) => ({ ...row, result: "Failed", reason: row.error })),
+    ...details.skipped.map((row) => ({ ...row, result: "Skipped" })),
+  ];
+  return (
+    <div role="status">
+      <dl className="grid grid-cols-3 gap-3 text-center">
+        {[
+          ["Added", summary.successful, "text-green-700"],
+          ["Skipped", summary.skipped, "text-gray-900"],
+          ["Failed", summary.failed, summary.failed ? "text-red-700" : "text-gray-900"],
+        ].map(([label, count, colour]) => (
+          <div key={label} className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-3">
+            <dd className={`font-display text-2xl font-bold ${colour}`}>{count}</dd>
+            <dt className="text-[13px] text-gray-600">{label}</dt>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 flex items-center gap-2 text-[13px] text-gray-700">
+        <LuCircleCheck size={16} className="shrink-0 text-green-700" />
+        {summary.total} {summary.total === 1 ? "row" : "rows"} with a serial ID
+        found in the file.
+      </p>
+      {problems.length > 0 && (
+        <div className="mt-4 max-h-64 overflow-y-auto rounded-lg border border-gray-200">
+          <table className="w-full text-left">
+            <thead className="table-head sticky top-0">
+              <tr>
+                {["Machine", "Result", "Reason"].map((name) => (
+                  <th key={name} scope="col" className="px-3 py-2">
+                    {name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200">
+              {problems.map(({ machine_no, result, reason }, index) => (
+                <tr key={index}>
+                  <td className="px-3 py-2 font-medium [overflow-wrap:anywhere]">
+                    {machine_no}
+                  </td>
+                  <td
+                    className={`px-3 py-2 ${result === "Failed" ? "font-semibold text-red-700" : ""}`}
+                  >
+                    {result}
+                  </td>
+                  <td className="px-3 py-2 text-gray-600 [overflow-wrap:anywhere]">
+                    {reason}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Import of machines from an Excel file
+const UploadMachine = ({ onClose, onImported }) => {
   const [file, setFile] = useState(null);
-  const [message, setMessage] = useState({
-    type: "", // "success", "error", "info"
-    text: "",
-    details: "", // Additional details for errors
-    duration: 0, // Auto-dismiss duration (0 = manual dismiss)
-  });
+  const [error, setError] = useState(null);
+  const [result, setResult] = useState(null);
+  const [progress, setProgress] = useState(null);
+  const isUploading = progress !== null;
+  const [isDragging, setIsDragging] = useState(false);
 
-  const apiUrl = import.meta.env.VITE_API_URL;
-
-  // Clear messages
-  const clearMessage = () => {
-    setMessage({ type: "", text: "", details: "", duration: 0 });
+  const chooseFile = (chosen) => {
+    if (!chosen) return;
+    const problem = checkFile(chosen);
+    setError(problem);
+    setFile(problem ? null : chosen);
   };
 
-  // Show message with auto-dismiss for success messages
-  const showMessage = (type, text, details = "", duration = 0) => {
-    setMessage({ type, text, details, duration });
-  };
-
-  const handleDrag = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.type === "dragenter" || e.type === "dragover") {
-      setDragActive(true);
-    } else if (e.type === "dragleave") {
-      setDragActive(false);
-    }
-  };
-
-  const handleFileChange = (e) => {
-    const selectedFile = e.target.files[0];
-    if (selectedFile) {
-      validateAndSetFile(selectedFile);
-    }
-  };
-
-  const validateAndSetFile = (selectedFile) => {
-    const validTypes = [
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "application/vnd.ms-excel",
-    ];
-    const validExtensions = [".xlsx", ".xls"];
-
-    const fileExtension = selectedFile.name
-      .substring(selectedFile.name.lastIndexOf("."))
-      .toLowerCase();
-
-    if (
-      !validTypes.includes(selectedFile.type) &&
-      !validExtensions.includes(fileExtension)
-    ) {
-      showMessage(
-        "error",
-        "Invalid file type",
-        "Please select a valid Excel file (.xlsx or .xls)"
-      );
-      setFile(null);
-      return;
-    }
-
-    // File size validation (10MB limit)
-    const maxSize = 10 * 1024 * 1024; // 10MB in bytes
-    if (selectedFile.size > maxSize) {
-      showMessage(
-        "error",
-        "File too large",
-        "Please select a file smaller than 10MB"
-      );
-      setFile(null);
-      return;
-    }
-
-    setFile(selectedFile);
-    clearMessage();
-    setSelectedOperations({
-      mainOperations: {},
-      subOperations: {},
-    });
-  };
-
-  const removeFile = () => {
-    setFile(null);
-    clearMessage();
-    setSelectedOperations({
-      mainOperations: {},
-      subOperations: {},
-    });
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      validateAndSetFile(e.dataTransfer.files[0]);
-    }
-  };
-
-  const handleUpload = async () => {
-    if (!file) {
-      showMessage("error", "No file selected", "Please select a file first");
-      return;
-    }
-
-    setLoading(true);
-    clearMessage();
-
-    // Show loading message
-    showMessage(
-      "info",
-      "Uploading file...",
-      "Please wait while we process your file"
-    );
-
-    const formData = new FormData();
-    formData.append("excelFile", file);
-
+  const handleUpload = useSingleSave(async () => {
+    setProgress(UPLOAD_START);
+    setError(null);
+    const data = new FormData();
+    data.append("excelFile", file);
     try {
       const response = await axios.post(
         `${apiUrl}/api/machine/uploadExcel`,
-        formData,
+        data,
         {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
+          withCredentials: true,
           timeout: 30000,
-          onUploadProgress: (progressEvent) => {
-            const percentCompleted = Math.round(
-              (progressEvent.loaded * 100) / progressEvent.total
-            );
-            console.log(`Upload Progress: ${percentCompleted}%`);
-          },
-        }
+          onUploadProgress: trackUpload(setProgress, file.size),
+        },
       );
-
-      if (response.data.success) {
-        const summary = response.data.data.summary;
-        const successCount = summary?.successful || 0;
-        const failedCount = summary?.failed || 0;
-        const skippedCount = summary?.skipped || 0;
-
-        let messageText = `Successfully processed ${successCount} machine${
-          successCount !== 1 ? "s" : ""
-        }`;
-        let details = "";
-
-        if (failedCount > 0 || skippedCount > 0) {
-          details = `• Created: ${successCount}\n• Failed: ${failedCount}\n• Skipped: ${skippedCount}`;
-        }
-
-        showMessage("success", messageText, details, 5000);
-        console.log("Upload successful:", response);
-      } else {
-        showMessage(
-          "error",
-          "Upload failed",
-          response.data.error || "Failed to process file"
-        );
-      }
+      setResult(response.data.data);
     } catch (err) {
-      console.error("Upload error details:", err);
-      console.error("Error response:", err.response);
-
-      let errorMessage = "Upload failed";
-      let errorDetails = "Please check your connection and try again";
-
-      if (err.code === "ECONNABORTED") {
-        errorMessage = "Request timeout";
-        errorDetails =
-          "File might be too large or server is taking too long to respond";
-      } else if (err.response?.data?.error) {
-        errorMessage = "Upload failed";
-        errorDetails = err.response.data.error;
-      } else if (err.response?.status === 413) {
-        errorMessage = "File too large";
-        errorDetails = "Please select a file smaller than 10MB";
-      } else if (err.response?.status === 400) {
-        errorMessage = "Invalid file";
-        errorDetails =
-          err.response.data.error || "Please check the file format and content";
-      } else if (err.response?.status === 500) {
-        errorMessage = "Server error";
-        errorDetails = "Please try again later or contact support";
-      } else if (!err.response) {
-        errorMessage = "Network error";
-        errorDetails = "Please check your internet connection";
-      }
-
-      showMessage("error", errorMessage, errorDetails);
+      console.error("Machine upload error:", err);
+      setError(getUploadError(err));
     } finally {
-      setLoading(false);
+      setProgress(null);
+      // Some machines can be saved even when the answer did not arrive
+      onImported();
     }
-  };
+  });
 
-  // Get message styling based on type
-  const getMessageStyles = (type) => {
-    const baseStyles =
-      "mx-8 mt-4 py-4 rounded-md shadow-md border flex items-center justify-between px-4";
-
-    switch (type) {
-      case "success":
-        return `${baseStyles} bg-green-50 border-green-200 text-green-800`;
-      case "error":
-        return `${baseStyles} bg-red-50 border-red-200 text-red-800`;
-      case "info":
-        return `${baseStyles} bg-blue-50 border-blue-200 text-blue-800`;
-      default:
-        return baseStyles;
-    }
-  };
-
-  // Get icon based on message type
-  const getMessageIcon = (type) => {
-    const iconClass = "text-lg";
-
-    switch (type) {
-      case "success":
-        return <FaCheck className={`${iconClass} text-green-600`} />;
-      case "error":
-        return <FaExclamation className={`${iconClass} text-red-600`} />;
-      case "info":
-        return <FaInfoCircle className={`${iconClass} text-blue-600`} />;
-      default:
-        return null;
-    }
-  };
-
-  // Get close button styling based on type
-  const getCloseButtonStyles = (type) => {
-    const baseStyles = "rounded-full border group p-1 transition-colors";
-
-    switch (type) {
-      case "success":
-        return `${baseStyles} border-green-600 text-green-600 hover:bg-green-600 hover:text-white`;
-      case "error":
-        return `${baseStyles} border-red-600 text-red-600 hover:bg-red-600 hover:text-white`;
-      case "info":
-        return `${baseStyles} border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white`;
-      default:
-        return baseStyles;
-    }
+  const reset = () => {
+    setFile(null);
+    setResult(null);
   };
 
   return (
-    <div className="bg-white rounded-lg p-2">
-      {/* Excel upload part */}
-      <div
-        className={`relative border-2 border-dashed rounded-lg p-4 text-center transition-colors ${
-          dragActive ? "bg-blue-50" : "border-gray-300 hover:bg-blue-50"
-        } ${loading ? "opacity-50 pointer-events-none" : ""}`}
-        onDragEnter={handleDrag}
-        onDragLeave={handleDrag}
-        onDragOver={handleDrag}
-        onDrop={handleDrop}
-      >
-        {/* File Upload Area */}
-        <div
-          className={`relative border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-            dragActive
-              ? "border-blue-400 bg-blue-50"
-              : "border-gray-300 hover:border-blue hover:bg-blue-50"
-          } ${loading ? "opacity-50 pointer-events-none" : ""}`}
-          onDragEnter={handleDrag}
-          onDragLeave={handleDrag}
-          onDragOver={handleDrag}
-          onDrop={handleDrop}
-        >
-          <input
-            type="file"
-            accept=".xlsx,.xls"
-            onChange={handleFileChange}
-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-            disabled={loading}
-          />
-
-          <div className="pointer-events-none">
-            <svg
-              className="mx-auto h-12 w-12 text-gray-400"
-              stroke="currentColor"
-              fill="none"
-              viewBox="0 0 48 48"
-            >
-              <path
-                d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-
-            <div className="flex flex-col items-center justify-center gap-1">
-              <p className="text-lg font-medium text-gray-900">
-                {file ? file.name : "Upload Excel File"}
-              </p>
-              <p className="text-sm text-gray-500">
-                {file
-                  ? "Click to change file"
-                  : "Drag & drop or click to browse"}
-              </p>
-              <p className="text-xs text-gray-400">
-                Supports .xlsx, .xls files (max 10MB)
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Selected File Info */}
-        {file && (
-          <div className="mt-4 p-3 bg-blue-50 rounded-lg flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <svg
-                className="h-8 w-8 text-blue-500"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                />
-              </svg>
-              <div>
-                <p className="text-sm font-medium text-gray-900">{file.name}</p>
-                <p className="text-xs text-gray-500">
-                  {(file.size / (1024 * 1024)).toFixed(2)} MB
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={removeFile}
-              className="text-red-500 hover:text-red-700 transition-colors"
-              disabled={loading}
-            >
-              <svg
-                className="h-5 w-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
+    <Modal
+      title="Upload machines"
+      description={result ? file.name : "Adds new machines from an Excel file"}
+      onClose={onClose}
+      canClose={!isUploading}
+      footer={
+        result ? (
+          <>
+            <button type="button" className="btn btn-secondary" onClick={reset}>
+              Upload another file
             </button>
-          </div>
-        )}
-
-        {/* Message Display */}
-        <AnimatePresence>
-          {message.type && (
-            <motion.div
-              initial={{ opacity: 0, y: -10, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.95 }}
-              transition={{ duration: 0.3 }}
-              className={getMessageStyles(message.type)}
+            <button type="button" className="btn btn-primary" onClick={onClose}>
+              Done
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={isUploading}
+              onClick={onClose}
             >
-              <div className="flex items-start space-x-3 flex-1">
-                {getMessageIcon(message.type)}
-                <div className="flex-1 text-left">
-                  <p className="font-semibold">{message.text}</p>
-                  {message.details && (
-                    <p className="text-sm mt-1 whitespace-pre-line">
-                      {message.details}
-                    </p>
-                  )}
-                </div>
-              </div>
-              <button
-                title="Close message"
-                className={getCloseButtonStyles(message.type)}
-                onClick={clearMessage}
-              >
-                <IoClose className="text-lg group-hover:text-xl duration-200" />
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Upload Button */}
-        <div className="mt-4 flex justify-center">
-          <button
-            onClick={handleUpload}
-            disabled={!file || loading}
-            className={`px-6 py-2 rounded-lg font-medium transition-colors ${
-              !file || loading
-                ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                : "bg-blue-500 text-white hover:bg-blue-600"
-            }`}
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!file || isUploading}
+              onClick={handleUpload}
+            >
+              {isUploading ? (
+                <LuLoaderCircle size={16} className="animate-spin" />
+              ) : (
+                <LuUpload size={16} />
+              )}
+              {isUploading ? "Uploading..." : "Upload"}
+            </button>
+          </>
+        )
+      }
+    >
+      {result ? (
+        <Results {...result} />
+      ) : (
+        <div className="space-y-4">
+          <label
+            className={`flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed px-5 py-8 text-center transition-colors duration-150 focus-within:border-blue-600 hover:border-blue-600 hover:bg-blue-50 ${
+              isDragging ? "border-blue-600 bg-blue-50" : "border-gray-300"
+            } ${isUploading ? "pointer-events-none opacity-60" : ""}`}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setIsDragging(false);
+              chooseFile(event.dataTransfer.files[0]);
+            }}
           >
-            {loading ? (
-              <div className="flex items-center space-x-2">
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                <span>Uploading machines...</span>
-              </div>
-            ) : (
-              "Upload machines"
-            )}
-          </button>
+            <input
+              type="file"
+              accept=".xlsx,.xls"
+              className="sr-only"
+              disabled={isUploading}
+              onChange={(event) => {
+                chooseFile(event.target.files[0]);
+                // Allows the same file again after it was corrected
+                event.target.value = "";
+              }}
+            />
+            <LuFileSpreadsheet size={30} className="text-blue-600" />
+            <span className="mt-2 text-sm font-semibold text-gray-900 [overflow-wrap:anywhere]">
+              {file ? file.name : "Choose an Excel file or drop it here"}
+            </span>
+            <span className="text-[13px] text-gray-600">
+              {file
+                ? `${formatFileSize(file.size)}. Select to choose another file.`
+                : ".xlsx, up to 10 MB"}
+            </span>
+          </label>
+
+          {progress && (
+            <UploadProgress
+              name={file.name}
+              savingText="Adding the machines"
+              {...progress}
+            />
+          )}
+
+          {error && (
+            <p
+              role="alert"
+              className="flex gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[13px] text-red-700"
+            >
+              <LuCircleAlert size={18} className="shrink-0" />
+              {error}
+            </p>
+          )}
+
+          <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-[13px] text-gray-700">
+            <p className="font-semibold text-gray-900">What the file needs</p>
+            <ul className="mt-1.5 list-disc space-y-1 pl-5">
+              <li>
+                A sheet named <strong>Machines</strong>, with the headings below
+                in row 1.
+              </li>
+              <li>
+                A serial ID in every row. Rows without one, or with an empty
+                first cell, are ignored.
+              </li>
+              <li>
+                Only new machines are added. A number that already exists is
+                skipped and not changed.
+              </li>
+              <li>
+                Save an older .xls file as .xlsx first. The downloaded machine
+                list has other headings and can&apos;t be uploaded.
+              </li>
+            </ul>
+            <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Headings">
+              {COLUMNS.map((name) => (
+                <li
+                  key={name}
+                  className="rounded border border-gray-200 bg-white px-2 py-0.5 text-xs text-gray-800"
+                >
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 };
 

@@ -26,6 +26,14 @@ exports.userRegister = async (req, res, next) => {
       userCategory,
     } = req.body;
 
+    // Anyone can register, so admin roles are only given out in Manage Users
+    const category = await UserCategory.findByPk(userCategory);
+    if (!category || category.category_name.toLowerCase().includes("admin")) {
+      return res
+        .status(403)
+        .json({ success: false, message: "Select a valid user category" });
+    }
+
     const hashedPassword = await bcrypt.hash(userPassword, 10);
 
     const newUser = {
@@ -297,36 +305,55 @@ exports.getAllUsers = async (req, res, next) => {
   }
 };
 
+// Whose password each role may reset. Anything not listed is refused.
+const RESETTABLE_ROLES = {
+  Admin: ["User"],
+  SuperAdmin: ["User", "Admin"],
+};
+
 // reset password
 exports.resetPassword = async (req, res, next) => {
   const { userId } = req.params;
   const { password } = req.body;
   try {
-    if (!userId) {
-      const error = new Error("There is no user id include with response");
-      error.status = 400;
-      throw error;
+    const withCategory = {
+      include: [{ model: UserCategory, as: "category" }],
+    };
+
+    // The login cookie keeps its role for hours, so read the current role and
+    // status. A blocked or demoted admin must not reset passwords.
+    const requester = await User.findByPk(req.user.userId, withCategory);
+    const requesterRole =
+      requester?.status === "Active" && requester.category?.category_name;
+    const allowedRoles = requesterRole && RESETTABLE_ROLES[requesterRole];
+    if (!allowedRoles) {
+      return res.status(403).json({
+        message: "You don't have permission to perform this action",
+      });
     }
 
-    if (!password) {
-      const error = new Error("New password required");
-      error.status = 400;
-      throw error;
-    }
-
-    // request is ok changing password
-    const user = await User.findByPk(userId);
+    const user = await User.findByPk(userId, withCategory);
 
     if (!user) {
       const error = new Error("Can't find that user on database");
-      error.status = 400;
+      error.status = 404;
       throw error;
+    }
+
+    const targetRole = user.category?.category_name;
+    if (!allowedRoles.includes(targetRole)) {
+      return res.status(403).json({
+        message:
+          targetRole === "Admin"
+            ? "Only a SuperAdmin can reset the password of an Admin"
+            : `The password of a ${targetRole ?? "user without a role"} can't be reset here`,
+      });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
     await user.update({ user_password: hashedPassword });
     console.log(
-      "password reset success ====================== =============== = = = = = ",
+      `Password of user ${user.user_id} was reset by user ${requester.user_id}`,
     );
     res.status(200).json({
       status: "Ok",
@@ -335,7 +362,6 @@ exports.resetPassword = async (req, res, next) => {
   } catch (error) {
     return next(error);
   }
-  // 3Eq40
 };
 
 // to block/unblock user

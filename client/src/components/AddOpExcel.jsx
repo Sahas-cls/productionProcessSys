@@ -1,813 +1,432 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import axios from "axios";
+import { useDropzone } from "react-dropzone";
+import {
+  LuFileSpreadsheet,
+  LuLoaderCircle,
+  LuTriangleAlert,
+  LuUpload,
+  LuX,
+} from "react-icons/lu";
+import { useLeaveWarning } from "../hooks/useLeaveWarning";
+import { useSingleSave } from "../hooks/useSingleSave";
 import useStyles from "../hooks/useStyles";
-import Swal from "../utils/dialogs";
+import { toastSuccess } from "../utils/dialogs";
+import { formatFileSize } from "../utils/format";
+import { trackUpload, UPLOAD_START } from "../utils/uploadProgress";
+import ErrorNote from "./ui/ErrorNote";
+import SearchSelect from "./ui/SearchSelect";
+import UploadProgress from "./ui/UploadProgress";
 
-const AddOpExcel = () => {
-  const apiUrl = import.meta.env.VITE_API_URL;
-  const { isLoading, refresh, stylesList } = useStyles([]);
-  const [file, setFile] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState("");
-  const [dragActive, setDragActive] = useState(false);
-  const [delayedStyle, setDelayedStyle] = useState("");
-  const [selectedOperations, setSelectedOperations] = useState({
-    mainOperations: {},
-    subOperations: {},
+const apiUrl = import.meta.env.VITE_API_URL;
+const VALID_TYPES = [
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-excel",
+];
+
+const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+
+const describeUploadError = (error) => {
+  if (error.code === "ECONNABORTED") {
+    return "Reading the file took too long. It may be too large.";
+  }
+  if (error.response?.data?.error) return error.response.data.error;
+  if (error.response?.status === 413) {
+    return "The file is too large. Choose a smaller one.";
+  }
+  return "The file could not be read. Check your connection and try again.";
+};
+
+const selectAll = (operations) =>
+  operations.map(({ SubOperations }) => ({
+    main: true,
+    subs: SubOperations.map(() => true),
+  }));
+
+const FilePicker = ({ file, isReading, onFile, onProblem, onRemove }) => {
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    multiple: false,
+    disabled: isReading,
+    onDrop: (accepted, refused) => {
+      const chosen = accepted[0] ?? refused[0]?.file;
+      if (!chosen) return;
+      const extension = chosen.name
+        .substring(chosen.name.lastIndexOf("."))
+        .toLowerCase();
+      if (refused.length > 1) onProblem("Choose one file at a time.");
+      else if (
+        !VALID_TYPES.includes(chosen.type) &&
+        ![".xlsx", ".xls"].includes(extension)
+      ) {
+        onProblem("Choose an Excel file (.xlsx or .xls).");
+      } else onFile(chosen);
+    },
   });
-  const [submitting, setSubmitting] = useState(false);
-  const [style, setStyle] = useState("");
-  const [showDropdown, setShowDropdown] = useState(false);
-  const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
-  const handleFileChange = (e) => {
-    const selectedFile = e.target.files[0];
-    if (selectedFile) {
-      validateAndSetFile(selectedFile);
-    }
-  };
+  if (file) {
+    return (
+      <div className="flex items-center gap-3 rounded-xl border border-gray-200 p-4">
+        <LuFileSpreadsheet size={24} className="shrink-0 text-green-600" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-gray-900 [overflow-wrap:anywhere]">
+            {file.name}
+          </p>
+          <p className="text-gray-600">{formatFileSize(file.size)}</p>
+        </div>
+        <button
+          type="button"
+          className="icon-btn p-2"
+          aria-label="Remove file"
+          title="Remove file"
+          disabled={isReading}
+          onClick={onRemove}
+        >
+          <LuX size={16} />
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div
+      {...getRootProps()}
+      className={`flex cursor-pointer flex-col items-center rounded-xl border border-dashed px-4 py-10 text-center transition-colors duration-150 ${
+        isDragActive
+          ? "border-blue-600 bg-blue-50"
+          : "border-control hover:border-blue-600 hover:bg-gray-50"
+      }`}
+    >
+      <input
+        {...getInputProps({
+          accept: ".xlsx,.xls",
+          "aria-label": "Choose an Excel file",
+        })}
+      />
+      <LuUpload size={22} className="text-gray-600" />
+      <p className="mt-2 text-gray-700">
+        Drop an Excel file here or{" "}
+        <span className="font-semibold text-blue-600">choose a file</span>
+      </p>
+      <p className="mt-0.5 text-gray-600">XLSX or XLS</p>
+    </div>
+  );
+};
 
-  const validateAndSetFile = (selectedFile) => {
-    const validTypes = [
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "application/vnd.ms-excel",
-    ];
-    const validExtensions = [".xlsx", ".xls"];
+const Check = ({ isPartial = false, ...props }) => (
+  <input
+    type="checkbox"
+    className="h-4 w-4 shrink-0 accent-blue-600"
+    ref={(input) => {
+      if (input) input.indeterminate = isPartial;
+    }}
+    {...props}
+  />
+);
 
-    const fileExtension = selectedFile.name
-      .substring(selectedFile.name.lastIndexOf("."))
-      .toLowerCase();
+const OperationGroup = ({ operation, selection, onChange }) => {
+  const { main, subs } = selection;
+  const count = subs.filter(Boolean).length;
+  return (
+    <section className="card overflow-hidden">
+      <label className="flex cursor-pointer items-center gap-3 border-b border-gray-200 bg-gray-50 px-5 py-3">
+        <Check
+          checked={main}
+          isPartial={main && count < subs.length}
+          onChange={({ target: { checked } }) =>
+            onChange({ main: checked, subs: subs.map(() => checked) })
+          }
+        />
+        <span className="section-title min-w-0 flex-1 [overflow-wrap:anywhere]">
+          {operation.MainOperation}
+        </span>
+        <span className="badge shrink-0">
+          {count} of {subs.length}
+        </span>
+      </label>
+      <ul className="divide-y divide-gray-200">
+        {operation.SubOperations.map((subOp, index) => (
+          <li key={index}>
+            <label className="flex cursor-pointer items-center gap-3 px-5 py-2.5 hover:bg-gray-50">
+              <Check
+                checked={subs[index]}
+                onChange={({ target: { checked } }) =>
+                  onChange({
+                    // Sub-operations are only saved with their main operation
+                    main: main || checked,
+                    subs: subs.map((value, position) =>
+                      position === index ? checked : value,
+                    ),
+                  })
+                }
+              />
+              <span className="w-14 shrink-0 tabular-nums text-gray-600">
+                {subOp.OperationNo}
+              </span>
+              <span className="min-w-0 flex-1 text-sm font-medium text-gray-900 [overflow-wrap:anywhere]">
+                {subOp.Operation}
+                <span className="block text-[13px] font-normal text-gray-600 md:hidden">
+                  {subOp["M/C Type"]}
+                </span>
+              </span>
+              <span className="hidden w-44 shrink-0 text-gray-700 md:block">
+                {subOp["M/C Type"] || "N/A"}
+              </span>
+              <span className="shrink-0 tabular-nums text-gray-700">
+                SMV {subOp["MC SMV"] ?? "N/A"}
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
 
-    if (
-      !validTypes.includes(selectedFile.type) &&
-      !validExtensions.includes(fileExtension)
-    ) {
-      setError("Please select a valid Excel file (.xlsx or .xls)");
-      setFile(null);
-      return;
-    }
+// Reads the operations of a style from an Excel file. The user then chooses
+// which of them are saved
+const AddOpExcel = () => {
+  const { stylesList } = useStyles();
+  const [file, setFile] = useState(null);
+  // Upload of the file that is being read
+  const [progress, setProgress] = useState(null);
+  const isReading = progress !== null;
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
+  // Answer of the server, with the operations it found
+  const [result, setResult] = useState(null);
+  // One { main, subs } for each main operation in the result
+  const [selection, setSelection] = useState([]);
+  const [styleNo, setStyleNo] = useState("");
+  // What the last save did
+  const [saved, setSaved] = useState(null);
+  useLeaveWarning(Boolean(result));
 
-    setFile(selectedFile);
-    setError("");
+  const reset = (nextFile) => {
+    setFile(nextFile);
     setResult(null);
-    setSelectedOperations({
-      mainOperations: {},
-      subOperations: {},
-    });
-  };
-
-  // Enhanced style search with debouncing
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      setDelayedStyle(style);
-    }, 300);
-
-    return () => clearTimeout(timeout);
-  }, [style]);
-
-  // Filter styles based on search
-  const filteredStyles = useMemo(() => {
-    const list = stylesList || []; // fallback if null
-
-    if (!delayedStyle) return list.slice(0, 10); // Show first 10 when no search
-
-    return list
-      .filter((item) => {
-        // Handle both string and object styles
-        const styleText = typeof item === "object" ? item.style_no : item;
-        return styleText.toLowerCase().includes(delayedStyle.toLowerCase());
-      })
-      .slice(0, 15); // Limit results
-  }, [delayedStyle, stylesList]);
-
-  // Handle style selection
-  const handleStyleSelect = (selectedStyle) => {
-    const styleValue =
-      typeof selectedStyle === "object"
-        ? selectedStyle.style_no
-        : selectedStyle;
-    setStyle(styleValue);
-    setShowDropdown(false);
-    setHighlightedIndex(-1);
-    console.log("Selected style:", styleValue);
-  };
-
-  // Handle keyboard navigation
-  const handleKeyDown = (e) => {
-    if (!showDropdown) return;
-
-    switch (e.key) {
-      case "ArrowDown":
-        e.preventDefault();
-        setHighlightedIndex((prev) =>
-          prev < filteredStyles.length - 1 ? prev + 1 : 0
-        );
-        break;
-      case "ArrowUp":
-        e.preventDefault();
-        setHighlightedIndex((prev) =>
-          prev > 0 ? prev - 1 : filteredStyles.length - 1
-        );
-        break;
-      case "Enter":
-        e.preventDefault();
-        if (highlightedIndex >= 0 && filteredStyles[highlightedIndex]) {
-          handleStyleSelect(filteredStyles[highlightedIndex]);
-        }
-        break;
-      case "Escape":
-        setShowDropdown(false);
-        setHighlightedIndex(-1);
-        break;
-    }
-  };
-
-  // Handle input change
-  const handleStyleChange = (e) => {
-    const { value } = e.target;
-    setStyle(value);
-    setShowDropdown(true);
-    setHighlightedIndex(-1);
-  };
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = () => {
-      setShowDropdown(false);
-      setHighlightedIndex(-1);
-    };
-
-    document.addEventListener("click", handleClickOutside);
-    return () => document.removeEventListener("click", handleClickOutside);
-  }, []);
-
-  const handleDrag = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.type === "dragenter" || e.type === "dragover") {
-      setDragActive(true);
-    } else if (e.type === "dragleave") {
-      setDragActive(false);
-    }
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      validateAndSetFile(e.dataTransfer.files[0]);
-    }
-  };
-
-  const handleUpload = async () => {
-    if (!file) {
-      setError("Please select a file first");
-      return;
-    }
-
-    setLoading(true);
+    setSelection([]);
     setError("");
-    setResult(null);
-    setSelectedOperations({
-      mainOperations: {},
-      subOperations: {},
-    });
+    setSaved(null);
+  };
 
-    const formData = new FormData();
-    formData.append("excelFile", file);
-
+  const readFile = useSingleSave(async () => {
+    setProgress(UPLOAD_START);
+    setError("");
     try {
-      const response = await axios.post(
+      const formData = new FormData();
+      formData.append("excelFile", file);
+      const { data } = await axios.post(
         `${apiUrl}/api/operationBulleting/uploadExcel`,
         formData,
         {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
+          withCredentials: true,
           timeout: 30000,
-        }
-      );
-
-      if (response.data.success) {
-        setResult(response.data);
-        setStyle(response.data?.styleId || "");
-        console.log(response);
-
-        // Initialize all main operations and sub-operations as selected by default
-        const initialMainOperations = {};
-        const initialSubOperations = {};
-
-        response.data.data.forEach((mainOp, mainIndex) => {
-          initialMainOperations[mainIndex] = true;
-          initialSubOperations[mainIndex] = {};
-          mainOp.SubOperations.forEach((subOp, subIndex) => {
-            initialSubOperations[mainIndex][subIndex] = true;
-          });
-        });
-
-        setSelectedOperations({
-          mainOperations: initialMainOperations,
-          subOperations: initialSubOperations,
-        });
-      } else {
-        setError(response.data.error || "Failed to process file");
-      }
-    } catch (err) {
-      console.error("Upload error:", err);
-      if (err.code === "ECONNABORTED") {
-        setError("Request timeout - file might be too large");
-      } else if (err.response?.data?.error) {
-        setError(err.response.data.error);
-      } else if (err.response?.status === 413) {
-        setError("File too large - please select a smaller file");
-      } else {
-        setError("Upload failed - please check your connection and try again");
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const removeFile = () => {
-    setFile(null);
-    setError("");
-    setResult(null);
-    setSelectedOperations({
-      mainOperations: {},
-      subOperations: {},
-    });
-  };
-
-  // Handle checkbox change for individual sub-operations
-  const handleSubOperationChange = (mainIndex, subIndex, checked) => {
-    setSelectedOperations((prev) => ({
-      ...prev,
-      subOperations: {
-        ...prev.subOperations,
-        [mainIndex]: {
-          ...prev.subOperations[mainIndex],
-          [subIndex]: checked,
+          onUploadProgress: trackUpload(setProgress, file.size),
         },
-      },
-    }));
-  };
-
-  // Handle checkbox change for entire main operation
-  const handleMainOperationChange = (mainIndex, checked) => {
-    setSelectedOperations((prev) => {
-      const newSubOperations = { ...prev.subOperations };
-      const newMainOperations = { ...prev.mainOperations };
-
-      if (checked) {
-        newMainOperations[mainIndex] = true;
-        newSubOperations[mainIndex] = {};
-        result.data[mainIndex].SubOperations.forEach((_, subIndex) => {
-          newSubOperations[mainIndex][subIndex] = true;
-        });
-      } else {
-        newMainOperations[mainIndex] = false;
-        newSubOperations[mainIndex] = {};
+      );
+      if (!data.success) {
+        setError(data.error || "The file could not be read.");
+        return;
       }
+      setResult(data);
+      setSelection(selectAll(data.data));
+      setStyleNo(String(data.styleId || ""));
+    } catch (reason) {
+      console.error("File was not read:", reason);
+      setError(describeUploadError(reason));
+    } finally {
+      setProgress(null);
+    }
+  });
 
-      return {
-        mainOperations: newMainOperations,
-        subOperations: newSubOperations,
-      };
-    });
-  };
+  const totalSub = selection.reduce((sum, { subs }) => sum + subs.length, 0);
+  const selectedMain = selection.filter(({ main }) => main).length;
+  const selectedSub = selection.reduce(
+    (sum, { subs }) => sum + subs.filter(Boolean).length,
+    0,
+  );
 
-  // Check if all sub-operations in a main operation are selected
-  const isMainOperationSelected = (mainIndex) => {
-    return !!selectedOperations.mainOperations[mainIndex];
-  };
-
-  // Check if some sub-operations in a main operation are selected
-  const isMainOperationIndeterminate = (mainIndex) => {
-    if (!selectedOperations.subOperations[mainIndex]) return false;
-    const subOps = result.data[mainIndex].SubOperations;
-    const selectedCount = Object.values(
-      selectedOperations.subOperations[mainIndex] || {}
-    ).filter(Boolean).length;
-    return selectedCount > 0 && selectedCount < subOps.length;
-  };
-
-  // Get selected count for statistics
-  const getSelectionStats = () => {
-    if (!result) return { total: 0, selectedMain: 0, selectedSub: 0 };
-
-    let totalMain = result.data.length;
-    let totalSub = 0;
-    let selectedMain = 0;
-    let selectedSub = 0;
-
-    result.data.forEach((mainOp, mainIndex) => {
-      totalSub += mainOp.SubOperations.length;
-
-      if (selectedOperations.mainOperations[mainIndex]) {
-        selectedMain++;
-      }
-
-      if (selectedOperations.subOperations[mainIndex]) {
-        Object.values(selectedOperations.subOperations[mainIndex]).forEach(
-          (isSelected) => {
-            if (isSelected) selectedSub++;
-          }
-        );
-      }
-    });
-
-    return {
-      totalMain,
-      totalSub,
-      selectedMain,
-      selectedSub,
-      total: totalMain + totalSub,
-      selected: selectedMain + selectedSub,
-    };
-  };
-
-  // Prepare data for submission with required field for both main and sub operations
-  const prepareDataForSubmission = () => {
-    return result.data.map((mainOp, mainIndex) => ({
-      ...mainOp,
-      required: selectedOperations.mainOperations[mainIndex] ? "true" : "false",
-      SubOperations: mainOp.SubOperations.map((subOp, subIndex) => ({
-        ...subOp,
-        required: selectedOperations.subOperations[mainIndex]?.[subIndex]
-          ? "true"
-          : "false",
-      })),
-    }));
-  };
-
-  // Submit selected operations to backend
-  const handleSubmitSelected = async () => {
-    if (!style) {
-      Swal.fire({
-        title: "Please select a style before submit",
-        icon: "warning",
-        showCancelButton: false,
-      });
+  const save = useSingleSave(async () => {
+    if (!styleNo.trim()) {
+      setError("Choose the style that these operations belong to.");
       return;
     }
-    if (!result) return;
-    // alert(style);
-    setSubmitting(true);
+    setIsSaving(true);
+    setError("");
     try {
-      const dataToSubmit = prepareDataForSubmission();
-      const stats = getSelectionStats();
-
-      console.log("Submitting data:", dataToSubmit);
-
-      const response = await axios.post(
-        `${apiUrl}/api/operationBulleting/saveOperations/${style}`,
+      const { data } = await axios.post(
+        `${apiUrl}/api/operationBulleting/saveOperations/${encodeURIComponent(styleNo.trim())}`,
         {
-          operations: dataToSubmit,
+          operations: result.data.map((operation, index) => ({
+            ...operation,
+            required: selection[index].main ? "true" : "false",
+            SubOperations: operation.SubOperations.map((subOp, position) => ({
+              ...subOp,
+              required: selection[index].subs[position] ? "true" : "false",
+            })),
+          })),
           fileName: result.summary.fileName,
-          selectionStats: stats,
+          selectionStats: {
+            totalMain: selection.length,
+            totalSub,
+            selectedMain,
+            selectedSub,
+            total: selection.length + totalSub,
+            selected: selectedMain + selectedSub,
+          },
         },
         { withCredentials: true },
-        {
-          headers: {
-            "Content-Type": "application/json",
-          },
-          timeout: 30000,
-        }
       );
-
-      if (response.data.success) {
-        alert(
-          `✅ Successfully saved ${stats.selectedMain} main operations and ${stats.selectedSub} sub-operations to database!`
-        );
-        console.log("Save response:", response.data);
-      } else {
-        setError(response.data.error || "Failed to save operations");
+      if (!data.success) {
+        setError(data.error || "The operations were not saved.");
+        return;
       }
-    } catch (err) {
-      console.error("Submit error:", err);
-      setError(err?.response?.data.error || "Failed to save operations - please try again");
+      toastSuccess("Operations saved", `Style ${data.data.style}`);
+      reset(null);
+      setStyleNo("");
+      setSaved(data.data);
+    } catch (reason) {
+      console.error("Operations were not saved:", reason);
+      setError(
+        reason.response?.data?.error ||
+          "The operations were not saved. Please try again.",
+      );
     } finally {
-      setSubmitting(false);
+      setIsSaving(false);
     }
-  };
-
-  // Select all operations
-  const handleSelectAll = () => {
-    const newMainOperations = {};
-    const newSubOperations = {};
-
-    result.data.forEach((mainOp, mainIndex) => {
-      newMainOperations[mainIndex] = true;
-      newSubOperations[mainIndex] = {};
-      mainOp.SubOperations.forEach((_, subIndex) => {
-        newSubOperations[mainIndex][subIndex] = true;
-      });
-    });
-
-    setSelectedOperations({
-      mainOperations: newMainOperations,
-      subOperations: newSubOperations,
-    });
-  };
-
-  // Deselect all operations
-  const handleDeselectAll = () => {
-    setSelectedOperations({
-      mainOperations: {},
-      subOperations: {},
-    });
-  };
-
-  const selectionStats = getSelectionStats();
+  });
 
   return (
-    <div className="bg-white w-full h-full py-2 md:px-2">
-      <div className="w-full border rounded-lg md:p-6">
-        {/* Enhanced Style Search */}
-        <div className="pb-4">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Select Style:
-          </label>
-          <div className="relative">
-            <input
-              type="text"
-              className="form-input"
-              placeholder="Search styles..."
-              onChange={handleStyleChange}
-              onKeyDown={handleKeyDown}
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowDropdown(true);
-              }}
-              value={style}
-            />
-
-            {/* Loading indicator */}
-            {isLoading && (
-              <div className="absolute right-3 top-2">
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-500"></div>
-              </div>
-            )}
-
-            {/* Dropdown */}
-            {showDropdown && filteredStyles.length > 0 && (
-              <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
-                {filteredStyles.map((item, index) => {
-                  const styleText =
-                    typeof item === "object" ? item.style_no : item;
-                  const isHighlighted = index === highlightedIndex;
-
-                  return (
-                    <div
-                      key={index}
-                      className={`px-3 py-2 cursor-pointer transition-colors ${
-                        isHighlighted
-                          ? "bg-blue-500 text-white"
-                          : "hover:bg-gray-100"
-                      }`}
-                      onClick={() => handleStyleSelect(item)}
-                      onMouseEnter={() => setHighlightedIndex(index)}
-                    >
-                      {styleText}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* No results message */}
-            {showDropdown && filteredStyles.length === 0 && delayedStyle && (
-              <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg">
-                <div className="px-3 py-2 text-gray-500">
-                  No styles found matching "{delayedStyle}"
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Selected style info */}
-          {/* {style && (
-            <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded-md">
-              <span className="text-sm text-green-700">
-                Selected style: <strong>{style}</strong>
-              </span>
-            </div>
-          )} */}
-        </div>
-
-        {/* excel upload part */}
-        <div
-          className={`relative border-2 border-dashed rounded-lg p-4 text-center transition-colors ${
-            dragActive ? "bg-blue-50" : "border-gray-300 hover:bg-blue-50"
-          } ${loading ? "opacity-50 pointer-events-none" : ""}`}
-          onDragEnter={handleDrag}
-          onDragLeave={handleDrag}
-          onDragOver={handleDrag}
-          onDrop={handleDrop}
-        >
-          {/* File Upload Area */}
-          <div
-            className={`relative border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-              dragActive
-                ? "border-blue-400 bg-blue-50"
-                : "border-gray-300 hover:border-blue hover:bg-blue-50"
-            } ${loading ? "opacity-50 pointer-events-none" : ""}`}
-            onDragEnter={handleDrag}
-            onDragLeave={handleDrag}
-            onDragOver={handleDrag}
-            onDrop={handleDrop}
+    <div className="space-y-4">
+      <div className="card space-y-4 p-5">
+        <FilePicker
+          file={file}
+          isReading={isReading || isSaving}
+          onFile={reset}
+          onProblem={setError}
+          onRemove={() => reset(null)}
+        />
+        {file && !result && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={isReading}
+            onClick={readFile}
           >
-            <input
-              type="file"
-              accept=".xlsx,.xls"
-              onChange={handleFileChange}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-              disabled={loading}
-            />
-
-            <div className="pointer-events-none">
-              <svg
-                className="mx-auto h-12 w-12 text-gray-400"
-                stroke="currentColor"
-                fill="none"
-                viewBox="0 0 48 48"
-              >
-                <path
-                  d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-
-              <div className="flex flex-col items-center justify-center gap-1">
-                <p className="text-lg font-medium text-gray-900">
-                  {file ? file.name : "Upload Excel File"}
-                </p>
-                <p className="text-sm text-gray-500">
-                  {file
-                    ? "Click to change file"
-                    : "Drag & drop or click to browse"}
-                </p>
-                <p className="text-xs text-gray-500">
-                  Supports .xlsx, .xls files
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Selected File Info */}
-          {file && (
-            <div className="mt-4 p-3 bg-blue-50 rounded-lg flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <svg
-                  className="h-8 w-8 text-blue-500"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                  />
-                </svg>
-                <div>
-                  <p className="text-sm font-medium text-gray-900">
-                    {file.name}
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    {(file.size / (1024 * 1024)).toFixed(2)} MB
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={removeFile}
-                className="text-red-500 hover:text-red-700 transition-colors"
-                disabled={loading}
-              >
-                <svg
-                  className="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-            </div>
-          )}
-
-          {/* Upload Button */}
-          <div className="mt-4 flex justify-center">
-            <button
-              onClick={handleUpload}
-              disabled={!file || loading}
-              className={`px-6 py-2 rounded-lg font-medium transition-colors ${
-                !file || loading
-                  ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                  : "bg-blue-500 text-white hover:bg-blue-600"
-              }`}
-            >
-              {loading ? (
-                <div className="flex items-center space-x-2">
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                  <span>Processing...</span>
-                </div>
-              ) : (
-                "Process Excel File"
-              )}
-            </button>
-          </div>
-
-          {/* Error Message */}
-          {error && (
-            <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-              <div className="flex items-center space-x-2 text-red-700">
-                <svg
-                  className="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-                <span className="text-sm font-medium">{error}</span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Success Results with Selection */}
-        {result && (
-          <div className="mt-6 space-y-4">
-            <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
-              <div className="flex items-center space-x-2 text-green-700">
-                <svg
-                  className="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-                <span className="text-sm font-medium">{result.message}</span>
-              </div>
-            </div>
-
-            {/* Selection Controls */}
-            <div className="bg-blue-50 rounded-lg p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="section-title">
-                  Select Operations to Save
-                </h3>
-                <div className="text-sm text-gray-600">
-                  {selectionStats.selectedMain} of {selectionStats.totalMain}{" "}
-                  main operations, {selectionStats.selectedSub} of{" "}
-                  {selectionStats.totalSub} sub-operations selected
-                </div>
-              </div>
-
-              <div className="flex space-x-2">
-                <button
-                  onClick={handleSelectAll}
-                  className="btn btn-sm btn-primary"
-                >
-                  Select All
-                </button>
-                <button
-                  onClick={handleDeselectAll}
-                  className="btn btn-sm btn-secondary"
-                >
-                  Deselect All
-                </button>
-                <button
-                  onClick={handleSubmitSelected}
-                  disabled={selectionStats.selected === 0 || submitting}
-                  className={`px-3 py-1 text-sm rounded transition-colors ${
-                    selectionStats.selected === 0 || submitting
-                      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                      : "bg-green-500 text-white hover:bg-green-600"
-                  }`}
-                >
-                  {submitting
-                    ? "Saving..."
-                    : `Save Selected (${selectionStats.selected})`}
-                </button>
-              </div>
-            </div>
-
-            {/* Operations with Checkboxes */}
-            <div className="bg-gray-50 rounded-lg p-4">
-              <h3 className="section-title mb-3">
-                Extracted Operations
-              </h3>
-
-              {result.data.map((mainOp, mainIndex) => (
-                <div key={mainIndex} className="mb-4 last:mb-0">
-                  <div className="bg-white rounded-lg border border-gray-200 p-4">
-                    {/* Main Operation Header with Checkbox */}
-                    <div className="flex items-center mb-2">
-                      <input
-                        type="checkbox"
-                        checked={isMainOperationSelected(mainIndex)}
-                        ref={(input) => {
-                          if (input) {
-                            input.indeterminate =
-                              isMainOperationIndeterminate(mainIndex);
-                          }
-                        }}
-                        onChange={(e) =>
-                          handleMainOperationChange(mainIndex, e.target.checked)
-                        }
-                        className="h-4 w-4 text-blue-600 rounded focus:ring-blue-500"
-                      />
-                      <h4 className="font-medium text-blue-600 ml-2">
-                        {mainOp.MainOperation}
-                      </h4>
-                      <span className="ml-2 text-xs text-gray-500">
-                        ({mainOp.SubOperations.length} sub-operations)
-                      </span>
-                      <span className="ml-2 text-xs px-2 py-1 rounded bg-blue-100 text-blue-800 hidden md:blockl">
-                        Feature
-                      </span>
-                    </div>
-
-                    {/* Sub Operations */}
-                    <div className="space-y-2 ml-6">
-                      {mainOp.SubOperations.map((subOp, subIndex) => (
-                        <div
-                          key={subIndex}
-                          className="flex items-center justify-between py-2 border-b border-gray-100 last:border-b-0"
-                        >
-                          <div className="flex items-center flex-1">
-                            <input
-                              type="checkbox"
-                              checked={
-                                !!selectedOperations.subOperations[mainIndex]?.[
-                                  subIndex
-                                ]
-                              }
-                              onChange={(e) =>
-                                handleSubOperationChange(
-                                  mainIndex,
-                                  subIndex,
-                                  e.target.checked
-                                )
-                              }
-                              className="h-4 w-4 text-green-600 rounded focus:ring-green-500 mr-3"
-                            />
-                            <div>
-                              <span className="font-mono text-sm bg-gray-100 px-2 py-1 rounded mr-2 hidden md:block">
-                                #{subOp.OperationNo}
-                              </span>
-                              <span className="text-sm text-gray-700">
-                                {subOp.Operation}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="text-xs text-gray-500">
-                            {subOp["M/C Type"]} • SMV: {subOp["MC SMV"]}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* JSON Preview (for debugging) */}
-            <details className="mt-4">
-              <summary className="cursor-pointer text-sm text-gray-600">
-                Preview JSON to be submitted
-              </summary>
-              <pre className="mt-2 p-3 bg-gray-100 rounded text-xs overflow-auto max-h-64">
-                {JSON.stringify(prepareDataForSubmission(), null, 2)}
-              </pre>
-            </details>
+            {isReading && <LuLoaderCircle size={16} className="animate-spin" />}
+            {isReading ? "Please wait..." : "Read operations"}
+          </button>
+        )}
+        {progress && (
+          <UploadProgress
+            name={file.name}
+            savingText="Reading the operations"
+            {...progress}
+          />
+        )}
+        {error && <ErrorNote>{error}</ErrorNote>}
+        {saved && (
+          <div
+            role="status"
+            className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-gray-800"
+          >
+            <p className="text-sm font-semibold text-gray-900">
+              Style {saved.style} was updated
+            </p>
+            <p className="mt-0.5">
+              Added {plural(saved.mainOperationsCount, "main operation")},{" "}
+              {plural(saved.subOperationsCount, "sub-operation")} and{" "}
+              {plural(saved.helperOperationsCount, "helper operation")}.
+              {saved.skippedOperationsCount > 0 &&
+                ` ${saved.skippedOperationsCount} already existed and ${saved.skippedOperationsCount === 1 ? "was" : "were"} left as ${saved.skippedOperationsCount === 1 ? "it was" : "they were"}.`}
+            </p>
           </div>
         )}
       </div>
+
+      {result && (
+        <>
+          <div className="card sticky top-[72px] z-10 flex flex-wrap items-end gap-3 p-4">
+            <div className="w-full sm:w-72">
+              <label
+                htmlFor="excel-style"
+                className="mb-1.5 block font-medium text-gray-700"
+              >
+                Save to style
+              </label>
+              <SearchSelect
+                allowCustom
+                id="excel-style"
+                value={styleNo}
+                onChange={setStyleNo}
+                placeholder="Search styles"
+                options={stylesList?.map(({ style_id, style_no, style_name }) => ({
+                  id: style_id,
+                  label: style_no,
+                  hint: style_name,
+                }))}
+              />
+            </div>
+            <p aria-live="polite" className="pb-2.5 text-gray-600">
+              {selectedMain} of {plural(selection.length, "main operation")},{" "}
+              {selectedSub} of {plural(totalSub, "sub-operation")}
+            </p>
+            <div className="ml-auto flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setSelection(selectAll(result.data))}
+              >
+                Select all
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() =>
+                  setSelection((all) =>
+                    all.map(({ subs }) => ({
+                      main: false,
+                      subs: subs.map(() => false),
+                    })),
+                  )
+                }
+              >
+                Select none
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={!selectedMain || isSaving}
+                onClick={save}
+              >
+                {isSaving && (
+                  <LuLoaderCircle size={16} className="animate-spin" />
+                )}
+                {isSaving ? "Saving..." : "Save selected"}
+              </button>
+            </div>
+          </div>
+          {!result.data.length && (
+            <p className="flex gap-2 text-gray-700">
+              <LuTriangleAlert size={16} className="shrink-0 text-amber-600" />
+              No operations were found in this file.
+            </p>
+          )}
+          {result.data.map((operation, index) => (
+            <OperationGroup
+              key={index}
+              operation={operation}
+              selection={selection[index]}
+              onChange={(value) =>
+                setSelection((all) =>
+                  all.map((entry, position) =>
+                    position === index ? value : entry,
+                  ),
+                )
+              }
+            />
+          ))}
+        </>
+      )}
     </div>
   );
 };

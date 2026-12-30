@@ -1,1318 +1,650 @@
-import React, { useState, useEffect, useRef } from "react";
-import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useOutletContext,
+} from "react-router-dom";
 import axios from "axios";
-import Swal from "../utils/dialogs";
+import {
+  LuChevronsDownUp,
+  LuChevronsUpDown,
+  LuClipboardList,
+  LuHandHelping,
+  LuListTree,
+  LuPlus,
+  LuSearch,
+  LuTrash2,
+  LuWorkflow,
+} from "react-icons/lu";
+import { useAuth } from "../hooks/useAuth";
+import { useCurrentSection } from "../hooks/useCurrentSection";
+import useStyles from "../hooks/useStyles";
+import { describeError } from "../utils/apiError";
+import {
+  alertNotAllowed,
+  confirmDelete,
+  toastError,
+  toastSuccess,
+} from "../utils/dialogs";
+import { formatDate, formatSmv } from "../utils/format";
+import { countSubOperations } from "../utils/styles";
 import AddOperationOB from "./AddOperationOB";
 import AddSubOperationOB from "./AddSubOperationOB";
-import { IoCloseOutline } from "react-icons/io5";
-import { motion, AnimatePresence } from "framer-motion";
-import { useAuth } from "../hooks/useAuth";
-import { MdDeleteForever, MdPersonOff } from "react-icons/md";
-import {
-  FaArrowDown,
-  FaChevronRight,
-  FaDropbox,
-  FaPlus,
-  FaReact,
-  FaSearch,
-} from "react-icons/fa";
-import { IoIosArrowDropdown, IoIosArrowDropdownCircle } from "react-icons/io";
-import { FaArrowRight, FaDeleteLeft } from "react-icons/fa6";
-import { TbTool } from "react-icons/tb";
+import { CardsLoading } from "./BulletinOperations";
+import OperationNavigator from "./operations/OperationNavigator";
+import OperationSection from "./operations/OperationSection";
+import StyleOverview from "./operations/StyleOverview";
+import PageHeader from "./PageHeader";
+import SubOperationTable from "./SubOperationTable";
 import AddTechnicalData from "./technicalDataPage/AddTechnicalData";
-import { ArrowLeftCircleIcon } from "@heroicons/react/24/outline";
-import { MdOutlinePersonAddAlt } from "react-icons/md";
+import BackLink from "./ui/BackLink";
+import Drawer from "./ui/Drawer";
+import SearchInput from "./ui/SearchInput";
+import { EmptyState, ErrorState } from "./ui/States";
+import Tooltip from "./ui/Tooltip";
 
-const ViewStyleDetails = () => {
+const apiUrl = import.meta.env.VITE_API_URL;
+// Kept while a sub-operation is edited on its own page
+const OPEN_KEY = "expandedOperationId";
+const LAST_KEY = "lastActiveOp";
+const NAVIGATOR_KEY = "operationNavigator";
+const HELPERS = "helpers";
+
+// Stored as "style:id,id"
+const getSavedIds = (styleId) => {
+  const [style, ids] = (sessionStorage.getItem(OPEN_KEY) ?? "").split(":");
+  return new Set(style === String(styleId) && ids ? ids.split(",") : []);
+};
+
+const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+
+const SearchResults = ({ results, keyword, onPick, onClear }) =>
+  results.length ? (
+    <div className="card overflow-hidden">
+      <p className="border-b border-gray-200 px-5 py-3 text-gray-600">
+        {plural(results.length, "sub-operation")} found. Choose one to go to it.
+      </p>
+      <ul className="divide-y divide-gray-200">
+        {results.map(({ operation, subOp }) => (
+          <li key={subOp.sub_operation_id}>
+            <button
+              type="button"
+              className="flex w-full items-center gap-4 px-5 py-2.5 text-left transition-colors duration-150 hover:bg-blue-50 focus-visible:ring-inset"
+              onClick={() => onPick(operation, subOp)}
+            >
+              <span className="w-16 shrink-0 tabular-nums text-gray-600">
+                {subOp.sub_operation_number}
+              </span>
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                <span className="block text-sm font-medium text-gray-900">
+                  {subOp.sub_operation_name}
+                </span>
+                <span className="text-gray-600">{operation.operation_name}</span>
+              </span>
+              <span className="shrink-0 tabular-nums text-gray-700">
+                SMV {formatSmv(subOp.smv)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : (
+    <EmptyState
+      icon={<LuSearch size={22} />}
+      title="No matching sub-operations"
+      text={`No name or number contains "${keyword}".`}
+    >
+      <button type="button" className="btn btn-secondary" onClick={onClear}>
+        Clear search
+      </button>
+    </EmptyState>
+  );
+
+const HelperTable = ({ operations }) => (
+  <div className="overflow-x-auto">
+    <table className="w-full">
+      <thead className="table-head">
+        <tr className="text-left">
+          <th scope="col" className="w-20 py-2.5 pl-5 pr-3">ID</th>
+          <th scope="col" className="w-28 px-3 py-2.5">Code</th>
+          <th scope="col" className="px-3 py-2.5">Operation</th>
+          <th scope="col" className="w-20 px-3 py-2.5 text-right">SMV</th>
+          <th scope="col" className="hidden w-36 py-2.5 pl-6 pr-5 md:table-cell">
+            Created
+          </th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-gray-200">
+        {operations.map((helper) => (
+          <tr key={helper.helper_id}>
+            <td className="py-2.5 pl-5 pr-3 tabular-nums text-gray-600">
+              {helper.helper_id}
+            </td>
+            <td className="px-3 py-2.5 text-gray-700 [overflow-wrap:anywhere]">
+              {helper.operation_code || "N/A"}
+            </td>
+            <td className="px-3 py-2.5 [overflow-wrap:anywhere]">
+              <span className="text-sm font-medium text-gray-900">
+                {helper.operation_name || "N/A"}
+              </span>
+              {helper.comments && (
+                <span className="block text-gray-600">{helper.comments}</span>
+              )}
+            </td>
+            <td className="px-3 py-2.5 text-right text-sm font-semibold tabular-nums text-gray-900">
+              {formatSmv(helper.mc_smv)}
+            </td>
+            <td className="hidden whitespace-nowrap py-2.5 pl-6 pr-5 text-gray-700 md:table-cell">
+              {formatDate(helper.createdAt)}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
+
+const OperationDetails = ({ styleId }) => {
   const navigate = useNavigate();
-  const { style_id } = useParams();
-  const apiUrl = import.meta.env.VITE_API_URL;
-  const location = useLocation();
+  const setPageName = useOutletContext();
+  const { user } = useAuth();
+  const canEdit = user?.userRole === "Admin" || user?.userRole === "SuperAdmin";
 
   const [style, setStyle] = useState(null);
-  const [helperOp, setHelperOp] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  // FIXED: Synchronously get the saved ID from sessionStorage
-  const [expandedOperationId, setExpandedOperationId] = useState(() => {
-    const saved = sessionStorage.getItem("expandedOperationId");
-    return saved || null;
-  });
-
-  // console.log("expanded operation id::::: ", expandedOperationId);
-
-  const [layoutData, setLayoutData] = useState({});
-  const [isAddingSubOP, setIsAddingSubOP] = useState(false);
-  const [isAddingMO, setIsAddingMO] = useState(false);
-  const [mainOperationId, setMainOperationId] = useState("");
-  const { user, loading: userLoading, error } = useAuth();
-  const [helperFocus, setHelperFocus] = useState(false);
-  const [isShowHelperOp, setIsShowHelperOp] = useState(false);
-  const [lastActiveOp, setLastActiveOp] = useState(
-    sessionStorage.getItem("lastActiveOp") || "",
+  const [helpers, setHelpers] = useState([]);
+  const [error, setError] = useState(null);
+  // Undefined until known, null when the style has none
+  const [layout, setLayout] = useState();
+  const { stylesList, error: stylesError } = useStyles();
+  // Operations that are open, as text. HELPERS stands for the helper operations
+  const [openIds, setOpenIds] = useState(() => getSavedIds(styleId));
+  const [hasNavigator, setHasNavigator] = useState(
+    () => localStorage.getItem(NAVIGATOR_KEY) !== "hidden",
   );
-  const [isTechnicalDataModalOpen, setIsTechnicalDataModalOpen] =
-    useState(false);
-  const [selectedOperation, setSelectedOperation] = useState(null);
-  const [selectedSubOperation, setSelectedSubOperation] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
+  // The same list in a side panel, for screens without room beside the table
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
+  // { id } of the operation to scroll to. A new object scrolls again
+  const [target, setTarget] = useState(null);
+  const [highlightedId, setHighlightedId] = useState(null);
+  const [search, setSearch] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
+  // { type, operation, subOp } of the form that is open
+  const [form, setForm] = useState(null);
 
-  // Search state
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [showSearchResults, setShowSearchResults] = useState(false);
-  const searchInputRef = useRef(null);
-  const searchResultsRef = useRef(null);
-
-  const fetchStyleData = async () => {
+  const loadStyle = useCallback(async () => {
+    setError(null);
     try {
-      setLoading(true);
-      const response = await axios.get(
-        `${apiUrl}/api/operationBulleting/getOB/${location.state}`,
+      const { data } = await axios.get(
+        `${apiUrl}/api/operationBulleting/getOB/${styleId}`,
       );
-      if (response.data && response.data.data) {
-        setStyle(response.data.data);
-        setHelperOp(response.data.helperOp);
-      }
-    } catch (error) {
-      console.error("Error fetching style data:", error);
-      Swal.fire({
-        title: "Error",
-        text: "Failed to load style data",
-        icon: "error",
-      });
-      if (error.status === 401) {
-        Swal.fire({
-          title: "Your session has been expired please login again",
-          icon: "warning",
-        });
-        navigate("/");
-      }
-    } finally {
-      setLoading(false);
+      if (!data.data) throw new Error("The style was not found");
+      setStyle(data.data);
+      setHelpers(data.helperOp ?? []);
+      // Back from the edit page: show the row that was edited
+      const lastId = sessionStorage.getItem(LAST_KEY);
+      sessionStorage.removeItem(LAST_KEY);
+      if (lastId) setHighlightedId(lastId);
+    } catch (reason) {
+      console.error("Operations were not loaded:", reason);
+      setError(reason);
     }
-  };
-
-  const fetchLayout = async () => {
-    try {
-      setIsLoading(true);
-      const response = await axios.get(
-        `${apiUrl}/api/layout/get-layout-data/${location.state}`,
-        { withCredentials: true },
-      );
-      if (response.status === 200) {
-        setLayoutData(response?.data?.data || {});
-      }
-    } catch (error) {
-      console.error;
-      if (error.status === 401) {
-        Swal.fire({
-          title: "Your session has been expired please login again",
-          icon: "warning",
-        });
-        navigate("/");
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const isAddingSubRef = useRef(null);
+  }, [styleId]);
 
   useEffect(() => {
-    fetchStyleData();
-    fetchLayout();
-  }, [style_id]);
-
-  // Search functionality
-  useEffect(() => {
-    if (searchQuery.trim() === "") {
-      setSearchResults([]);
-      setShowSearchResults(false);
-      return;
-    }
-
-    const performSearch = () => {
-      setIsSearching(true);
-
-      if (!style?.operations) {
-        setSearchResults([]);
-        setIsSearching(false);
-        return;
-      }
-
-      const results = [];
-      const query = searchQuery.toLowerCase().trim();
-
-      style.operations.forEach((operation) => {
-        if (operation.subOperations && operation.subOperations.length > 0) {
-          operation.subOperations.forEach((subOp) => {
-            if (
-              subOp.sub_operation_name &&
-              subOp.sub_operation_name.toLowerCase().includes(query)
-            ) {
-              results.push({
-                ...subOp,
-                parentOperation: operation,
-                matchType: "sub-operation",
-                matchField: "name",
-              });
-            }
-
-            if (
-              subOp.sub_operation_number &&
-              subOp.sub_operation_number.toLowerCase().includes(query)
-            ) {
-              results.push({
-                ...subOp,
-                parentOperation: operation,
-                matchType: "sub-operation",
-                matchField: "number",
-              });
-            }
-          });
+    loadStyle();
+    axios
+      .get(`${apiUrl}/api/layout/get-layout-data/${styleId}`, {
+        withCredentials: true,
+      })
+      .then(({ data }) => setLayout(data?.data?.layout_id ? data.data : null))
+      .catch((reason) => {
+        console.error("Layout was not loaded:", reason);
+        if (reason.response?.status === 404) setLayout(null);
+        if (reason.response?.status === 401) {
+          alertNotAllowed().then(() => navigate("/"));
         }
       });
+  }, [styleId, loadStyle, navigate]);
 
-      setSearchResults(results);
-      setShowSearchResults(true);
-      setIsSearching(false);
-    };
-
-    const debounceTimer = setTimeout(performSearch, 300);
-    return () => clearTimeout(debounceTimer);
-  }, [searchQuery, style]);
-
-  // Close search results when clicking outside
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        searchResultsRef.current &&
-        !searchResultsRef.current.contains(event.target) &&
-        searchInputRef.current &&
-        !searchInputRef.current.contains(event.target)
-      ) {
-        setShowSearchResults(false);
-      }
-    };
+    if (style?.style_no) setPageName(`Style ${style.style_no}`);
+    return () => setPageName(null);
+  }, [style, setPageName]);
 
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  useEffect(() => {
+    if (!highlightedId) return;
+    document
+      .getElementById(`subop-${highlightedId}`)
+      ?.scrollIntoView({ block: "center" });
+    const timer = setTimeout(() => setHighlightedId(null), 2500);
+    return () => clearTimeout(timer);
+  }, [highlightedId]);
 
-  const handleSearchChange = (e) => {
-    setSearchQuery(e.target.value);
+  const operations = useMemo(() => style?.operations ?? [], [style]);
+  const sections = [
+    ...operations.map((operation) => ({
+      id: String(operation.operation_id),
+      name: operation.operation_name || "N/A",
+      count: operation.subOperations?.length ?? 0,
+    })),
+    {
+      id: HELPERS,
+      name: "Helper operations",
+      count: helpers.length,
+      isHelper: true,
+    },
+  ];
+  const [currentSection, setCurrentSection] = useCurrentSection(
+    style && !search.trim() ? sections.map(({ id }) => `mo-${id}`) : [],
+  );
+
+  useEffect(() => {
+    if (!target) return;
+    const section = document.getElementById(`mo-${target.id}`);
+    section?.scrollIntoView({ block: "start" });
+    // The keyboard continues from here
+    section?.querySelector("button")?.focus({ preventScroll: true });
+  }, [target]);
+
+  const saveOpen = (ids) => {
+    setOpenIds(ids);
+    sessionStorage.setItem(OPEN_KEY, `${styleId}:${[...ids].join(",")}`);
+  };
+  const open = (id) => {
+    saveOpen(new Set(openIds).add(String(id)));
+    setCurrentSection(`mo-${id}`);
+  };
+  const toggle = (id) => {
+    const ids = new Set(openIds);
+    if (!ids.delete(String(id))) ids.add(String(id));
+    saveOpen(ids);
+    setCurrentSection(`mo-${id}`);
+  };
+  const goTo = (id) => {
+    setSearch("");
+    setIsPanelOpen(false);
+    open(id);
+    setTarget({ id });
+  };
+  const toggleNavigator = () => {
+    localStorage.setItem(NAVIGATOR_KEY, hasNavigator ? "hidden" : "shown");
+    setHasNavigator(!hasNavigator);
   };
 
-  const handleSearchResultClick = (result) => {
-    setExpandedOperationId(result.parentOperation.operation_id);
-    sessionStorage.setItem(
-      "expandedOperationId",
-      result.parentOperation.operation_id,
-    );
+  const keyword = search.trim().toLowerCase();
+  const results = useMemo(
+    () =>
+      !keyword
+        ? []
+        : operations.flatMap((operation) =>
+            (operation.subOperations ?? [])
+              .filter((subOp) =>
+                [subOp.sub_operation_name, subOp.sub_operation_number].some(
+                  (value) => String(value ?? "").toLowerCase().includes(keyword),
+                ),
+              )
+              .map((subOp) => ({ operation, subOp })),
+          ),
+    [operations, keyword],
+  );
 
-    setTimeout(() => {
-      const element = document.getElementById(
-        `subop-${result.sub_operation_id}`,
-      );
-      if (element) {
-        element.scrollIntoView({ behavior: "smooth", block: "center" });
-        element.classList.add(
-          "bg-yellow-100",
-          "transition-colors",
-          "duration-1000",
-        );
-        setTimeout(() => {
-          element.classList.remove("bg-yellow-100");
-        }, 2000);
-      }
-    }, 400);
-
-    setShowSearchResults(false);
-    setSearchQuery("");
-  };
-
-  const handleBack = () => navigate(-1);
-
-  const handleDeleteOperation = async (operationId) => {
-    const choice = await Swal.fire({
-      icon: "warning",
-      title: "Delete Operation?",
-      text: "This will also delete all sub-operations",
-      showCancelButton: true,
+  const handleDelete = async ({ id, path, noun, record, text }) => {
+    const isConfirmed = await confirmDelete(`Delete this ${noun}?`, text, {
+      record,
+      confirmText: `Delete ${noun}`,
     });
+    if (!isConfirmed) return;
 
-    if (!choice.isConfirmed) return;
-
+    setDeletingId(id);
     try {
-      setIsLoading(true);
-      setIsDeleting(true);
-      const response = await axios.delete(
-        `${apiUrl}/api/operationBulleting/deleteBO/${operationId}`,
-      );
-
-      if (response.status === 200) {
-        await Swal.fire({
-          title: "Deleted!",
-          text: "Operation was deleted successfully",
-          icon: "success",
-        });
-        fetchStyleData();
-      }
-    } catch (error) {
-      console.error("Error deleting operation:", error);
-      Swal.fire({
-        title: "Error",
-        text: "Failed to delete operation",
-        icon: "error",
+      await axios.delete(`${apiUrl}/api/operationBulleting/${path}`, {
+        withCredentials: true,
+        timeout: 30000,
       });
-    } finally {
-      setIsDeleting(false);
-      setIsLoading(false);
-    }
-  };
-
-  //! =====================================================================
-  // FIXED: Scroll handling with proper timing
-  useEffect(() => {
-    if (!style) return;
-
-    const savedPosition = sessionStorage.getItem("bulletinPosition");
-    const savedExpandedId = sessionStorage.getItem("expandedOperationId");
-    const lastActiveOpId = sessionStorage.getItem("lastActiveOp");
-
-    // console.log("Restoring state:", { savedExpandedId, lastActiveOpId });
-
-    // First restore the expanded operation
-    if (savedExpandedId) {
-      setExpandedOperationId(savedExpandedId);
-    }
-
-    // Then handle scrolling after a delay to ensure DOM is ready
-    const scrollTimeout = setTimeout(() => {
-      if (lastActiveOpId && savedExpandedId) {
-        const element = document.getElementById(`subop-${lastActiveOpId}`);
-        if (element) {
-          console.log(`Scrolling to sub-operation: ${lastActiveOpId}`);
-          element.scrollIntoView({ behavior: "smooth", block: "center" });
-          element.classList.add(
-            "bg-yellow-100",
-            "transition-colors",
-            "duration-1000",
-          );
-          setTimeout(() => {
-            element.classList.remove("bg-yellow-100");
-          }, 2000);
-          sessionStorage.removeItem("lastActiveOp");
-        } else {
-          console.log("Element not found on first attempt, trying again...");
-          // Try one more time after a longer delay
-          setTimeout(() => {
-            const retryElement = document.getElementById(
-              `subop-${lastActiveOpId}`,
-            );
-            if (retryElement) {
-              retryElement.scrollIntoView({
-                behavior: "smooth",
-                block: "center",
-              });
-              retryElement.classList.add(
-                "bg-yellow-100",
-                "transition-colors",
-                "duration-1000",
-              );
-              setTimeout(() => {
-                retryElement.classList.remove("bg-yellow-100");
-              }, 2000);
-            }
-            sessionStorage.removeItem("lastActiveOp");
-          }, 800);
-        }
-      }
-    }, 500);
-
-    if (savedPosition) {
-      window.scrollTo(0, parseInt(savedPosition, 10));
-      sessionStorage.removeItem("bulletinPosition");
-    }
-
-    return () => clearTimeout(scrollTimeout);
-  }, [style]);
-  //! =====================================================================
-
-  const handleDeleteSubOperation = async (subOperationId, operationId) => {
-    const confirmation = await Swal.fire({
-      title: "Delete Sub-Operation?",
-      text: "This will also delete related machine settings",
-      showCancelButton: true,
-      confirmButtonColor: "#ca3f56",
-    });
-
-    if (!confirmation.isConfirmed) return;
-
-    try {
-      setIsLoading(true);
-      const response = await axios.delete(
-        `${apiUrl}/api/operationBulleting/delete-sub-operation/${subOperationId}`,
-        { withCredentials: true },
+      toastSuccess("Deleted", record);
+      await loadStyle();
+    } catch (reason) {
+      console.error(`The ${noun} was not deleted:`, reason);
+      toastError(
+        `The ${noun} was not deleted`,
+        describeError(reason, "Please try again."),
       );
-
-      if (response.status === 200) {
-        await Swal.fire({
-          title: "Deleted!",
-          text: "Sub-operation was deleted",
-          icon: "success",
-        });
-        fetchStyleData();
-      }
-    } catch (error) {
-      console.error("Error deleting sub-operation:", error);
-      Swal.fire({
-        title: "Error",
-        text: "Failed to delete sub-operation",
-        icon: "error",
-      });
     } finally {
-      setIsLoading(false);
+      setDeletingId(null);
     }
   };
 
-  const handleDeleteMainOP = async (operation) => {
-    const isConfirmed = await Swal.fire({
-      title: "Are you sure?",
-      html: `Do you really wish to delete <span style="color:red; font-weight:600;">${operation.operation_name}</span>? <br/> this action cannot be undo`,
-      icon: "question",
-      showCancelButton: true,
-    });
-
-    if (!isConfirmed.isConfirmed) return;
-
-    try {
-      setIsLoading(true);
-      const response = await axios.delete(
-        `${apiUrl}/api/operationBulleting/delete-mo/${operation.operation_id}`,
-        { withCredentials: true },
-      );
-
-      if (response.status === 200) {
-        await Swal.fire({
-          title: "Operation delete success",
-          icon: "success",
-          showCancelButton: false,
-        });
-      }
-
-      window.location.reload();
-    } catch (error) {
-      console.error("Error while delete main operation: ", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const toggleOperationExpand = (operationId) => {
-    if (expandedOperationId === operationId) {
-      setExpandedOperationId(null);
-      sessionStorage.removeItem("expandedOperationId");
-    } else {
-      setExpandedOperationId(operationId);
-      sessionStorage.setItem("expandedOperationId", operationId);
-    }
-
-    setTimeout(() => {
-      const element = document.getElementById(`mo-${operationId}`);
-      if (element) {
-        element.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    }, 100);
-  };
-
-  // Save to sessionStorage whenever expandedOperationId changes
-  useEffect(() => {
-    if (expandedOperationId) {
-      sessionStorage.setItem("expandedOperationId", expandedOperationId);
-    } else {
-      sessionStorage.removeItem("expandedOperationId");
-    }
-  }, [expandedOperationId]);
-
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
-  if (loading) {
+  if (error && !style) {
     return (
-      <div className="flex justify-center items-center min-h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+      <div className="px-4 py-6 md:px-8">
+        <BackLink to="/operation-bulletin/list" />
+        <ErrorState
+          title="Operations could not be loaded"
+          text="Check your connection and try again."
+          onRetry={loadStyle}
+        />
       </div>
     );
   }
+  if (!style) return <CardsLoading />;
 
-  if (!style) {
-    return (
-      <div className="p-4 sm:p-8 text-center">
-        <p className="text-red-500 text-sm">
-          No style data available
-        </p>
-        <button
-          onClick={handleBack}
-          className="btn btn-primary mt-4"
-        >
-          Back to List
-        </button>
-      </div>
-    );
-  }
-
-  const userRole = user?.userRole || null;
-
-  const handleAddTechnicalData = (operation, subOperation) => {
-    setSelectedOperation(operation);
-    setSelectedSubOperation(subOperation);
-    setIsTechnicalDataModalOpen(true);
-  };
+  const getNavigator = (onHide) => (
+    <OperationNavigator
+      sections={sections}
+      currentId={currentSection?.replace("mo-", "")}
+      onChoose={goTo}
+      onHide={onHide}
+    />
+  );
+  // Undefined while loading, null if the list has no such style
+  const details =
+    stylesList?.find(({ style_id }) => style_id === style.style_id) ??
+    (stylesList || stylesError ? null : undefined);
 
   return (
-    <div className="container mx-auto p-3 sm:p-4 md:p-6 max-w-7xl">
-      <AddTechnicalData
-        isOpen={isTechnicalDataModalOpen}
-        onClose={() => setIsTechnicalDataModalOpen(false)}
-        styleId={location.state}
-        mainOperation={selectedOperation}
-        subOperation={selectedSubOperation}
-        userRole={user}
-      />
-
-      {/* Modal for Adding Main Operation */}
-      <AnimatePresence>
-        {isAddingMO && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3 sm:p-4 overlay">
-            <motion.div
-              initial={{ scale: 0, opacity: 0, rotate: "90deg" }}
-              animate={{ scale: 1, opacity: 1, rotate: 0 }}
-              exit={{ scale: 0, opacity: 0, rotate: "90deg" }}
-              transition={{ duration: 0.4 }}
-              className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto"
-            >
-              <AddOperationOB
-                setIsAddingMO={setIsAddingMO}
-                fetchStyleData={fetchStyleData}
-                state={location.state}
-              />
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Modal for Adding Sub-Operation */}
-      <AnimatePresence>
-        {isAddingSubOP && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4 overlay">
-            <motion.div
-              initial={{ scale: 0, opacity: 0, rotate: "90deg" }}
-              animate={{ scale: 1, opacity: 1, rotate: 0 }}
-              exit={{ scale: 0, opacity: 0, rotate: "90deg" }}
-              transition={{ duration: 0.4 }}
-              className="modal-panel w-full max-w-3xl max-h-[90vh] overflow-hidden mx-2 sm:mx-4"
-            >
-              <div
-                ref={isAddingSubRef}
-                className="flex justify-between items-center p-3 sm:p-4 border-b border-gray-200"
-              >
-                <h3 className="section-title">
-                  Add Sub-Operation
-                </h3>
-                <button
-                  className="p-1 hover:bg-red-500 hover:text-white rounded-full transition-colors duration-200"
-                  onClick={() => setIsAddingSubOP(false)}
-                >
-                  <IoCloseOutline className="text-xl sm:text-2xl" />
-                </button>
-              </div>
-
-              <div className="p-4 sm:p-6 max-h-[60vh] overflow-y-auto">
-                <AddSubOperationOB
-                  mainOp={mainOperationId}
-                  onRefresh={() => fetchStyleData()}
-                  setIsAddingSubOP={setIsAddingSubOP}
-                  fetchStyleData={fetchStyleData}
-                />
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Header Section */}
-      <header className="mb-6 sm:mb-8">
-        <button
-          onClick={handleBack}
-          className="flex items-center text-blue-600 hover:text-blue-800 mb-4 sm:mb-6 text-sm font-medium transition-colors duration-200"
-        >
-          <svg
-            className="h-4 w-4 sm:h-5 sm:w-5 mr-1 sm:mr-2"
-            viewBox="0 0 20 20"
-            fill="currentColor"
+    <div className="px-4 py-6 md:px-8">
+      <BackLink to="/operation-bulletin/list" />
+      <StyleOverview
+        style={style}
+        details={details}
+        metrics={[
+          ["Main operations", operations.length, "indigo"],
+          ["Sub-operations", countSubOperations(style), "teal"],
+          ["Helper operations", helpers.length, "violet"],
+        ]}
+      >
+        {layout && (
+          <Link
+            to={`/workstation/list-view/${layout.layout_id}/${layout.style_id}/${encodeURIComponent(style.style_no)}`}
+            className="btn btn-secondary"
           >
-            <path
-              fillRule="evenodd"
-              d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"
-              clipRule="evenodd"
+            <LuWorkflow size={16} />
+            Open layout ({plural(layout.workstation_count, "workstation")})
+          </Link>
+        )}
+        {layout === null && canEdit && (
+          <Link
+            to={`/layout/create-new-layout/${styleId}`}
+            className="btn btn-secondary"
+          >
+            <LuWorkflow size={16} />
+            Create Layout
+          </Link>
+        )}
+        {canEdit && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setForm({ type: "operation" })}
+          >
+            <LuPlus size={18} />
+            Add Operation
+          </button>
+        )}
+      </StyleOverview>
+
+      <div className="mt-5 flex items-start gap-5">
+        {hasNavigator && (
+          <aside className="card sticky top-[88px] hidden max-h-[calc(100vh-104px)] w-64 shrink-0 flex-col overflow-hidden xl:flex">
+            {getNavigator(toggleNavigator)}
+          </aside>
+        )}
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Search sub-operations"
             />
-          </svg>
-          Back to Styles
-        </button>
-
-        <div>
-          <h1 className="page-title mb-0 sm:mb-0">
-            Style {style.style_no || "(no number)"}
-          </h1>
-        </div>
-      </header>
-
-      {/* Main Content Card */}
-      <div className="card overflow-hidden mb-6 sm:mb-8">
-        {/* Style Details Section */}
-        <section className="p-4 sm:p-6 border-b border-gray-200">
-          <h2 className="section-title mb-3 sm:mb-4">
-            Style Details
-          </h2>
-          <div className="grid grid-cols-2 lg:grid-cols-2 gap-4 sm:gap-6 text-sm">
-            <div className="space-y-2 sm:space-y-3 justify-self-start">
-              <p className="text-gray-600">
-                <span className="font-medium text-gray-700">Name:</span>{" "}
-                {style.style_name}
-              </p>
-              {/* <p className="text-gray-600">
-                <span className="font-medium text-gray-700">Customer ID:</span>{" "}
-                {style.customer_id}
-              </p> */}
-            </div>
-
-            {!isLoading && (
-              <div className="">
-                <div className="">
-                  {!layoutData?.layout_id ? (
-                    <div className="justify-self-end">
-                      <button
-                        type="button "
-                        className="btn btn-primary group"
-                        onClick={() =>
-                          navigate(
-                            `/layout/create-new-layout/${location?.state}`,
-                          )
-                        }
-                      >
-                        <FaPlus className="group-hover:scale-125 duration-200" />
-                        <p className="font-semibold">Create new Layout</p>
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="">
-                      <div
-                        className="justify-self-end hidden py-2 relative bg-gradient-to-b from-blue-200 to-blue-200 w-48 border-l-2 border-l-blue-600 md:flex justify-center items-center rounded-md shadow-md border group cursor-pointer"
-                        onClick={() => {
-                          navigate(
-                            `/workstation/list-view/${layoutData?.layout_id}/${layoutData?.style_id}/${style?.style_no}`,
-                          );
-                        }}
-                      >
-                        <div className="absolute w-8 left-0 group-hover:translate-x-52 opacity-0 group-hover:opacity-100 duration-700 [animation-speed:20]">
-                          <FaChevronRight className="group-hover:text-5xl text-white" />
-                        </div>
-                        <div className="">
-                          <h1 className="section-title text-center">
-                            Layout
-                          </h1>
-                          <hr className="border-1 border-black/20 my-1" />
-                          <p className="text-sm text-black">
-                            Workstation Count:{" "}
-                            <span className="font-semibold text-red-400">
-                              {layoutData?.workstation_count}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="">
-                        <button
-                          onClick={() =>
-                            navigate(
-                              `/workstation/list-view/${layoutData?.layout_id}/${layoutData?.style_id}/${style?.style_no}`,
-                            )
-                          }
-                          className="btn btn-primary flex md:hidden justify-self-end items-self-start"
-                        >
-                          Layouts <FaArrowRight />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
+            {!hasNavigator && (
+              <button
+                type="button"
+                className="btn btn-secondary hidden xl:inline-flex"
+                onClick={toggleNavigator}
+              >
+                <LuListTree size={16} />
+                Show navigator
+              </button>
             )}
-          </div>
-          <div className="mt-4 sm:mt-6 pt-4 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <p className="text-gray-600 text-sm">
-              <span className="font-medium text-gray-700">Description:</span>{" "}
-              {style.style_description || "No description provided"}
-            </p>
-            <div className="w-full sm:w-96 relative">
-              <div className="flex items-center">
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={handleSearchChange}
-                  onFocus={() =>
-                    searchQuery.trim() !== "" && setShowSearchResults(true)
-                  }
-                  className="form-input flex-1 max-h-12"
-                  placeholder="Search by sub-operation name"
-                  aria-label="Search by sub-operation name"
-                />
-                <button className="bg-blue-600 outline-none border-none hover:bg-blue-700 w-12 min-h-12 max-h-12 flex justify-center items-center rounded-r-lg transition-colors duration-200 focus:outline-none focus:ring-blue-500 focus:ring-offset-2">
-                  <FaSearch className="text-white" />
+            <button
+              type="button"
+              className="btn btn-secondary xl:hidden"
+              onClick={() => setIsPanelOpen(true)}
+            >
+              <LuListTree size={16} />
+              Go to operation
+            </button>
+            {!keyword && (
+              <div className="flex gap-2 sm:ml-auto">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={sections.every(({ id }) => openIds.has(id))}
+                  onClick={() => saveOpen(new Set(sections.map(({ id }) => id)))}
+                >
+                  <LuChevronsUpDown size={16} />
+                  Expand All
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={!sections.some(({ id }) => openIds.has(id))}
+                  onClick={() => saveOpen(new Set())}
+                >
+                  <LuChevronsDownUp size={16} />
+                  Collapse All
                 </button>
               </div>
-
-              {/* Search Results Dropdown */}
-              {showSearchResults && (
-                <div
-                  ref={searchResultsRef}
-                  className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-96 overflow-y-auto"
-                >
-                  {isSearching ? (
-                    <div className="p-4 text-center text-gray-500">
-                      <div className="animate-spin inline-block w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full mr-2"></div>
-                      Searching...
-                    </div>
-                  ) : searchResults.length > 0 ? (
-                    <div>
-                      <div className="p-2 bg-gray-50 border-b border-gray-200">
-                        <p className="text-xs font-semibold text-gray-500">
-                          Found {searchResults.length} result
-                          {searchResults.length !== 1 ? "s" : ""}
-                        </p>
-                      </div>
-                      {searchResults.map((result, index) => (
-                        <button
-                          key={`${result.sub_operation_id}-${index}`}
-                          onClick={() => handleSearchResultClick(result)}
-                          className="w-full text-left p-3 hover:bg-blue-50 border-b border-gray-100 last:border-b-0 transition-colors duration-150"
-                        >
-                          <div className="flex items-start gap-2">
-                            <div className="flex-1">
-                              <p className="font-medium text-gray-800">
-                                {result.sub_operation_name}
-                                <span className="ml-2 text-xs text-gray-500">
-                                  #{result.sub_operation_number}
-                                </span>
-                              </p>
-                              <p className="text-xs text-gray-500 mt-1">
-                                <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
-                                  {result.parentOperation?.operation_name}
-                                </span>
-                                {result.matchField === "number" && (
-                                  <span className="ml-2 bg-green-100 text-green-700 px-2 py-0.5 rounded">
-                                    Matched by number
-                                  </span>
-                                )}
-                              </p>
-                            </div>
-                            <span className="text-xs text-gray-500">
-                              ID: {result.sub_operation_id}
-                            </span>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="p-8 text-center">
-                      <p className="text-gray-500 mb-1">
-                        No sub-operations found
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        Try searching with a different keyword
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* Operations Section */}
-        <section className="p-4 sm:p-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
-            <h2 className="section-title">
-              Operations ({style.operations?.length || 0})
-            </h2>
-            {(userRole === "Admin" || userRole === "SuperAdmin") && (
-              <button
-                onClick={() => setIsAddingMO(true)}
-                className="btn btn-primary"
-              >
-                Add Operation
-              </button>
             )}
           </div>
 
-          {style.operations?.length > 0 ? (
-            <div className="space-y-3 sm:space-y-4">
-              {style.operations.map((operation) => (
-                <div
-                  key={operation.operation_id}
-                  className="border border-gray-200 rounded-lg overflow-hidden hover:shadow-md transition-shadow duration-200"
-                >
-                  {/* Operation Header */}
-                  <div
-                    className="bg-gray-50 p-3 sm:p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 cursor-pointer hover:bg-gray-100 transition-colors duration-200"
-                    id={`mo-${operation.operation_id}`}
-                    onClick={() =>
-                      toggleOperationExpand(operation.operation_id)
-                    }
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-x-4">
-                        <div className="">
-                          <button
-                            type="button"
-                            title="Delete operation"
-                            className="icon-btn icon-btn-danger"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteMainOP(operation);
-                            }}
-                          >
-                            <MdDeleteForever className="text-lg" />
-                          </button>
-                        </div>
-                        <h3 className="section-title mb-1 sm:mb-2">
-                          {operation.operation_name}
-                        </h3>
-                      </div>
-                      <div className="flex flex-wrap gap-2 sm:gap-3 text-xs sm:text-sm text-gray-600">
-                        <span className="badge">
-                          ID: {operation.operation_id}
-                        </span>
-                        <span className="badge">
-                          Type:{" "}
-                          {operation.operation_type_id === 1
-                            ? "Main"
-                            : "Helper"}
-                        </span>
-                        <span className="py-0.5 text-gray-500">
-                          Created: {formatDate(operation.createdAt)}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 sm:gap-3 self-end sm:self-auto">
-                      <div className="">
-                        <span className="badge">
-                          {operation.subOperations?.length || 0} Sub-Op
-                        </span>
-                      </div>
-                      <svg
-                        className={`h-4 w-4 sm:h-5 sm:w-5 text-gray-500 transform transition-transform duration-200 ${
-                          String(expandedOperationId) ===
-                          String(operation.operation_id)
-                            ? "rotate-180"
-                            : ""
-                        }`}
-                        viewBox="0 0 20 20"
-                        fill="currentColor"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                    </div>
-                  </div>
-
-                  {/* SIMPLIFIED: Check against single ID instead of object */}
-                  {String(expandedOperationId) ===
-                    String(operation.operation_id) && (
-                    <div className="p-3 sm:p-4 space-y-4 bg-white">
-                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                        <h4 className="font-semibold text-gray-700 text-sm">
-                          Sub-Operations ({operation.subOperations?.length || 0}
-                          )
-                        </h4>
-                        {(userRole === "Admin" ||
-                          userRole === "SuperAdmin") && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setMainOperationId(operation);
-                              setIsAddingSubOP(true);
-                            }}
-                            className="btn btn-sm btn-primary"
-                          >
-                            Add Sub-Operation
-                          </button>
-                        )}
-                      </div>
-
-                      {operation.subOperations?.length > 0 ? (
-                        <div className="space-y-3">
-                          {operation.subOperations.map((subOp) => (
-                            <div
-                              id={`subop-${subOp.sub_operation_id}`}
-                              key={subOp.sub_operation_id}
-                              className={`border border-gray-200 rounded-lg p-3 sm:p-4 ${
-                                lastActiveOp == subOp.sub_operation_id
-                                  ? "bg-blue-100/80"
-                                  : ""
-                              } hover:bg-gray-50 transition-colors duration-200`}
+          <div className="mt-4 space-y-3">
+            {keyword ? (
+              <SearchResults
+                results={results}
+                keyword={search.trim()}
+                onClear={() => setSearch("")}
+                onPick={(operation, subOp) => {
+                  setSearch("");
+                  open(operation.operation_id);
+                  setHighlightedId(subOp.sub_operation_id);
+                }}
+              />
+            ) : (
+              <>
+                {operations.map((operation) => {
+                  const id = operation.operation_id;
+                  const subOperations = operation.subOperations ?? [];
+                  const showLater = (subOp) =>
+                    sessionStorage.setItem(LAST_KEY, subOp.sub_operation_id);
+                  return (
+                    <OperationSection
+                      key={id}
+                      id={`mo-${id}`}
+                      kind={operation.operation_type_id === 1 ? "main" : "helper"}
+                      title={operation.operation_name || "N/A"}
+                      subtitle={[`ID ${id}`, formatDate(operation.createdAt)]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      badge={plural(subOperations.length, "sub-operation")}
+                      isOpen={openIds.has(String(id))}
+                      isBusy={deletingId === `mo-${id}`}
+                      onToggle={() => toggle(id)}
+                      actions={
+                        canEdit && (
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              aria-label={`Add sub-operation to ${operation.operation_name}`}
+                              onClick={() => {
+                                open(id);
+                                setForm({ type: "subOperation", operation });
+                              }}
                             >
-                              <div className="flex flex-col lg:flex-row justify-between items-start lg:items-start gap-3 relative">
-                                <div className="flex-1 min-w-0">
-                                  <h5 className="font-semibold text-gray-800 text-sm mb-2">
-                                    {subOp.sub_operation_name} (
-                                    {subOp.sub_operation_number})
-                                  </h5>
-                                  <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 text-xs sm:text-sm">
-                                    <p className="text-gray-600">
-                                      <span className="font-medium">ID:</span>{" "}
-                                      {subOp.sub_operation_id}
-                                    </p>
-                                    <p className="text-gray-600">
-                                      <span className="font-medium">SMV:</span>{" "}
-                                      {subOp.smv || "N/A"}
-                                    </p>
-                                    <p className="text-gray-600">
-                                      <span className="font-medium">
-                                        Machine type:
-                                      </span>{" "}
-                                      {subOp.machine_type || "N/A"}
-                                    </p>
-                                    <p className="text-gray-600">
-                                      <span className="font-medium">
-                                        Created:
-                                      </span>{" "}
-                                      {formatDate(subOp.createdAt)}
-                                    </p>
-                                  </div>
-                                </div>
-                                {(userRole === "Admin" ||
-                                  userRole === "SuperAdmin") && (
-                                  <div className="flex gap-2 self-end lg:self-auto relative">
-                                    <button
-                                      className="btn btn-sm btn-secondary"
-                                      title="Add Technical Data"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleAddTechnicalData(
-                                          operation,
-                                          subOp,
-                                        );
-                                      }}
-                                    >
-                                      <TbTool />
-                                    </button>
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        sessionStorage.setItem(
-                                          "lastActiveOp",
-                                          subOp.sub_operation_id,
-                                        );
-                                        sessionStorage.setItem(
-                                          "expandedOperationId",
-                                          operation.operation_id,
-                                        );
-                                        navigate(
-                                          `/operations/edit-sub-operation`,
-                                          {
-                                            state: {
-                                              subOperation: subOp,
-                                              operationId:
-                                                operation.operation_id,
-                                            },
-                                          },
-                                        );
-                                      }}
-                                      className="btn btn-sm btn-secondary"
-                                    >
-                                      Edit
-                                    </button>
-
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        sessionStorage.setItem(
-                                          "bulletinPosition",
-                                          window.scrollY,
-                                        );
-                                        handleDeleteSubOperation(
-                                          subOp.sub_operation_id,
-                                          operation.operation_id,
-                                        );
-                                      }}
-                                      className="btn btn-sm btn-secondary hover:border-red-300 hover:text-red-600"
-                                    >
-                                      Delete
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Machines and Configurations */}
-                              {subOp.machines?.length > 0 && (
-                                <div className="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-gray-100">
-                                  <h6 className="font-semibold text-gray-700 text-sm mb-2 sm:mb-3">
-                                    Machine Configurations
-                                  </h6>
-                                  <div className="space-y-3 sm:space-y-4">
-                                    {subOp.machines.map((machine) => (
-                                      <div
-                                        key={machine.machine_id}
-                                        className="pl-3 sm:pl-4 border-l-2 border-blue-200 bg-blue-50 rounded-r-lg p-2 sm:p-3"
-                                      >
-                                        <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 text-xs sm:text-sm">
-                                          <p className="text-gray-700">
-                                            <span className="font-medium">
-                                              No:
-                                            </span>{" "}
-                                            {machine.machine_no}
-                                          </p>
-                                          <p className="text-gray-700">
-                                            <span className="font-medium">
-                                              Name:
-                                            </span>{" "}
-                                            {machine.machine_name}
-                                          </p>
-                                          <p className="text-gray-700">
-                                            <span className="font-medium">
-                                              Type:
-                                            </span>{" "}
-                                            {machine.machine_type}
-                                          </p>
-                                          <p className="text-gray-700">
-                                            <span className="font-medium">
-                                              Brand:
-                                            </span>{" "}
-                                            {machine.machine_brand}
-                                          </p>
-                                          <p className="text-gray-700">
-                                            <span className="font-medium">
-                                              Location:
-                                            </span>{" "}
-                                            {machine.machine_location}
-                                          </p>
-                                        </div>
-                                        {/* Needle Types */}
-                                        {subOp.needle_types?.filter(
-                                          (nt) =>
-                                            nt.machine_id ===
-                                            machine.machine_id,
-                                        ).length > 0 && (
-                                          <div className="mt-2">
-                                            <p className="text-xs sm:text-sm font-medium text-gray-700">
-                                              Needle Types:
-                                            </p>
-                                            <div className="flex flex-wrap gap-1 mt-1">
-                                              {subOp.needle_types
-                                                .filter(
-                                                  (nt) =>
-                                                    nt.machine_id ===
-                                                    machine.machine_id,
-                                                )
-                                                .map((nt, idx) => (
-                                                  <span
-                                                    key={idx}
-                                                    className="bg-white text-gray-600 px-2 py-1 rounded text-xs border"
-                                                  >
-                                                    {nt.type}
-                                                  </span>
-                                                ))}
-                                            </div>
-                                          </div>
-                                        )}
-
-                                        {/* Needle Treads */}
-                                        {subOp.needle_treads?.filter(
-                                          (nt) =>
-                                            nt.machine_id ===
-                                            machine.machine_id,
-                                        ).length > 0 && (
-                                          <div className="mt-2">
-                                            <p className="text-xs sm:text-sm font-medium text-gray-700">
-                                              Needle Treads:
-                                            </p>
-                                            <div className="flex flex-wrap gap-1 mt-1">
-                                              {subOp.needle_treads
-                                                .filter(
-                                                  (nt) =>
-                                                    nt.machine_id ===
-                                                    machine.machine_id,
-                                                )
-                                                .map((nt, idx) => (
-                                                  <span
-                                                    key={idx}
-                                                    className="bg-white text-gray-600 px-2 py-1 rounded text-xs border"
-                                                  >
-                                                    {nt.tread}
-                                                  </span>
-                                                ))}
-                                            </div>
-                                          </div>
-                                        )}
-
-                                        {/* Needle Loopers */}
-                                        {subOp.needle_loopers?.filter(
-                                          (nl) =>
-                                            nl.machine_id ===
-                                            machine.machine_id,
-                                        ).length > 0 && (
-                                          <div className="mt-2">
-                                            <p className="text-xs sm:text-sm font-medium text-gray-700">
-                                              Loopers:
-                                            </p>
-                                            <div className="flex flex-wrap gap-1 mt-1">
-                                              {subOp.needle_loopers
-                                                .filter(
-                                                  (nl) =>
-                                                    nl.machine_id ===
-                                                    machine.machine_id,
-                                                )
-                                                .map((nl, idx) => (
-                                                  <span
-                                                    key={idx}
-                                                    className="bg-white text-gray-600 px-2 py-1 rounded text-xs border"
-                                                  >
-                                                    {nl.looper_type}
-                                                  </span>
-                                                ))}
-                                            </div>
-                                          </div>
-                                        )}
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Remarks */}
-                              {subOp.remark && (
-                                <div className="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-gray-100">
-                                  <h2 className="section-title mt-4">
-                                    Needle thread configurations
-                                  </h2>
-                                  <div className="mt-3 w-full rounded-lg border border-gray-200 bg-gray-50 p-4">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                      {/* Needle 1 & Bobbin Section */}
-                                      <div className="space-y-4">
-                                        <div className="space-y-2">
-                                          <div className="flex items-center space-x-2">
-                                            <div className="h-1.5 w-1.5 rounded-full bg-gray-400"></div>
-                                            <p className="font-medium text-gray-700">
-                                              Needle 1
-                                            </p>
-                                          </div>
-                                          <div className="pl-4">
-                                            <p className="text-sm text-gray-600">
-                                              <span className="font-medium">
-                                                Type:
-                                              </span>{" "}
-                                              {subOp?.needles[0]?.thread
-                                                ?.thread_category || (
-                                                <span className="text-gray-500 italic">
-                                                  Not specified
-                                                </span>
-                                              )}
-                                            </p>
-                                          </div>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                          <div className="flex items-center space-x-2">
-                                            <div className="h-1.5 w-1.5 rounded-full bg-gray-400"></div>
-                                            <p className="font-medium text-gray-700">
-                                              Bobbin
-                                            </p>
-                                          </div>
-                                          <div className="pl-4">
-                                            <p className="text-sm text-gray-600">
-                                              {subOp?.bobbin
-                                                ?.thread_category || (
-                                                <span className="text-gray-500 italic">
-                                                  Not specified
-                                                </span>
-                                              )}
-                                            </p>
-                                          </div>
-                                        </div>
-                                      </div>
-
-                                      {/* Needle 2 & Looper Section */}
-                                      <div className="space-y-4">
-                                        <div className="space-y-2">
-                                          <div className="flex items-center space-x-2">
-                                            <div className="h-1.5 w-1.5 rounded-full bg-gray-400"></div>
-                                            <p className="font-medium text-gray-700">
-                                              Needle 2
-                                            </p>
-                                          </div>
-                                          <div className="pl-4">
-                                            <p className="text-sm text-gray-600">
-                                              <span className="font-medium">
-                                                Type:
-                                              </span>{" "}
-                                              {subOp?.needles[1]?.thread
-                                                ?.thread_category || (
-                                                <span className="text-gray-500 italic">
-                                                  Not specified
-                                                </span>
-                                              )}
-                                            </p>
-                                          </div>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                          <div className="flex items-center space-x-2">
-                                            <div className="h-1.5 w-1.5 rounded-full bg-gray-400"></div>
-                                            <p className="font-medium text-gray-700">
-                                              Looper
-                                            </p>
-                                          </div>
-                                          <div className="pl-4">
-                                            <p className="text-sm text-gray-600">
-                                              {subOp?.looper
-                                                ?.thread_category || (
-                                                <span className="text-gray-500 italic">
-                                                  Not specified
-                                                </span>
-                                              )}
-                                            </p>
-                                          </div>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <p className="text-xs sm:text-sm font-medium text-gray-700 mb-1 mt-4">
-                                    Remarks:
-                                  </p>
-                                  <p className="text-gray-600 text-xs sm:text-sm">
-                                    {subOp.remark}
-                                  </p>
-                                </div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="text-center py-4 sm:py-6 text-gray-500 text-sm">
-                          No sub-operations found
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-6 sm:py-8 text-gray-500 text-sm">
-              No operations found for this style
-            </div>
-          )}
-        </section>
-
-        {/* helper operation section */}
-        <section className="p-4 sm:p-6">
-          <div className="flex justify-between">
-            <h2 className="section-title">
-              Helper Operations ({helperOp?.length || 0})
-            </h2>
-            <div className="">
-              <button
-                className={`${isShowHelperOp ? "rotate-180" : "rotate-0"} duration-200`}
-                onClick={() => setIsShowHelperOp(!isShowHelperOp)}
-              >
-                <IoIosArrowDropdown className="text-2xl opacity-45" />
-              </button>
-            </div>
-          </div>
-          <AnimatePresence>
-            {isShowHelperOp && (
-              <motion.div
-                className=""
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.3, ease: "easeOut" }}
-              >
-                {/* helper op card */}
-                {helperOp && helperOp.length > 0 ? (
-                  <div>
-                    {helperOp.map((hOp) => (
-                      <div
-                        key={hOp.helper_id}
-                        className="bg-gray-50 p-3 mt-2 mb-3 border rounded-md sm:p-4 sm:flex-row justify-between items-start sm:items-center gap-3 cursor-pointer hover:bg-gray-100 hover:shadow-md transition-colors duration-200"
-                      >
-                        <div className="">
-                          <h3 className="section-title">
-                            {hOp.operation_name || "N/A"}
-                          </h3>
-                        </div>
-
-                        <div className="">
-                          <div className="mt-2 relative">
-                            <span className="badge">
-                              {`ID: ${hOp.helper_id}` || "N/A"}
-                            </span>
-                            <span className="badge ml-2">
-                              Type: Helper
-                            </span>
-                            <span className="text-sm ml-3">{`Created: ${formatDate(
-                              hOp.createdAt,
-                            )}`}</span>
-                            <span className="absolute right-8 bg-blue-200/40 px-2 py-1 rounded-full text-blue-800 font-semibold">
-                              {`SMV: ${hOp.mc_smv}`}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div
-                    className=" w-full border shadow-sm rounded-md flex justify-center items-center p-4"
-                    onBlur={() => setHelperFocus(false)}
-                    onFocus={() => setHelperFocus(true)}
-                    tabIndex={0}
-                  >
-                    <div
-                      className={`flex flex-col items-center text-gray-400 ${
-                        helperFocus ? "animate-pulse" : ""
-                      }`}
+                              <LuPlus size={14} />
+                              Add Sub-operation
+                            </button>
+                            <Tooltip label="Delete operation">
+                              <button
+                                type="button"
+                                className="icon-btn icon-btn-danger p-2"
+                                aria-label={`Delete ${operation.operation_name}`}
+                                disabled={Boolean(deletingId)}
+                                onClick={() =>
+                                  handleDelete({
+                                    id: `mo-${id}`,
+                                    path: `delete-mo/${id}`,
+                                    noun: "operation",
+                                    record: operation.operation_name,
+                                    text: `Its ${plural(subOperations.length, "sub-operation")} will be deleted too. This can't be undone.`,
+                                  })
+                                }
+                              >
+                                <LuTrash2 size={16} />
+                              </button>
+                            </Tooltip>
+                          </>
+                        )
+                      }
                     >
-                      <MdPersonOff className={`text-5xl`} />
-                      <h5 className="font-semibold">
-                        No Helper Operations Found
-                      </h5>
-                    </div>
-                  </div>
+                      {subOperations.length ? (
+                        <SubOperationTable
+                          styleId={styleId}
+                          subOperations={subOperations}
+                          highlightedId={highlightedId}
+                          canEdit={canEdit}
+                          deletingId={deletingId}
+                          onTechnicalData={(subOp) =>
+                            setForm({ type: "technicalData", operation, subOp })
+                          }
+                          onLeave={showLater}
+                          onEdit={(subOp) => {
+                            showLater(subOp);
+                            navigate("/operations/edit-sub-operation", {
+                              state: { subOperation: subOp, operationId: id },
+                            });
+                          }}
+                          onDelete={(subOp) =>
+                            handleDelete({
+                              id: subOp.sub_operation_id,
+                              path: `delete-sub-operation/${subOp.sub_operation_id}`,
+                              noun: "sub-operation",
+                              record: subOp.sub_operation_name,
+                              text: "Its machine settings will be deleted too. This can't be undone.",
+                            })
+                          }
+                        />
+                      ) : (
+                        <p className="px-5 py-6 text-gray-600">
+                          No sub-operations yet
+                        </p>
+                      )}
+                    </OperationSection>
+                  );
+                })}
+
+                {!operations.length && (
+                  <EmptyState
+                    icon={<LuClipboardList size={22} />}
+                    title="No operations yet"
+                    text="There are no operations set up for this style."
+                  />
                 )}
-              </motion.div>
+
+                <OperationSection
+                  id={`mo-${HELPERS}`}
+                  kind="helper"
+                  title="Helper operations"
+                  badge={plural(helpers.length, "operation")}
+                  isOpen={openIds.has(HELPERS)}
+                  onToggle={() => toggle(HELPERS)}
+                >
+                  {helpers.length ? (
+                    <HelperTable operations={helpers} />
+                  ) : (
+                    <p className="flex items-center gap-2 px-5 py-6 text-gray-600">
+                      <LuHandHelping size={16} />
+                      No helper operations yet
+                    </p>
+                  )}
+                </OperationSection>
+              </>
             )}
-          </AnimatePresence>
-        </section>
+          </div>
+        </div>
+      </div>
+
+      {isPanelOpen && (
+        <Drawer
+          title="Go to operation"
+          description={`Style ${style.style_no}`}
+          onClose={() => setIsPanelOpen(false)}
+        >
+          <div className="-mx-5 -my-5">{getNavigator()}</div>
+        </Drawer>
+      )}
+
+      {form?.type === "operation" && (
+        <AddOperationOB
+          style={style}
+          onClose={() => setForm(null)}
+          onSaved={() => {
+            setForm(null);
+            loadStyle();
+          }}
+        />
+      )}
+      {form?.type === "subOperation" && (
+        <AddSubOperationOB
+          mainOp={form.operation}
+          onClose={() => setForm(null)}
+          onSaved={() => {
+            setForm(null);
+            loadStyle();
+          }}
+        />
+      )}
+      {form?.type === "technicalData" && (
+        <AddTechnicalData
+          styleId={styleId}
+          operation={form.operation}
+          subOperation={form.subOp}
+          user={user}
+          onClose={() => {
+            setForm(null);
+            // The open row shows the technical data
+            loadStyle();
+          }}
+        />
+      )}
+    </div>
+  );
+};
+
+// Opened from the list of operations, which passes the style along
+const ViewOperation = () => {
+  const { state: styleId } = useLocation();
+  if (styleId) return <OperationDetails key={styleId} styleId={styleId} />;
+  return (
+    <div className="px-4 py-6 md:px-8">
+      <PageHeader title="Operation Details" />
+      <div className="mt-6">
+        <EmptyState
+          icon={<LuClipboardList size={22} />}
+          title="No style chosen"
+          text="Choose a style in the list of operations first."
+        >
+          <Link to="/operation-bulletin/list" className="btn btn-primary">
+            Go to Operations
+          </Link>
+        </EmptyState>
       </div>
     </div>
   );
 };
 
-export default ViewStyleDetails;
+export default ViewOperation;

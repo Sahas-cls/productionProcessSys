@@ -1,7 +1,7 @@
 # UI/UX Design Guidelines
 **Project:** Concord Group — Operation Bulletin & Line Layout  
 **Direction:** Modern Enterprise + Vibrant Knowledge Hub  
-**Status:** Proposed baseline for adoption following codebase audit
+**Status:** Phases 1 to 5 approved (2026-12-29). The Machine page follows them without new rules
 
 ## 1. Design principles
 - Make knowledge easy to discover, understand and reuse between authorized factory teams.
@@ -12,44 +12,87 @@
 - Design for daily IE use: efficient scanning, keyboard operation, quick previews and predictable feedback.
 
 ## 2. Visual tokens
-Integrate these into the current theme/token mechanism; don't scatter hex values across components. Where the existing brand requires adjustments, propose them explicitly.
+The tokens live in `tailwind.config.js` and the shared classes in `src/index.css`. Use the class names below; don't put hex values in components. `blue` is the indigo brand scale and `gray` is slate, so existing pages follow the theme.
 
-| Token | Value | Use |
+| Token | Value | Use | Class |
+|---|---|---|---|
+| Primary | #4F46E5 | Main action, selected navigation | `blue-600` |
+| Primary hover | #4338CA | Hover | `blue-700` |
+| Primary pressed | #3730A3 | Active | `blue-800` |
+| Primary tint | #EEF2FF | Selected surfaces | `blue-50` |
+| Sidebar | #172554 | Navigation | `sidebar` |
+| Sidebar hover | #253B68 | Navigation hover | `sidebar-hover` |
+| Sidebar text | #DBE4F5 | Navigation labels | `sidebar-text` |
+| Sidebar muted | #A9B9DC | Group headings, icons | `sidebar-muted` |
+| Violet | #7C3AED | Style/innovation accents; use #6D28D9 for small text | `violet-600`, `violet-700` |
+| Blue | #2563EB | Links, information, media actions | `link` |
+| Teal | #0891B2 | Visual/media accents, not small white text | `cyan-600` |
+| Background | #F1F5F9 | Application canvas | `canvas` |
+| Surface | #FFFFFF | Cards, tables, drawers | `white` |
+| Surface subtle | #F8FAFC | Secondary panels, table headers | `gray-50` |
+| Text | #0F172A | Headings and primary text | `gray-900` |
+| Text secondary | #475569 | Supporting information | `gray-600` |
+| Text muted | **#5B6B82** (was #64748B) | Metadata | `gray-500` |
+| Control border | **#8290A5** (new) | Inputs and secondary buttons | `control` |
+| Border | #CBD5E1 | Clear boundaries other than controls | `gray-300` |
+| Divider | #E2E8F0 | Card edges, internal separators | `gray-200` |
+| Success | #047857 | Success text/action | `green-600` |
+| Success tint | #ECFDF5 | Success background | `green-50` |
+| Warning | #92400E | Warning text | `amber-800` |
+| Warning tint | #FEF3C7 | Warning background | `amber-100` |
+| Danger | #B91C1C | Destructive action | `red-600` |
+| Danger tint | #FEE2E2 | Destructive background | `red-100` |
+| Disabled bg | #E2E8F0 | Disabled controls only | `gray-200` |
+| Disabled text | **#5B6B82** (was #94A3B8) | Disabled controls only | `gray-500` |
+| Focus | #2563EB | Visible keyboard focus; white inside the sidebar | `focus` |
+
+#### Approved adjustments (Phase 1)
+The user approved adjusting values for readability, keeping the existing fonts and keeping the sidebar order.
+
+| Change | Contrast before | Contrast now |
 |---|---|---|
-| Primary | #4F46E5 | Main action, selected navigation |
-| Primary hover | #4338CA | Hover |
-| Primary pressed | #3730A3 | Active |
-| Primary tint | #EEF2FF | Selected surfaces |
-| Sidebar | #172554 | Navigation |
-| Sidebar hover | #253B68 | Navigation hover |
-| Violet | #7C3AED | Style/innovation accents |
-| Blue | #2563EB | Links, information, media actions |
-| Teal | #0891B2 | Visual/media accents, not small white text |
-| Background | #F1F5F9 | Application canvas |
-| Surface | #FFFFFF | Cards, tables, drawers |
-| Surface subtle | #F8FAFC | Secondary panels |
-| Text | #0F172A | Headings and primary text |
-| Text secondary | #475569 | Supporting information |
-| Text muted | #64748B | Metadata |
-| Border | #CBD5E1 | Inputs and clear boundaries |
-| Divider | #E2E8F0 | Internal separators |
-| Success | #047857 | Success text/action |
-| Success tint | #ECFDF5 | Success background |
-| Warning | #92400E | Warning text |
-| Warning tint | #FEF3C7 | Warning background |
-| Danger | #B91C1C | Destructive action |
-| Danger tint | #FEE2E2 | Destructive background |
-| Disabled bg | #E2E8F0 | Disabled controls only |
-| Disabled text | #94A3B8 | Disabled controls only |
-| Focus | #2563EB | Visible keyboard focus |
+| Muted text darkened, on the canvas | 4.34 | 4.95 |
+| Separate, darker border for inputs, on white | 1.48 | 3.24 |
+| White bar added to the active sidebar item | 2.34 (indigo on navy) | Not colour alone |
+| White focus ring inside the sidebar | 2.84 (blue on navy) | Above 11 |
+| Disabled text darkened so labels stay readable | Not measured | 4.40 (disabled controls are exempt) |
+
+#### Shared classes
+| Purpose | Classes |
+|---|---|
+| Buttons | `btn` with `btn-primary`, `btn-secondary`, `btn-success` (neutral, for downloads) or `btn-danger`; `btn-sm`; `btn-tint` for a labelled action in a table row; `icon-btn`, `icon-btn-danger` |
+| Form controls | `form-input`, `form-input-sm` (also for selects) |
+| Surfaces | `card`, `modal-panel`, `overlay`; shadows `shadow-card`, `shadow-raised` |
+| Headings | `page-title`, `section-title`, `eyebrow`, `stat-value` |
+| Data | `table-head`, `badge`, `tabs`/`tab`/`tab-active`, `pagination` |
+| Menus and hints | `menu`, `menu-item`, `menu-item-danger`; `components/ui/Tooltip` |
+| Master data pages | `ui/FormDrawer` with `ui/FormField` for add and edit; `ui/RowActions` for Edit and Delete; `ui/InitialsAvatar`; `hooks/useSingleSave` to prevent double saving |
+| Catalogues | `style-grid` (columns follow the width); `admin/StyleImage` for a drawing with its loading, missing and failed states; `admin/StyleBadges` for season and factory |
+| Drawings | `ui/FilePreview` with `canZoom` for the full-size viewer |
+| Drawer headings | `drawer-title`, `drawer-section` |
+| Dialogs and notifications | `components/ui/Modal`; `components/ui/Drawer` for other side panels; `utils/dialogs` (`confirmDelete` takes the record and the button text) |
+| Long forms | `ui/FormSection`, `ui/SearchSelect` for a list you can type in, `ui/PasswordInput`, `ui/ErrorNote` for a failed save, `hooks/useLeaveWarning` |
+| Style lists | `StyleCatalogue` for every page that starts with choosing a style |
+| Counts | `ui/MetricTile`: indigo for main operations, teal for sub-operations, violet for helper operations |
+| Grid or table | `ui/ViewSwitch` with `hooks/useStoredView` |
+| SMV | `formatSmv` in `utils/format`; `formatSmvUnit` adds "min" where no column heading explains it |
+| Media | `media/MediaUploadDialog` (file or camera); `media/OperationReference` for the files of an operation, linked with `getReferenceLink`; `media/VideoPlayer`; `media/PlaylistPanel` for the list beside a player; `ui/FileCard` for one file. Videos are indigo, images teal |
+| Page access | `RequireLogin`, optionally with `roles`; it does not replace the check on the server |
+| Loading data | `hooks/useServerData` returns the data, its status and a refresh |
+
+Needle categories: use `NeedleCategoryBadge` from `admin/NeedleThreadBadges`, so a category has the same colour everywhere. Sewing icons that Lucide lacks are in `ui/SewingIcons`.
 
 Use color sparingly and semantically. Do not use colors alone to communicate status. Verify actual contrast (WCAG 2.2 AA: 4.5:1 normal text, 3:1 large text and applicable UI boundaries). Do not use light teal/amber as white-text backgrounds without testing contrast.
 
 ### Seasonal accents
 Spring: #166534 on #DCFCE7; Summer: #92400E on #FEF3C7; Fall: #9A3412 on #FFEDD5; Winter: #1E40AF on #DBEAFE. Include season names; other values use a neutral treatment. Never change the stored season name.
 
+Use `getSeasonStyle` in `utils/seasons.js` for the icon (flower, sun, leaf, snowflake) and colours; classes `season-spring`, `season-spring-tint` and so on. A name with two seasons is neutral.
+
 ### Typography
-Use the project's existing font if suitable, otherwise a locally available Inter/Segoe UI/system sans-serif stack. Avoid adding external font requests without approval.
+**Decision:** keep the existing fonts, DM Sans for text and Space Grotesk for page titles and large numbers. Avoid adding external font requests without approval.
+
+Implemented sizes: page title 28px (24px on small screens), section title 18px (16px in cards), body and controls 14px (13px in cards and tables), table headers 11.5px. Table headers are below the 12px guide because 12px made the Machine and Style tables scroll further sideways on laptops. Page phases may revisit them.
 - Page title: 26–30px, weight 650–700.
 - Section title: 18–20px, weight 600.
 - Card title: 15–16px, weight 600.
@@ -65,10 +108,12 @@ Use the project's existing font if suitable, otherwise a locally available Inter
 - Controls radius: 8px; cards: 12px; dialogs: 12–16px.
 - Default control height: 40px; compact tables may use 36px controls with adequate target spacing.
 - Restrained shadow for elevation; prefer borders on ordinary surfaces.
+- Page content starts at the same left edge on every page. Tables and card grids use the full width; reading and form pages may limit their width but are not centred.
 - Use available width, without excessive blank areas or fixed-height empty containers.
 
 ## 3. Application shell
 - Deep navy sidebar with logo, legible labels, consistent icons, collapsible sections and distinct active item.
+- **Phase 1 decision:** the existing order and structure are kept. The next point is a later option.
 - Prioritize Dashboard, Operation Bulletin, Line Layout and Operation Details. Group Innovations, Master Data, Reports and Administration logically without removing routes or changing role permissions.
 - Sidebar should collapse to icons on desktop; use accessible drawer navigation on smaller screens.
 - Keep breadcrumbs, current location, user profile and existing notification behavior.
@@ -94,6 +139,8 @@ Use the project's existing font if suitable, otherwise a locally available Inter
 
 ### Cards and visual catalogues
 - Show the entity identity first, then relevant metadata, then primary action. Keep card heights consistent within a grid, wrapping or truncating long text with access to full content.
+- Catalogue pages keep search, filters, page and open preview in the address, so they survive going back. Remember only the grid or table choice on the computer.
+- Filter counts follow the other active filters. Grey a choice with no results, but keep it visible.
 - Use actual stored images, not stock images that could misrepresent a garment or method.
 - Show an intentional fallback for missing/unavailable media. Grid and list views suit catalogues; administrative tables remain available.
 - Icons and accent colors should aid recognition. Never add decorative progress indicators or random statuses.
@@ -101,22 +148,32 @@ Use the project's existing font if suitable, otherwise a locally available Inter
 ### Forms, dialogs and drawers
 - Use labeled inputs (not placeholder-only labels), grouped sections, consistent field spacing and inline validation.
 - Use drawers for simple master-data forms where compatible; dedicated pages or dialogs for complex edits.
+- Use the `wide` drawer for quick previews and for forms with images. After a failed save, bring the first wrong field or the error into view.
+- The page behind a drawer or dialog must not move or change its columns.
 - Preserve required fields, validations, dependent dropdowns, default values and existing save/cancel behavior.
 - Handle unsaved changes and confirm destructive operations with the record identity. Errors must be actionable without exposing sensitive internals.
 - Modal/dialog focus trapping, Escape close where safe, return focus to originating control, accessible labels.
 
+### Light and dark mode
+- Both modes are set in `client/theme.colors.js`. Use the scale classes, such as `bg-white`, `text-gray-600` and `bg-blue-50`; they change with the mode by themselves. No `dark:` classes and no colour codes in pages.
+- `bg-white` is the surface of a card and turns dark. Use `bg-paper` for what stays white: behind drawings and QR codes, and as a veil on dark media.
+- Fills from step 400 stay the same in both modes, with white text on 600 and darker. Text steps 100 to 300 are only for dark media, tooltips and filled buttons.
+- Check a new screen in both modes.
+
 ### Media
 - Thumbnail aspect ratio: 4:3 for catalogue previews; 16:9 for video where appropriate. Use contain for technical drawings/charts, crop only when content remains meaningful.
+- A collection of shared media uses `collections/*`: a folder with a picture from its files, counts in one line and "Open collection", then a gallery and a viewer. Parts of a page start with `collections/SectionHeading`. A kind is described once in `data/folderKinds`. Counts that could not be read show "–", never 0.
 - Lazy-load previews; avoid downloading all large videos eagerly. Use existing authorized media endpoints, and handle playback failure.
 - Show type, filename, size and date when available; show origin factory/style/operation only if present and authorized.
 - Accessible viewer: keyboard navigation, image zoom, video controls, fullscreen, existing download permissions.
+- Every upload shows `ui/UploadProgress` with its percentage, fed by `trackUpload` from `utils/uploadProgress`.
 - Reuse current upload validation and file size/type restrictions. Support progress and retry only as supported by the implementation. No fake upload successes.
 
 ### System states and micro-interactions
 - Loading: geometry-matched skeleton or concise spinner.
 - Empty: explain no records vs. no search results, with a relevant action.
 - Error: clear explanation and safe retry where applicable.
-- Feedback: consistent toasts for confirmed success, error and warning; retain inline validation.
+- Feedback: consistent toasts at the top right, above overlays and beside an open drawer, for confirmed success, error and warning; retain inline validation.
 - Hover/transition duration roughly 150–250ms; avoid motion that delays work. Respect reduced-motion preference.
 - Visible keyboard focus; do not hide important actions behind hover only. Provide touch-friendly access.
 

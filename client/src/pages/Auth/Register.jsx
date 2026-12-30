@@ -1,100 +1,50 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useFormik } from "formik";
 import * as yup from "yup";
-import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
-import useFactory from "../../hooks/useFactories";
+import { LuCircleCheck, LuLoaderCircle } from "react-icons/lu";
+import AuthLayout from "../../components/AuthLayout";
+import ErrorNote from "../../components/ui/ErrorNote";
+import FormField from "../../components/ui/FormField";
+import PasswordInput from "../../components/ui/PasswordInput";
 import useDepartments from "../../hooks/useDepartments";
+import useFactory from "../../hooks/useFactories";
 import useUserCategory from "../../hooks/useUserCategory";
-import swal from "../../utils/dialogs";
+import { toastSuccess } from "../../utils/dialogs";
+
+const apiUrl = import.meta.env.VITE_API_URL;
+
+const validationSchema = yup.object({
+  userName: yup
+    .string()
+    .required("Enter a user name")
+    .min(3, "Username must be at least 3 characters")
+    .max(20, "Username must be 20 characters or less"),
+  userEmail: yup
+    .string()
+    .required("Enter your email address")
+    .email("Enter a valid email address"),
+  userFactory: yup.string().required("Choose your factory"),
+  userDepartment: yup.string().required("Choose your department"),
+  userPassword: yup
+    .string()
+    .required("Enter a password")
+    .min(2, "Password must be at least 6 characters"),
+  confirmPassword: yup
+    .string()
+    .required("Enter the password again")
+    .oneOf([yup.ref("userPassword"), null], "The passwords are not the same"),
+  userCategory: yup.string().required("Choose a user category"),
+});
 
 const Register = () => {
-  const apiUrl = import.meta.env.VITE_API_URL;
-  const factoryes = useFactory(); // This should return an array of factories
-  const factoryList = factoryes.factories;
-  // console.log("factory list:- ", factoryList.factories);
-  const userCategoryes = useUserCategory();
-  const { userCategories } = userCategoryes;
-  // const [departmentList, setDepartmentList] = useState(null);
-  const [submitAttempted, setSubmitAttempted] = useState(false);
-  const [serverSideMsg, setServerSideMsg] = useState(null);
-  const [serverSideValidation, setServerSideValidation] = useState(null);
   const navigate = useNavigate();
+  const { factories, loading: factoriesLoading } = useFactory();
+  const { userCategories } = useUserCategory();
+  const [isRegistered, setIsRegistered] = useState(false);
+  const [registerError, setRegisterError] = useState(null);
 
-  // Animation variants
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        when: "beforeChildren",
-        staggerChildren: 0.1,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: {
-      y: 0,
-      opacity: 1,
-      transition: {
-        type: "spring",
-        stiffness: 100,
-      },
-    },
-  };
-
-  // Shake effect for errors
-  const errorVariants = {
-    hidden: { x: 0, opacity: 0 },
-    visible: {
-      x: [0, -10, 10, -10, 10, 0], // Shake pattern
-      opacity: 1,
-      transition: {
-        duration: 0.5,
-        ease: "easeInOut",
-      },
-    },
-    exit: { opacity: 0 },
-  };
-
-  // Field shake effect when invalid after submit
-  const fieldErrorVariants = {
-    shake: {
-      x: [0, -5, 5, -5, 5, 0], // Subtler shake for fields
-      transition: {
-        duration: 0.4,
-      },
-    },
-  };
-
-  // Validation schema
-  const validationSchema = yup.object({
-    userName: yup
-      .string()
-      .required("Username is required")
-      .min(3, "Username must be at least 3 characters")
-      .max(20, "Username must be 20 characters or less"),
-    userEmail: yup
-      .string()
-      .required("Email is required")
-      .email("Invalid email format"),
-    userFactory: yup.string().required("Factory selection is required"),
-    userDepartment: yup.string().required("Department selection is required"),
-    userPassword: yup
-      .string()
-      .required("Password is required")
-      .min(2, "Password must be at least 6 characters"),
-    confirmPassword: yup
-      .string()
-      .required("Please confirm your password")
-      .oneOf([yup.ref("userPassword"), null], "Passwords must match"),
-    userCategory: yup.string().required("Select user category"),
-  });
-
-  // Formik configuration
   const formik = useFormik({
     initialValues: {
       userName: "",
@@ -106,530 +56,180 @@ const Register = () => {
       userCategory: "",
     },
     validationSchema,
-    onSubmit: async (values, { setErrors }) => {
-      console.log("Form submitted:", values);
-
+    onSubmit: async (values) => {
+      setRegisterError(null);
       try {
-        const result = await axios.post(`${apiUrl}/api/user/register`, values);
-        console.log(result);
-
-        // Registration success
-        if (result.status === 201) {
-          setServerSideMsg({
-            status: "success",
-            message: "User Registration success",
-          });
-
-          swal.fire({
-            text: "User creation success",
-            icon: "success",
-            showCancelButton: false,
-            confirmButtonText: "Ok",
-          });
-
-          formik.resetForm();
-
-          setTimeout(() => {
-            navigate(-1);
-          }, 3000);
-        }
+        await axios.post(`${apiUrl}/api/user/register`, values);
+        setIsRegistered(true);
+        toastSuccess("Your account was created");
+        formik.resetForm();
+        setTimeout(() => navigate(-1), 3000);
       } catch (error) {
-        const res = error?.response;
-        if (res?.status === 422 && res.data?.errors) {
-          const serverErrors = res.data.errors;
-          // console.log("server errors: ", res.data.errors);
-          // Map to Formik-compatible error object
-          const formattedErrors = {};
-          serverErrors.forEach((err) => {
-            formattedErrors[err.field] = err.message;
-          });
-          // console.log("formatted errors:- ", formattedErrors);
-          formik.setErrors(formattedErrors);
-          setErrors(formattedErrors);
-          setServerSideValidation(serverErrors);
+        const response = error.response;
+        console.error("Registration failed:", error.message);
+        if (response?.status === 422 && response.data?.errors) {
+          formik.setErrors(
+            Object.fromEntries(
+              response.data.errors.map(({ field, message }) => [field, message]),
+            ),
+          );
+          return;
         }
-
-        console.error("Registration error:", error);
-        setServerSideMsg({
-          status: "error",
-          message: res?.data?.message || "Something went wrong",
-        });
+        setRegisterError(
+          !response
+            ? "The server could not be reached. Check your connection and try again."
+            : response.data?.message ||
+                "Something went wrong. Please try again.",
+        );
       }
     },
   });
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setSubmitAttempted(true);
-    formik.handleSubmit(e);
-  };
-
-  // Get departments based on selected factory
-
+  const { userFactory } = formik.values;
   const {
-    data: departmentList,
-    loading: deptLoading,
-    error: deptError,
-  } = useDepartments(formik.values.userFactory || 0);
+    data: departments,
+    loading: departmentsLoading,
+    error: departmentsError,
+  } = useDepartments(userFactory || 0);
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center p-4">
-      <motion.div
-        className="card relative w-full max-w-2xl overflow-hidden"
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5 }}
+    <AuthLayout
+      wide
+      title="Create your account"
+      text="Choose the factory and department that you work in."
+    >
+      <form
+        noValidate
+        className="grid gap-x-5 gap-y-2 sm:grid-cols-2"
+        onSubmit={formik.handleSubmit}
       >
-        <motion.section
-          className="w-full p-8 md:p-12 lg:p-16"
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
+        <FormField
+          formik={formik}
+          name="userName"
+          label="User name"
+          hint="3 to 20 characters"
+          autoComplete="username"
+        />
+        <FormField
+          formik={formik}
+          name="userEmail"
+          label="Email"
+          type="email"
+          autoComplete="email"
+        />
+        <FormField
+          as="select"
+          formik={formik}
+          name="userFactory"
+          label="Factory"
+          onChange={(event) =>
+            // A department belongs to one factory
+            formik.setValues((values) => ({
+              ...values,
+              userFactory: event.target.value,
+              userDepartment: "",
+            }))
+          }
         >
-          <motion.div
-            className="flex flex-col items-center mb-4"
-            variants={itemVariants}
+          <option value="">
+            {factoriesLoading ? "Loading..." : "Select a factory"}
+          </option>
+          {factories.map(({ factory_id, factory_name }) => (
+            <option key={factory_id} value={factory_id}>
+              {factory_name}
+            </option>
+          ))}
+        </FormField>
+        <FormField
+          as="select"
+          formik={formik}
+          name="userDepartment"
+          label="Department"
+          disabled={!userFactory || departmentsLoading}
+          hint={
+            !userFactory
+              ? "Choose a factory first"
+              : departmentsError ||
+                (!departmentsLoading && !departments.length
+                  ? "This factory has no departments yet"
+                  : undefined)
+          }
+        >
+          <option value="">
+            {departmentsLoading ? "Loading..." : "Select a department"}
+          </option>
+          {departments.map(({ department_id, department_name }) => (
+            <option key={department_id} value={department_id}>
+              {department_name}
+            </option>
+          ))}
+        </FormField>
+        <div className="sm:col-span-2">
+          <FormField
+            as="select"
+            formik={formik}
+            name="userCategory"
+            label="User category"
           >
-            <h1 className="text-2xl font-semibold tracking-tight text-gray-900">
-              Create your account
-            </h1>
-          </motion.div>
-
-          <form onSubmit={handleSubmit}>
-            {/* Username Field */}
-            <motion.div className="flex flex-col mb-6" variants={itemVariants}>
-              <label htmlFor="userName" className="text-gray-700 mb-1">
-                Username
-              </label>
-              <motion.div
-                animate={
-                  submitAttempted && formik.errors.userName ? "shake" : ""
-                }
-                variants={fieldErrorVariants}
-              >
-                <input
-                  type="text"
-                  id="userName"
-                  name="userName"
-                  value={formik.values.userName}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  className={`form-input ${
-                    formik.errors.userName &&
-                    (formik.touched.userName || submitAttempted)
-                      ? "border-red-600"
-                      : "border-gray-300 focus:border-blue-500"
-                  }`}
-                  placeholder="Enter your username"
-                />
-              </motion.div>
-              <AnimatePresence>
-                {formik.errors.userName &&
-                  (formik.touched.userName || submitAttempted) && (
-                    <motion.p
-                      className="text-red-600 text-sm mt-1"
-                      variants={errorVariants}
-                      initial="hidden"
-                      animate="visible"
-                      exit="exit"
-                      key="username-error"
-                    >
-                      {formik.errors.userName}
-                    </motion.p>
-                  )}
-              </AnimatePresence>
-            </motion.div>
-
-            {/* email and user category */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-4">
-              {/* Email Field */}
-              <motion.div
-                className="flex flex-col mb-6"
-                variants={itemVariants}
-              >
-                <label htmlFor="userEmail" className="text-gray-700 mb-1">
-                  Email
-                </label>
-                <motion.div
-                  animate={
-                    submitAttempted && formik.errors.userEmail ? "shake" : ""
-                  }
-                  variants={fieldErrorVariants}
-                >
-                  <input
-                    type="text"
-                    id="userEmail"
-                    name="userEmail"
-                    value={formik.values.userEmail}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    className={`form-input ${
-                      formik.errors.userEmail &&
-                      (formik.touched.userEmail || submitAttempted)
-                        ? "border-red-600"
-                        : "border-gray-300 focus:border-blue-500"
-                    }`}
-                    placeholder="Enter your email"
-                  />
-                </motion.div>
-                <AnimatePresence>
-                  {formik.errors.userEmail &&
-                    (formik.touched.userEmail || submitAttempted) && (
-                      <motion.p
-                        className="text-red-600 text-sm mt-1"
-                        variants={errorVariants}
-                        initial="hidden"
-                        animate="visible"
-                        exit="exit"
-                        key="email-error"
-                      >
-                        {formik.errors.userEmail}
-                      </motion.p>
-                    )}
-                </AnimatePresence>
-              </motion.div>
-              {/* User category Field */}
-              <motion.div
-                className="flex flex-col mb-6"
-                variants={itemVariants}
-              >
-                <label htmlFor="userCategory" className="text-gray-700 mb-1">
-                  User Category
-                </label>
-                <motion.div
-                  animate={
-                    submitAttempted && formik.errors.userEmail ? "shake" : ""
-                  }
-                  variants={fieldErrorVariants}
-                >
-                  {/* <select
-                    id="userCategory"
-                    name="userCategory"
-                    value={formik.values.userCategory}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    className={`form-input ${
-                      formik.errors.userCategory &&
-                      (formik.touched.userCategory || submitAttempted)
-                        ? "border-red-600"
-                        : "border-gray-300 focus:border-blue-500"
-                    }`}
-                  /> */}
-                  <select
-                    id="userCategory"
-                    name="userCategory"
-                    value={formik.values.userCategory}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    className={`form-input ${
-                      formik.errors.userCategory &&
-                      (formik.touched.userCategory || submitAttempted)
-                        ? "border-red-600"
-                        : "border-gray-300 focus:border-blue-500"
-                    }`}
-                  >
-                    <option value="">Select user category</option>
-                    {Array.isArray(userCategories) &&
-                      userCategories.map((category, index) => {
-                        if (
-                          !category.category_name
-                            .toLowerCase()
-                            .includes("admin")
-                        ) {
-                          return (
-                            <option
-                              key={category.category_id}
-                              value={category.category_id}
-                            >
-                              {category.category_name}
-                            </option>
-                          );
-                        }
-                      })}
-                  </select>
-                </motion.div>
-                <AnimatePresence>
-                  {formik.errors.userCategory &&
-                    (formik.touched.userCategory || submitAttempted) && (
-                      <motion.p
-                        className="text-red-600 text-sm mt-1"
-                        variants={errorVariants}
-                        initial="hidden"
-                        animate="visible"
-                        exit="exit"
-                        key="email-error"
-                      >
-                        {formik.errors.userCategory}
-                      </motion.p>
-                    )}
-                </AnimatePresence>
-              </motion.div>
-            </div>
-
-            {/* Factory and Department Fields */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-              {/* Factory Field */}
-              <motion.div variants={itemVariants}>
-                <label
-                  htmlFor="userFactory"
-                  className="text-gray-700 mb-1 block"
-                >
-                  Factory
-                </label>
-                <motion.div
-                  animate={
-                    submitAttempted && formik.errors.userFactory ? "shake" : ""
-                  }
-                  variants={fieldErrorVariants}
-                >
-                  <select
-                    id="userFactory"
-                    name="userFactory"
-                    value={formik.values.userFactory}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    className={`form-input ${
-                      formik.errors.userFactory &&
-                      (formik.touched.userFactory || submitAttempted)
-                        ? "border-red-600"
-                        : "border-gray-300 focus:border-blue-500"
-                    }`}
-                  >
-                    <option value="">Select Factory</option>
-                    {Array.isArray(factoryList) &&
-                      factoryList.map((factory) => (
-                        <option
-                          key={factory.factory_id}
-                          value={factory.factory_id}
-                        >
-                          {factory.factory_name}
-                        </option>
-                      ))}
-                  </select>
-                </motion.div>
-                <AnimatePresence>
-                  {formik.errors.userFactory &&
-                    (formik.touched.userFactory || submitAttempted) && (
-                      <motion.p
-                        className="text-red-600 text-sm mt-1"
-                        variants={errorVariants}
-                        initial="hidden"
-                        animate="visible"
-                        exit="exit"
-                        key="factory-error"
-                      >
-                        {formik.errors.userFactory}
-                      </motion.p>
-                    )}
-                </AnimatePresence>
-              </motion.div>
-
-              {/* Department Field */}
-              <motion.div variants={itemVariants}>
-                <label
-                  htmlFor="userDepartment"
-                  className="text-gray-700 mb-1 block"
-                >
-                  Department
-                </label>
-                <motion.div
-                  animate={
-                    submitAttempted && formik.errors.userDepartment
-                      ? "shake"
-                      : ""
-                  }
-                  variants={fieldErrorVariants}
-                >
-                  <select
-                    id="userDepartment"
-                    name="userDepartment"
-                    value={formik.values.userDepartment}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    disabled={!formik.values.userFactory || deptLoading}
-                    className={`form-input ${
-                      formik.errors.userDepartment &&
-                      (formik.touched.userDepartment || submitAttempted)
-                        ? "border-red-600"
-                        : "border-gray-300 focus:border-blue-500"
-                    } ${
-                      !formik.values.userFactory || deptLoading
-                        ? "opacity-50 cursor-not-allowed"
-                        : ""
-                    }`}
-                  >
-                    <option value="">Select Department</option>
-                    {Array.isArray(departmentList) &&
-                      departmentList.map((department) => (
-                        <option
-                          key={department.department_id}
-                          value={department.department_id}
-                        >
-                          {department.department_name}
-                        </option>
-                      ))}
-                  </select>
-                </motion.div>
-                <AnimatePresence>
-                  {formik.errors.userDepartment &&
-                    (formik.touched.userDepartment || submitAttempted) && (
-                      <motion.p
-                        className="text-red-600 text-sm mt-1"
-                        variants={errorVariants}
-                        initial="hidden"
-                        animate="visible"
-                        exit="exit"
-                        key="department-error"
-                      >
-                        {formik.errors.userDepartment}
-                      </motion.p>
-                    )}
-                </AnimatePresence>
-              </motion.div>
-            </div>
-
-            {/* Password Fields */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-4">
-              {/* Password Field */}
-              <motion.div variants={itemVariants}>
-                <label
-                  htmlFor="userPassword"
-                  className="text-gray-700 mb-1 block"
-                >
-                  Password
-                </label>
-                <motion.div
-                  animate={
-                    submitAttempted && formik.errors.userPassword ? "shake" : ""
-                  }
-                  variants={fieldErrorVariants}
-                >
-                  <input
-                    type="password"
-                    id="userPassword"
-                    name="userPassword"
-                    value={formik.values.userPassword}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    className={`form-input ${
-                      formik.errors.userPassword &&
-                      (formik.touched.userPassword || submitAttempted)
-                        ? "border-red-600"
-                        : "border-gray-300 focus:border-blue-500"
-                    }`}
-                    placeholder="Create password"
-                  />
-                </motion.div>
-                <AnimatePresence>
-                  {formik.errors.userPassword &&
-                    (formik.touched.userPassword || submitAttempted) && (
-                      <motion.p
-                        className="text-red-600 text-sm mt-1"
-                        variants={errorVariants}
-                        initial="hidden"
-                        animate="visible"
-                        exit="exit"
-                        key="password-error"
-                      >
-                        {formik.errors.userPassword}
-                      </motion.p>
-                    )}
-                </AnimatePresence>
-              </motion.div>
-
-              {/* Confirm Password Field */}
-              <motion.div variants={itemVariants}>
-                <label
-                  htmlFor="confirmPassword"
-                  className="text-gray-700 mb-1 block"
-                >
-                  Confirm Password
-                </label>
-                <motion.div
-                  animate={
-                    submitAttempted && formik.errors.confirmPassword
-                      ? "shake"
-                      : ""
-                  }
-                  variants={fieldErrorVariants}
-                >
-                  <input
-                    type="password"
-                    id="confirmPassword"
-                    name="confirmPassword"
-                    value={formik.values.confirmPassword}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    className={`form-input ${
-                      formik.errors.confirmPassword &&
-                      (formik.touched.confirmPassword || submitAttempted)
-                        ? "border-red-600"
-                        : "border-gray-300 focus:border-blue-500"
-                    }`}
-                    placeholder="Confirm password"
-                  />
-                </motion.div>
-                <AnimatePresence>
-                  {formik.errors.confirmPassword &&
-                    (formik.touched.confirmPassword || submitAttempted) && (
-                      <motion.p
-                        className="text-red-600 text-sm mt-1"
-                        variants={errorVariants}
-                        initial="hidden"
-                        animate="visible"
-                        exit="exit"
-                        key="confirm-password-error"
-                      >
-                        {formik.errors.confirmPassword}
-                      </motion.p>
-                    )}
-                </AnimatePresence>
-              </motion.div>
-            </div>
-
-            <motion.div
-              className="flex flex-col space-y-4 md:mt-12"
-              variants={itemVariants}
+            <option value="">Select a user category</option>
+            {userCategories
+              // Admin roles are only given out in Manage Users
+              .filter(
+                ({ category_name }) =>
+                  !category_name.toLowerCase().includes("admin"),
+              )
+              .map(({ category_id, category_name }) => (
+                <option key={category_id} value={category_id}>
+                  {category_name}
+                </option>
+              ))}
+          </FormField>
+        </div>
+        <FormField
+          as={PasswordInput}
+          formik={formik}
+          name="userPassword"
+          label="Password"
+          hint="At least 6 characters"
+          autoComplete="new-password"
+        />
+        <FormField
+          as={PasswordInput}
+          formik={formik}
+          name="confirmPassword"
+          label="Confirm password"
+          autoComplete="new-password"
+        />
+        <div className="space-y-3 sm:col-span-2">
+          {registerError && <ErrorNote>{registerError}</ErrorNote>}
+          {isRegistered && (
+            <p
+              role="status"
+              className="flex gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-[13px] text-gray-800"
             >
-              {serverSideMsg !== "" && serverSideMsg !== null && (
-                <div className="text-center">
-                  <p
-                    className={`${
-                      serverSideMsg.status === "error"
-                        ? "text-red-600 bg-red-100"
-                        : "text-green-600 bg-green-200"
-                    } rounded-md py-2`}
-                  >
-                    {serverSideMsg.message}
-                  </p>
-                </div>
-              )}
-
-              <motion.button
-                type="submit"
-                className="btn btn-primary w-full"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                transition={{ duration: 0.2 }}
-              >
-                Register
-              </motion.button>
-
-              <div className="text-center text-gray-600">
-                Already have an account?{" "}
-                <motion.a
-                  href="/"
-                  className="text-blue-600 font-medium hover:text-blue-700 transition-colors"
-                  whileHover={{ scale: 1.02 }}
-                >
-                  Login here
-                </motion.a>
-              </div>
-            </motion.div>
-          </form>
-        </motion.section>
-      </motion.div>
-    </div>
+              <LuCircleCheck size={18} className="shrink-0 text-green-600" />
+              Your account was created. You can log in now.
+            </p>
+          )}
+          <button
+            type="submit"
+            className="btn btn-primary w-full"
+            disabled={formik.isSubmitting || isRegistered}
+          >
+            {formik.isSubmitting && (
+              <LuLoaderCircle size={16} className="animate-spin" />
+            )}
+            {formik.isSubmitting ? "Creating your account..." : "Register"}
+          </button>
+        </div>
+      </form>
+      <p className="mt-6 text-sm text-gray-600">
+        Already have an account?{" "}
+        <Link to="/" className="font-semibold text-blue-700 hover:underline">
+          Log in
+        </Link>
+      </p>
+    </AuthLayout>
   );
 };
 

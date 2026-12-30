@@ -17,9 +17,9 @@ route.get("/get-folders/:keyword", controller.folderSearch);
 route.post("/create-jig-folder", authUser, controller.createNewFolder);
 
 // TODO to delete existing folder
-route.delete("/delete-jig-folder/:folderId", controller.deleteFolder);
+route.delete("/delete-jig-folder/:folderId", authUser, controller.deleteFolder);
 
 // TODO to rename existing folder
-route.patch("/rename-jig-folder/:folderId", controller.renameFolder);
+route.patch("/rename-jig-folder/:folderId", authUser, controller.renameFolder);
 
 module.exports = route;

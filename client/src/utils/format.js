@@ -16,6 +16,15 @@ export const formatDate = (value) => {
   });
 };
 
+// "MP4" for "clip.mp4", or nothing
+export const getExtension = (name) => name.match(/\.(\w{2,4})$/)?.[1].toUpperCase();
+
+// Length of a video, for example 1:05
+export const formatLength = (seconds) => {
+  const total = Math.round(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+};
+
 export const formatTimeLeft = (seconds) => {
   const total = Math.ceil(seconds);
   if (total < 60) return `${total}s left`;
@@ -28,3 +37,21 @@ export const getErrorMessage = (error, fallback = "Please try again.") =>
   (error?.request && !error?.response
     ? "No response from the server. Check your connection and try again."
     : fallback);
+
+// Many operations hold "-" where nothing was entered
+export const isBlank = (value) => /^[\s\-–—]*$/.test(value ?? "");
+
+// SMV with at least three decimals, so the values line up. Never rounds.
+// Helper operations store text, which is shown as it is when it isn't a number
+export const formatSmv = (value) => {
+  const text = String(value ?? "").trim();
+  if (!text) return "N/A";
+  if (!/^\d+(\.\d+)?$/.test(text)) return text;
+  const [whole, decimals = ""] = text.split(".");
+  return `${whole}.${decimals.padEnd(3, "0")}`;
+};
+
+export const formatSmvUnit = (value) => {
+  const text = formatSmv(value);
+  return /^\d/.test(text) ? `${text} min` : text;
+};

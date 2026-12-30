@@ -1,636 +1,272 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { IoSearchSharp } from "react-icons/io5";
-import { IoMdAdd } from "react-icons/io";
-import { MdModeEditOutline } from "react-icons/md";
-import { MdDeleteForever } from "react-icons/md";
-import { motion, AnimatePresence } from "framer-motion";
-import { useFormik } from "formik";
-import * as yup from "yup";
-import axios from "axios";
-import getUserTypes from "../../hooks/useCustomerTypes.js";
-import swal from "../../utils/dialogs";
-import useCustomer from "../../hooks/useCustomer.js";
-import { useUser } from "../../contexts/userContext.jsx";
-import Swal from "../../utils/dialogs";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import { LuPlus, LuSearch, LuUsers } from "react-icons/lu";
+import useCustomer from "../../hooks/useCustomer";
+import {
+  alertNotAllowed,
+  confirmDelete,
+  toastError,
+  toastSuccess,
+} from "../../utils/dialogs";
+import { formatDate } from "../../utils/format";
+import PageHeader from "../PageHeader";
+import InitialsAvatar from "../ui/InitialsAvatar";
+import RowActions from "../ui/RowActions";
+import SearchInput from "../ui/SearchInput";
+import { EmptyState, ErrorState, SkeletonRows } from "../ui/States";
+import CustomerDrawer from "./CustomerDrawer";
+
+const apiUrl = import.meta.env.VITE_API_URL;
+
+const CustomerRow = ({ customer, canManage, isDeleting, onEdit, onDelete }) => {
+  const { customer_id, customer_name, type, createdAt } = customer;
+  const typeName = type?.customer_type || "N/A";
+  return (
+    <tr className={isDeleting ? "opacity-50" : undefined}>
+      <td className="px-5 py-2.5">
+        <div className="flex items-center gap-3">
+          <InitialsAvatar id={customer_id} name={customer_name} />
+          <div className="min-w-0">
+            <p className="break-words text-sm font-semibold text-gray-900">
+              {customer_name}
+            </p>
+            <p className="text-gray-600 sm:hidden">{typeName}</p>
+          </div>
+        </div>
+      </td>
+      <td className="hidden whitespace-nowrap px-5 py-2.5 text-sm text-gray-700 sm:table-cell">
+        {typeName}
+      </td>
+      <td className="hidden px-5 py-2.5 text-sm tabular-nums text-gray-700 md:table-cell">
+        {customer_id}
+      </td>
+      <td className="hidden whitespace-nowrap px-5 py-2.5 text-sm tabular-nums text-gray-700 md:table-cell">
+        {formatDate(createdAt)}
+      </td>
+      {canManage && (
+        <td className="px-5 py-2.5">
+          <RowActions
+            type="customer"
+            name={customer_name}
+            disabled={isDeleting}
+            onEdit={onEdit}
+            onDelete={onDelete}
+          />
+        </td>
+      )}
+    </tr>
+  );
+};
 
 const AddCustomer = ({ userRole }) => {
-  const [isAddFormOpen, setIsAddFormOpen] = useState(false);
-  const apiUrl = import.meta.env.VITE_API_URL;
-  const { customerTypes } = getUserTypes();
-  const [serverMessage, setServerMessage] = useState(null);
-  const [isEditMode, setIsEditMode] = useState(false);
-  const [currentCustomerId, setCurrentCustomerId] = useState(null);
-  const { customerList: allCustomers, loading, error, refresh } = useCustomer();
-  const { user } = useUser();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [searchTimeout, setSearchTimeout] = useState(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const canManage = userRole === "Admin" || userRole === "SuperAdmin";
+  const { customerList, loading, error, refresh } = useCustomer();
   const navigate = useNavigate();
+  const [search, setSearch] = useState("");
+  // { customer } while the form is open. The customer is null for a new one
+  const [form, setForm] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
-  // Animation variants
-  const containerVariants = {
-    hidden: {
-      opacity: 0,
-      height: 0,
-      transition: {
-        duration: 0.3,
-        ease: "easeInOut",
-        when: "afterChildren",
-      },
-    },
-    visible: {
-      opacity: 1,
-      height: "auto",
-      transition: {
-        duration: 0.3,
-        ease: "easeInOut",
-        staggerChildren: 0.1,
-        when: "beforeChildren",
-      },
-    },
-    exit: {
-      opacity: 0,
-      height: 0,
-      transition: {
-        duration: 0.3,
-        ease: "easeInOut",
-        when: "beforeChildren",
-      },
-    },
-  };
+  const customers = useMemo(() => customerList ?? [], [customerList]);
+  const keyword = search.trim().toLowerCase();
+  const visibleCustomers = useMemo(
+    () =>
+      customers.filter(
+        ({ customer_id, customer_name, type }) =>
+          customer_name.toLowerCase().includes(keyword) ||
+          type?.customer_type?.toLowerCase().includes(keyword) ||
+          customer_id.toString().includes(keyword),
+      ),
+    [customers, keyword],
+  );
 
-  const formVariants = {
-    hidden: { y: -20, opacity: 0 },
-    visible: {
-      y: 0,
-      opacity: 1,
-      transition: {
-        duration: 0.3,
-        ease: "easeOut",
+  // Keep the rows on screen while the list is refreshed after a change
+  const isFirstLoad = loading && !customerList;
+  const isReady = !isFirstLoad && !error;
+  const total = `${customers.length} ${
+    customers.length === 1 ? "customer" : "customers"
+  }`;
+
+  const handleDelete = async ({ customer_id, customer_name, type }) => {
+    const isConfirmed = await confirmDelete(
+      "Delete this customer?",
+      "A customer that still has seasons or styles can't be deleted. This can't be undone.",
+      {
+        record: type ? `${customer_name} · ${type.customer_type}` : customer_name,
+        confirmText: "Delete Customer",
       },
-    },
-    exit: {
-      y: -20,
-      opacity: 0,
-      transition: {
-        duration: 0.2,
-        ease: "easeIn",
-      },
-    },
-  };
-
-  const buttonVariants = {
-    hover: {
-      scale: 1.05,
-      transition: { duration: 0.2 },
-    },
-    tap: {
-      scale: 0.98,
-    },
-  };
-
-  const tableRowVariants = {
-    hidden: { opacity: 0, y: 10 },
-    visible: (i) => ({
-      opacity: 1,
-      y: 0,
-      transition: {
-        delay: i * 0.05,
-        duration: 0.3,
-      },
-    }),
-  };
-
-  // Memoized filtered customers based on search term
-  const filteredCustomers = useMemo(() => {
-    if (!searchTerm) return allCustomers;
-
-    return allCustomers.filter(
-      (customer) =>
-        customer.customer_name
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase()) ||
-        customer.type?.customer_type
-          ?.toLowerCase()
-          .includes(searchTerm.toLowerCase()) ||
-        customer.customer_id.toString().includes(searchTerm),
     );
-  }, [allCustomers, searchTerm]);
+    if (!isConfirmed) return;
 
-  // Improved search function with debounce
-  const handleSearch = (e) => {
-    const value = e.target.value;
-
-    // Clear previous timeout if exists
-    if (searchTimeout) {
-      clearTimeout(searchTimeout);
-    }
-
-    // Set new timeout
-    setSearchTimeout(
-      setTimeout(() => {
-        setSearchTerm(value);
-      }, 300), // 300ms debounce delay
-    );
-  };
-
-  // Clean up timeout on component unmount
-  useEffect(() => {
-    return () => {
-      if (searchTimeout) {
-        clearTimeout(searchTimeout);
-      }
-    };
-  }, [searchTimeout]);
-
-  // yup validation rules
-  const validationSchema = yup.object({
-    customerType: yup.string().required("Customer type is required"),
-    customerName: yup
-      .string()
-      .required("Customer name is required")
-      .min(3, "Customer name must be at least 3 characters")
-      .matches(/^[A-Za-z /]+$/, "Customer name should contain letters only"),
-  });
-
-  // Handle form submission
-  const handleSubmit = async (values, { resetForm }) => {
-    if (isSubmitting) return;
-    if (!formik.isValid) {
-      console.log("Form is invalid", formik.errors);
-      return;
-    }
-
-    setIsSubmitting(true);
-
+    setDeletingId(customer_id);
     try {
-      let response;
-
-      if (isEditMode) {
-        response = await axios.put(
-          `${apiUrl}/api/customers/editCustomer/${currentCustomerId}`,
-          values,
-          { withCredentials: true },
-        );
-      } else {
-        response = await axios.post(
-          `${apiUrl}/api/customers/createCustomer`,
-          values,
-          { withCredentials: true },
-        );
-      }
-
-      if (response.status === 200 || response.status === 201) {
-        swal.fire({
-          title: "Success!",
-          text: isEditMode
-            ? "Customer updated successfully"
-            : "Customer created successfully",
-          icon: "success",
-          confirmButtonText: "OK",
-        });
-
-        // Refresh the customer list
-        await refresh();
-
-        // Reset form and state
-        resetForm({
-          values: {
-            customerType: "",
-            customerName: "",
-          },
-        });
-        setIsAddFormOpen(false);
-        setServerMessage(null);
-        setIsEditMode(false);
-        setCurrentCustomerId(null);
-      }
-    } catch (error) {
-      console.error("Error:", {
-        message: error.message,
-        response: error.response,
-        stack: error.stack,
-      });
-
-      if (error.message === "Network Error") {
-        setServerMessage({
-          status: "error",
-          message: "Network error - please check your connection",
-        });
-        return;
-      }
-
-      if (error.response?.status === 401) {
-        Swal.fire({
-          title: "Unauthorized",
-          text: "You don't have permission to perform this action",
-          icon: "error",
-        }).then(() => navigate("/"));
-      }
-
-      setServerMessage({
-        status: "error",
-        message:
-          error.response?.data?.message ||
-          "An error occurred. Please try again.",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  // Formik configuration
-  const formik = useFormik({
-    initialValues: {
-      customerType: "",
-      customerName: "",
-    },
-    validationSchema,
-    onSubmit: handleSubmit,
-    enableReinitialize: true,
-  });
-
-  // Handle editing a customer
-  const handleEditCustomer = (customer) => {
-    formik.setValues({
-      customerType: customer.customer_type_id.toString(),
-      customerName: customer.customer_name,
-    });
-    setCurrentCustomerId(customer.customer_id);
-    setIsEditMode(true);
-    setIsAddFormOpen(true);
-  };
-
-  const handleDelete = async (e, index) => {
-    e.preventDefault();
-    const result = await swal.fire({
-      icon: "warning",
-      title: "Are sure you want delete this record",
-      text: "After delete you cannot undo this operatoin",
-      showConfirmButton: true,
-      confirmButtonText: "Delete",
-      showCancelButton: true,
-      cancelButtonText: "Cancel",
-    });
-
-    if (!result.isConfirmed) {
-      return;
-    }
-
-    try {
-      const result = await axios.delete(
-        `${apiUrl}/api/customers/deleteCustomer/${index}`,
+      await axios.delete(
+        `${apiUrl}/api/customers/deleteCustomer/${customer_id}`,
         { withCredentials: true },
       );
-
-      if (result.status === 200 || result.status === 201) {
-        swal.fire({
-          title: "Success!",
-          text: "Customer deleted successfully",
-          icon: "success",
-          confirmButtonText: "OK",
-        });
-
-        // Refresh the customer list
-        await refresh();
+      toastSuccess("Customer deleted", customer_name);
+      await refresh();
+    } catch (err) {
+      const res = err.response;
+      console.error("Customer operation error:", err);
+      if (res?.status === 401) {
+        await alertNotAllowed();
+        navigate("/");
+        return;
       }
-    } catch (error) {
-      console.error("Error:", error.response?.data || error.message);
-      if (error.response?.status === 401) {
-        Swal.fire({
-          title: "Unauthorized",
-          text: "You don't have permission to perform this action",
-          icon: "error",
-        }).then(() => navigate("/"));
-      }
-      setServerMessage({
-        status: "error",
-        message:
-          error.response?.data?.message ||
-          "An error occurred. Please try again.",
-      });
+      toastError(
+        "Customer not deleted",
+        (res?.status < 500 && res.data?.message) ||
+          (res
+            ? "The server refused to delete it. Other records may still depend on it."
+            : "The server could not be reached. Check your connection."),
+      );
+    } finally {
+      setDeletingId(null);
     }
   };
 
-  // Handle form cancellation
-  const handleCancel = () => {
-    formik.resetForm({
-      values: {
-        customerType: "",
-        customerName: "",
-      },
-    });
-    setIsAddFormOpen(false);
-    setIsEditMode(false);
-    setCurrentCustomerId(null);
-    setServerMessage(null);
-  };
-
-  // Function to handle opening the add form
-  const handleOpenAddForm = () => {
-    formik.resetForm({
-      values: {
-        customerType: "",
-        customerName: "",
-      },
-    });
-    setIsAddFormOpen(true);
-    setIsEditMode(false);
-    setCurrentCustomerId(null);
-    setServerMessage(null);
-  };
+  const addButton = canManage && (
+    <button
+      type="button"
+      className="btn btn-primary"
+      onClick={() => setForm({ customer: null })}
+    >
+      <LuPlus size={18} />
+      Add Customer
+    </button>
+  );
 
   return (
-    <div className="w-full p-4 md:p-8">
-      {/* Header Section */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-        {/* Search Bar */}
-        <motion.div
-          className="relative w-full md:w-64"
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.4 }}
-        >
-          <input
-            type="text"
-            placeholder="Search customers..."
-            className="form-input pl-10 pr-4"
-            onChange={handleSearch}
-          />
-          <IoSearchSharp className="absolute left-3 top-3 text-gray-400" />
-        </motion.div>
+    <div className="px-4 py-6 md:px-8">
+      <PageHeader
+        title="Customers"
+        intro={
+          canManage ? "Manage customer records" : "Customers and their types"
+        }
+      >
+        {addButton}
+      </PageHeader>
 
-        {/* Add Customer Button */}
-        {userRole === "Admin" || userRole === "SuperAdmin" ? (
-          <motion.button
-            className="btn btn-primary w-full md:w-auto"
-            onClick={isAddFormOpen ? handleCancel : handleOpenAddForm}
-            variants={buttonVariants}
-            whileHover="hover"
-            whileTap="tap"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.4 }}
-          >
-            <IoMdAdd className="text-xl" />
-            {isAddFormOpen ? "Close Form" : "Add Customer"}
-          </motion.button>
-        ) : (
-          ""
+      <div className="card mt-6 overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-3">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Search name, type or ID"
+          />
+          {isReady && (
+            <p aria-live="polite" className="text-gray-600">
+              {keyword ? `${visibleCustomers.length} of ${total}` : total}
+            </p>
+          )}
+        </div>
+
+        {isFirstLoad && <SkeletonRows label="Loading customers" />}
+
+        {error && !loading && (
+          <div className="p-5">
+            <ErrorState
+              title="Customers could not be loaded"
+              text="Check your connection and try again."
+              onRetry={refresh}
+            />
+          </div>
+        )}
+
+        {isReady && visibleCustomers.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="table-head">
+                <tr>
+                  <th scope="col" className="px-5 py-2.5 text-left">
+                    Customer name
+                  </th>
+                  <th
+                    scope="col"
+                    className="hidden whitespace-nowrap px-5 py-2.5 text-left sm:table-cell"
+                  >
+                    Customer type
+                  </th>
+                  <th
+                    scope="col"
+                    className="hidden px-5 py-2.5 text-left md:table-cell"
+                  >
+                    ID
+                  </th>
+                  <th
+                    scope="col"
+                    className="hidden px-5 py-2.5 text-left md:table-cell"
+                  >
+                    Added
+                  </th>
+                  {canManage && (
+                    <th scope="col" className="px-5 py-2.5 text-right">
+                      Actions
+                    </th>
+                  )}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-200">
+                {visibleCustomers.map((customer) => (
+                  <CustomerRow
+                    key={customer.customer_id}
+                    customer={customer}
+                    canManage={canManage}
+                    isDeleting={deletingId === customer.customer_id}
+                    onEdit={() => setForm({ customer })}
+                    onDelete={() => handleDelete(customer)}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {isReady && visibleCustomers.length === 0 && (
+          <div className="p-5">
+            {keyword ? (
+              <EmptyState
+                icon={<LuSearch size={22} />}
+                title="No matching customers"
+                text={`Nothing matches "${search.trim()}".`}
+              >
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setSearch("")}
+                >
+                  Clear search
+                </button>
+              </EmptyState>
+            ) : (
+              <EmptyState
+                icon={<LuUsers size={22} />}
+                title="No customers yet"
+                text={
+                  canManage
+                    ? "Add the first customer to get started."
+                    : "An administrator has not added any customers."
+                }
+              >
+                {addButton}
+              </EmptyState>
+            )}
+          </div>
         )}
       </div>
 
-      {/* Form Section */}
-      <AnimatePresence>
-        {isAddFormOpen && (
-          <motion.div
-            className="overflow-hidden"
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-          >
-            <motion.div
-              className="card p-6 mb-8 max-w-2xl"
-              variants={formVariants}
-            >
-              <motion.h2
-                className="section-title mb-6 text-center"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.1 }}
-              >
-                {isEditMode ? "Edit Customer" : "Add New Customer"}
-              </motion.h2>
-
-              <form className="space-y-6" onSubmit={formik.handleSubmit}>
-                <div className="grid grid-cols-1 gap-6">
-                  {/* Customer Type Field */}
-                  <motion.div
-                    className="space-y-2"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.2 }}
-                  >
-                    <label
-                      htmlFor="customerType"
-                      className="block text-sm font-medium text-gray-700"
-                    >
-                      Customer Type
-                    </label>
-                    <select
-                      id="customerType"
-                      name="customerType"
-                      value={formik.values.customerType}
-                      onChange={formik.handleChange}
-                      onBlur={formik.handleBlur}
-                      className="form-input"
-                    >
-                      <option value="">Select customer type</option>
-                      {Array.isArray(customerTypes) &&
-                        customerTypes.map((type) => (
-                          <option
-                            key={type.customer_type_id}
-                            value={type.customer_type_id}
-                          >
-                            {type.customer_type}
-                          </option>
-                        ))}
-                    </select>
-                    {formik.touched.customerType &&
-                      formik.errors.customerType && (
-                        <p className="text-red-600 text-sm mt-1">
-                          {formik.errors.customerType}
-                        </p>
-                      )}
-                  </motion.div>
-
-                  {/* Customer Name Field */}
-                  <motion.div
-                    className="space-y-2"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.3 }}
-                  >
-                    <label
-                      htmlFor="customerName"
-                      className="block text-sm font-medium text-gray-700"
-                    >
-                      Customer Name
-                    </label>
-                    <input
-                      type="text"
-                      id="customerName"
-                      name="customerName"
-                      value={formik.values.customerName}
-                      onChange={formik.handleChange}
-                      onBlur={formik.handleBlur}
-                      className="form-input"
-                      placeholder="Enter customer name"
-                    />
-                    {formik.touched.customerName &&
-                      formik.errors.customerName && (
-                        <p className="text-red-600 text-sm mt-1">
-                          {formik.errors.customerName}
-                        </p>
-                      )}
-                  </motion.div>
-                </div>
-
-                {/* Server Message */}
-                {serverMessage && (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className={`rounded-md p-3 ${
-                      serverMessage.status === "success"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-red-100 text-red-700"
-                    }`}
-                  >
-                    {serverMessage.message}
-                  </motion.div>
-                )}
-
-                {/* Form Buttons */}
-                <motion.div
-                  className="flex justify-end space-x-4 pt-4"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.4 }}
-                >
-                  <motion.button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={handleCancel}
-                    variants={buttonVariants}
-                    whileHover="hover"
-                    whileTap="tap"
-                  >
-                    Cancel
-                  </motion.button>
-                  <motion.button
-                    type="submit"
-                    className="btn btn-primary"
-                    variants={buttonVariants}
-                    whileHover="hover"
-                    whileTap="tap"
-                    disabled={isSubmitting || !formik.isValid}
-                  >
-                    {isSubmitting
-                      ? "Processing..."
-                      : isEditMode
-                        ? "Update"
-                        : "Save"}
-                  </motion.button>
-                </motion.div>
-              </form>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Customers Table */}
-      <motion.div
-        className="card max-h-[70VH] overflow-y-auto w-full"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.2 }}
-      >
-        {loading ? (
-          <div className="p-8 text-center text-gray-500">
-            Loading customers...
-          </div>
-        ) : error ? (
-          <div className="p-8 text-center text-red-500">
-            Error loading customers.{" "}
-            <button onClick={refresh} className="text-blue-500 hover:underline">
-              Try again
-            </button>
-          </div>
-        ) : (
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="table-head sticky top-0">
-              <tr>
-                <th className="px-6 py-4 text-left">
-                  Customer Type
-                </th>
-                <th className="px-6 py-4 text-left">
-                  Customer Name
-                </th>
-                {userRole === "Admin" || userRole === "SuperAdmin" ? (
-                  <th className="text-center px-6 py-4">
-                    Actions
-                  </th>
-                ) : (
-                  ""
-                )}
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {Array.isArray(filteredCustomers) &&
-              filteredCustomers.length > 0 ? (
-                filteredCustomers.map((customer, index) => (
-                  <motion.tr
-                    key={customer.customer_id}
-                    className="hover:bg-gray-50 transition-colors duration-150"
-                    variants={tableRowVariants}
-                    initial="hidden"
-                    animate="visible"
-                    custom={index}
-                  >
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900">
-                        {customer.type?.customer_type || "N/A"}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-700">
-                        {customer.customer_name}
-                      </div>
-                    </td>
-                    {userRole === "Admin" || userRole === "SuperAdmin" ? (
-                      <td className="px-6 py-4 whitespace-nowrap text-center">
-                        <div className="flex justify-center space-x-4">
-                          <motion.button
-                            className="icon-btn"
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.9 }}
-                            onClick={() => handleEditCustomer(customer)}
-                          >
-                            <MdModeEditOutline className="text-lg" />
-                          </motion.button>
-                          <motion.button
-                            className="icon-btn icon-btn-danger"
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.9 }}
-                            onClick={(e) =>
-                              handleDelete(e, customer.customer_id)
-                            }
-                          >
-                            <MdDeleteForever className="text-lg" />
-                          </motion.button>
-                        </div>
-                      </td>
-                    ) : (
-                      ""
-                    )}
-                  </motion.tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="3" className="p-8 text-center text-gray-500">
-                    {searchTerm
-                      ? "No matching customers found"
-                      : "No customers available"}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        )}
-      </motion.div>
+      {form && (
+        <CustomerDrawer
+          customer={form.customer}
+          onClose={() => setForm(null)}
+          onSaved={() => {
+            setForm(null);
+            refresh();
+          }}
+        />
+      )}
     </div>
   );
 };

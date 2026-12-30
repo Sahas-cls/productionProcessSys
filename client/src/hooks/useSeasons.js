@@ -1,31 +1,33 @@
 import axios from "axios";
-import { setStyle } from "framer-motion";
-import { useEffect, useState } from "react";
-const apiUrl = import.meta.env.VITE_API_URL;
+import { useCallback, useEffect, useState } from "react";
 
+const seasonsUrl = `${import.meta.env.VITE_API_URL}/api/seasons/getSeasons`;
+
+// seasonsList is null until the first load has finished
 function useSeasons() {
   const [seasonsList, setseasonsList] = useState(null);
-  //   const [isLoading, setIsLoading] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const fetchSeasons = async () => {
+  const seasonRefresh = useCallback(async () => {
+    setLoading(true);
     try {
-      const response = await axios.get(`${apiUrl}/api/seasons/getSeasons`);
+      const response = await axios.get(seasonsUrl);
       setseasonsList(response.data.data);
-      //   alert("got the seasons");
-    } catch (error) {
-      console.error(error);
+      setError(null);
+    } catch (err) {
+      console.error("Error fetching seasons:", err);
+      setError(err);
+    } finally {
+      setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchSeasons();
-  }, [apiUrl]);
+    seasonRefresh();
+  }, [seasonRefresh]);
 
-  return {
-    seasonsList: seasonsList,
-    seasonRefresh: fetchSeasons,
-    setseasonsList: setseasonsList,
-  };
+  return { seasonsList, loading, error, seasonRefresh, setseasonsList };
 }
 
 export default useSeasons;

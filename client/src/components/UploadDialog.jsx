@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import axios from "axios";
 import {
   LuCircleAlert,
   LuCircleCheck,
+  LuFolder,
   LuImage,
   LuLoaderCircle,
   LuRotateCw,
@@ -12,22 +13,20 @@ import {
   LuX,
 } from "react-icons/lu";
 import Modal from "./ui/Modal";
+import UploadProgress from "./ui/UploadProgress";
 import { authConfig } from "../data/folderKinds";
-import {
-  formatFileSize,
-  formatTimeLeft,
-  getErrorMessage,
-} from "../utils/format";
+import { formatFileSize, getErrorMessage } from "../utils/format";
 import { toastSuccess } from "../utils/dialogs";
+import { trackUpload, UPLOAD_START } from "../utils/uploadProgress";
 
-const VIDEO_TYPES = ["video/mp4", "video/webm", "video/ogg", "video/quicktime"];
-const IMAGE_TYPES = [
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-];
+// Browsers can show these, and the server accepts them
+const EXTENSIONS = {
+  video: [".mp4", ".m4v", ".webm", ".mov"],
+  image: [".jpg", ".jpeg", ".png", ".webp", ".gif"],
+};
+// The database refuses a larger file, after it was sent completely
+const MAX_MB = 500;
+const MAX_BYTES = MAX_MB * 1024 * 1024;
 const NAME_PATTERN = /^[a-zA-Z0-9\s\-_.]+$/;
 
 const getNameError = (name) => {
@@ -39,8 +38,20 @@ const getNameError = (name) => {
   return "";
 };
 
-const isSupported = (file) =>
-  [...VIDEO_TYPES, ...IMAGE_TYPES].includes(file.type);
+const getFileExtension = (name) => name.match(/\.[^/.]+$/)?.[0] ?? "";
+
+// Why a file can't be uploaded, or nothing
+const getFileError = ({ name, type, size }) => {
+  const extensions = EXTENSIONS[type.split("/")[0]] ?? [];
+  if (!extensions.includes(getFileExtension(name).toLowerCase())) {
+    return "file type not supported";
+  }
+  if (!size) return "the file is empty";
+  if (size > MAX_BYTES) return `larger than ${MAX_MB} MB`;
+};
+
+const isSameFile = (a, b) =>
+  a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
 
 let nextId = 0;
 // status: ready | uploading | saving | done | failed
@@ -54,68 +65,71 @@ const createEntry = (file) => ({
 });
 
 const splitFiles = (files) => ({
-  entries: files.filter(isSupported).map(createEntry),
-  rejected: files.filter((file) => !isSupported(file)).map((file) => file.name),
+  entries: files.filter((file) => !getFileError(file)).map(createEntry),
+  rejected: files
+    .filter(getFileError)
+    .map((file) => `${file.name} (${getFileError(file)})`),
 });
 
-const ProgressBar = ({ entry }) => {
-  const isSaving = entry.status === "saving";
+// Picture of a file on this device
+const LocalPreview = ({ entry: { file, isVideo } }) => {
+  const [url, setUrl] = useState(null);
+  const [hasFailed, setHasFailed] = useState(false);
+  const Icon = isVideo ? LuVideo : LuImage;
+
+  useEffect(() => {
+    const next = URL.createObjectURL(file);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [file]);
+
+  const media = {
+    className: "absolute inset-0 h-full w-full object-cover",
+    onError: () => setHasFailed(true),
+  };
   return (
-    <div className="mt-2">
-      <div
-        role="progressbar"
-        aria-label={`Upload progress for ${entry.name}`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={isSaving ? undefined : entry.percent}
-        className="h-1.5 overflow-hidden rounded-full bg-gray-200"
+    <span className="relative flex aspect-video w-24 shrink-0 items-center justify-center self-start overflow-hidden rounded-md bg-gray-100 text-gray-600 sm:w-28">
+      <Icon size={18} />
+      {url &&
+        !hasFailed &&
+        (isVideo ? (
+          // A moment after the start, or phones show nothing
+          <video {...media} src={`${url}#t=0.1`} muted playsInline preload="metadata" />
+        ) : (
+          <img {...media} src={url} alt="" />
+        ))}
+      <span
+        className={`absolute bottom-1 left-1 rounded px-1.5 text-[11px] font-semibold leading-4 text-white ${
+          isVideo ? "bg-blue-600" : "bg-cyan-700"
+        }`}
       >
-        <div
-          className={`h-full rounded-full bg-blue-600 transition-[width] duration-200 ${
-            isSaving ? "animate-pulse" : ""
-          }`}
-          style={{ width: `${isSaving ? 100 : entry.percent}%` }}
-        />
-      </div>
-      <div className="mt-1 flex justify-between text-xs tabular-nums text-gray-500">
-        <span>
-          {isSaving
-            ? "Processing: saving to cloud storage"
-            : `Uploading ${entry.percent}%`}
-        </span>
-        {!isSaving && entry.timeLeft != null && (
-          <span>{formatTimeLeft(entry.timeLeft)}</span>
-        )}
-      </div>
-    </div>
+        {isVideo ? "Video" : "Image"}
+      </span>
+    </span>
   );
 };
 
 const FileRow = ({
   entry,
   isBusy,
-  showErrors,
   onRename,
   onRemove,
   onRetry,
 }) => {
-  const Icon = entry.isVideo ? LuVideo : LuImage;
   const nameError = getNameError(entry.name);
   const isEditable = entry.status === "ready" || entry.status === "failed";
   const isActive = entry.status === "uploading" || entry.status === "saving";
 
   return (
     <li className="flex gap-3 rounded-lg border border-gray-200 p-3">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600">
-        <Icon size={18} />
-      </span>
+      <LocalPreview entry={entry} />
       <div className="min-w-0 flex-1">
         {isEditable ? (
           <input
             type="text"
             value={entry.name}
             aria-label={`Name for ${entry.file.name}`}
-            aria-invalid={showErrors && Boolean(nameError)}
+            aria-invalid={Boolean(nameError)}
             disabled={isBusy}
             onChange={(event) => onRename(entry.id, event.target.value)}
             className="form-input form-input-sm"
@@ -123,13 +137,20 @@ const FileRow = ({
         ) : (
           <p className="truncate font-medium text-gray-900">{entry.name}</p>
         )}
-        {showErrors && isEditable && nameError && (
+        {isEditable && nameError && (
           <p className="mt-1 text-xs text-red-600">{nameError}</p>
         )}
         <p className="mt-1 truncate text-xs text-gray-500">
           {entry.file.name} · {formatFileSize(entry.file.size)}
         </p>
-        {isActive && <ProgressBar entry={entry} />}
+        {isActive && (
+          <UploadProgress
+            name={entry.name}
+            percent={entry.percent}
+            timeLeft={entry.timeLeft}
+            isSaving={entry.status === "saving"}
+          />
+        )}
         {entry.status === "done" && (
           <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-green-700">
             <LuCircleCheck size={14} /> Uploaded
@@ -190,6 +211,9 @@ const UploadDialog = ({
   const [description, setDescription] = useState("");
   const [showErrors, setShowErrors] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  // Stops a second click before the button is disabled
+  const isSending = useRef(false);
+  const { noun } = kind;
 
   const updateEntry = (id, changes) =>
     setEntries((current) =>
@@ -200,7 +224,13 @@ const UploadDialog = ({
 
   const addFiles = useCallback((files) => {
     const next = splitFiles(files);
-    setEntries((current) => [...current, ...next.entries]);
+    // Choosing a file again does not upload it twice
+    setEntries((current) => [
+      ...current,
+      ...next.entries.filter(
+        ({ file }) => !current.some((entry) => isSameFile(entry.file, file)),
+      ),
+    ]);
     setRejected(next.rejected);
   }, []);
 
@@ -221,13 +251,18 @@ const UploadDialog = ({
   const uploadEntry = async (entry) => {
     updateEntry(entry.id, {
       status: "uploading",
-      percent: 0,
-      timeLeft: null,
+      ...UPLOAD_START,
       error: "",
     });
     const formData = new FormData();
-    formData.append("attachment", entry.file);
-    formData.append("fileName", entry.name);
+    // The server stores the name that comes with the file
+    const name = entry.name.trim();
+    formData.append(
+      "attachment",
+      entry.file,
+      `${name}${getFileExtension(entry.file.name)}`,
+    );
+    formData.append("fileName", name);
     formData.append("folderName", targetFolder);
     formData.append("description", description);
     formData.append("mediaType", entry.isVideo ? "video" : "image");
@@ -237,19 +272,15 @@ const UploadDialog = ({
       await axios.post(kind.upload, formData, {
         ...config,
         headers: { ...config.headers, "Content-Type": "multipart/form-data" },
-        onUploadProgress: ({ loaded, total, estimated }) => {
-          // Round down so 100% only shows once everything has been sent
-          const percent = Math.min(
-            100,
-            Math.floor((loaded * 100) / (total || entry.file.size)),
-          );
-          updateEntry(entry.id, {
-            percent,
-            timeLeft: estimated ?? null,
-            // The server still has to pass the file on to cloud storage
-            status: percent >= 100 ? "saving" : "uploading",
-          });
-        },
+        onUploadProgress: trackUpload(
+          (progress) =>
+            updateEntry(entry.id, {
+              ...progress,
+              // The server still has to pass the file on to cloud storage
+              status: progress.percent >= 100 ? "saving" : "uploading",
+            }),
+          entry.file.size,
+        ),
       });
       updateEntry(entry.id, { status: "done" });
       return true;
@@ -265,14 +296,20 @@ const UploadDialog = ({
 
   const upload = async (selected) => {
     setShowErrors(true);
-    if (!targetFolder || selected.some((entry) => getNameError(entry.name)))
+    if (
+      isSending.current ||
+      !targetFolder ||
+      selected.some((entry) => getNameError(entry.name))
+    )
       return;
 
+    isSending.current = true;
     setIsBusy(true);
     let uploaded = 0;
     for (const entry of selected) {
       if (await uploadEntry(entry)) uploaded += 1;
     }
+    isSending.current = false;
     setIsBusy(false);
 
     if (!uploaded) return;
@@ -288,12 +325,16 @@ const UploadDialog = ({
     }
   };
 
+  const countOf = (status) =>
+    entries.filter((entry) => entry.status === status).length;
   const pending = entries.filter((entry) => entry.status === "ready");
+  const doneCount = countOf("done");
+  const failedCount = countOf("failed");
 
   return (
     <Modal
       title="Upload photos and videos"
-      description={folderName && `To ${folderName}`}
+      wide
       canClose={!isBusy}
       onClose={onClose}
       footer={
@@ -304,9 +345,7 @@ const UploadDialog = ({
             disabled={isBusy}
             onClick={onClose}
           >
-            {entries.some((entry) => entry.status === "done")
-              ? "Close"
-              : "Cancel"}
+            {doneCount ? "Close" : "Cancel"}
           </button>
           <button
             type="button"
@@ -320,7 +359,7 @@ const UploadDialog = ({
               <LuUpload size={16} />
             )}
             {isBusy
-              ? "Uploading"
+              ? `Uploading, ${doneCount} of ${entries.length} done`
               : pending.length > 1
                 ? `Upload ${pending.length} files`
                 : "Upload"}
@@ -329,9 +368,43 @@ const UploadDialog = ({
       }
     >
       <div className="space-y-4">
+        {folderName && (
+          <p className="flex items-center gap-2.5 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2.5">
+            <LuFolder size={18} className="shrink-0 text-blue-600" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              Upload to <strong className="text-gray-900">{folderName}</strong>
+            </span>
+          </p>
+        )}
+        {folders && (
+          <label className="block">
+            <span className="mb-1.5 block font-medium text-gray-700">
+              Upload to {noun}
+            </span>
+            <select
+              value={targetFolder}
+              disabled={isBusy}
+              aria-invalid={showErrors && !targetFolder}
+              onChange={(event) => setTargetFolder(event.target.value)}
+              className="form-input"
+            >
+              <option value="">Choose a {noun}</option>
+              {folders.map((folder) => (
+                <option key={folder.folder_id} value={folder.folder_id}>
+                  {folder.folder_name}
+                </option>
+              ))}
+            </select>
+            {showErrors && !targetFolder && (
+              <span role="alert" className="mt-1 block text-xs text-red-600">
+                Choose the {noun} to upload to
+              </span>
+            )}
+          </label>
+        )}
         <div
           {...getRootProps()}
-          className={`flex cursor-pointer flex-col items-center rounded-xl border border-dashed px-4 text-center transition-colors duration-150 ${
+          className={`flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed px-4 text-center transition-colors duration-150 ${
             entries.length ? "py-4" : "py-9"
           } ${
             isBusy
@@ -342,13 +415,22 @@ const UploadDialog = ({
           }`}
         >
           <input {...getInputProps({ accept: "image/*,video/*" })} />
-          <LuUpload size={20} className="text-gray-500" />
-          <p className="mt-2 text-gray-600">
-            Drop files here or{" "}
-            <span className="font-medium text-blue-600">choose files</span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 text-blue-700">
+            <LuUpload size={20} />
+          </span>
+          <p className="mt-2 text-sm text-gray-800">
+            {isDragActive ? (
+              <span className="font-semibold text-blue-700">Drop the files to add them</span>
+            ) : (
+              <>
+                Drop {entries.length ? "more " : ""}photos and videos here or{" "}
+                <span className="font-semibold text-blue-700">choose files</span>
+              </>
+            )}
           </p>
-          <p className="mt-0.5 text-xs text-gray-500">
-            Videos: MP4, WebM, OGG, MOV. Images: JPG, PNG, WebP, GIF.
+          <p className="mt-1 text-xs text-gray-600">
+            Videos: MP4, M4V, WebM, MOV. Images: JPG, PNG, WebP, GIF. Up to {MAX_MB} MB
+            per file.
           </p>
         </div>
 
@@ -359,9 +441,14 @@ const UploadDialog = ({
           >
             <LuCircleAlert size={16} className="mt-0.5 shrink-0" />
             <span className="min-w-0 break-words">
-              Not added, because the file type isn't supported:{" "}
-              {rejected.join(", ")}
+              Not added: {rejected.join(", ")}
             </span>
+          </p>
+        )}
+
+        {!isBusy && failedCount > 0 && (
+          <p role="alert" className="font-medium text-gray-900">
+            {doneCount} uploaded, {failedCount} failed. Failed files can be tried again.
           </p>
         )}
 
@@ -372,7 +459,6 @@ const UploadDialog = ({
                 key={entry.id}
                 entry={entry}
                 isBusy={isBusy}
-                showErrors={showErrors}
                 onRename={(id, name) => updateEntry(id, { name })}
                 onRemove={(id) =>
                   setEntries((current) =>
@@ -385,32 +471,6 @@ const UploadDialog = ({
           </ul>
         )}
 
-        {folders && (
-          <label className="block">
-            <span className="mb-1.5 block font-medium text-gray-700">
-              Folder
-            </span>
-            <select
-              value={targetFolder}
-              disabled={isBusy}
-              onChange={(event) => setTargetFolder(event.target.value)}
-              className="form-input"
-            >
-              <option value="">Choose a folder</option>
-              {folders.map((folder) => (
-                <option key={folder.folder_id} value={folder.folder_id}>
-                  {folder.folder_name}
-                </option>
-              ))}
-            </select>
-            {showErrors && !targetFolder && (
-              <span className="mt-1 block text-xs text-red-600">
-                Choose the folder to upload to
-              </span>
-            )}
-          </label>
-        )}
-
         <label className="block">
           <span className="mb-1.5 block font-medium text-gray-700">
             Description{" "}
@@ -421,12 +481,21 @@ const UploadDialog = ({
             </span>
           </span>
           <textarea
-            rows={2}
+            rows={3}
             value={description}
             disabled={isBusy}
+            aria-describedby="upload-description-help"
+            placeholder="For example, folder attachment for a 10 mm bottom hem. Removes the pressing step before sewing."
             onChange={(event) => setDescription(event.target.value)}
             className="form-input resize-none"
           />
+          <span
+            id="upload-description-help"
+            className="mt-1 block text-xs text-gray-600"
+          >
+            Say what it is, which operation or machine it is for, and what it
+            improves. Other factories read this, and the search uses it.
+          </span>
         </label>
       </div>
     </Modal>

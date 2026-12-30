@@ -1,6 +1,6 @@
-import FolderBrowser from "../components/FolderBrowser";
+import CollectionBrowser from "../components/collections/CollectionBrowser";
 import { FOLDER_KINDS } from "../data/folderKinds";
 
-const AttachmentPage = () => <FolderBrowser kind={FOLDER_KINDS.attachment} />;
+const AttachmentPage = () => <CollectionBrowser kind={FOLDER_KINDS.attachment} />;
 
 export default AttachmentPage;

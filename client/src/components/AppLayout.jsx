@@ -13,11 +13,15 @@ const AppLayout = () => {
   const [isCollapsed, setIsCollapsed] = useState(
     () => localStorage.getItem(COLLAPSED_KEY) === "true",
   );
-  // Set by pages whose name comes from the server, such as a folder
+  // Set by pages whose name comes from the server, such as a folder. Text, or
+  // { title, parent, hidesNavigation }: parent adds a step to the breadcrumb,
+  // hidesNavigation leaves only the page
   const [pageName, setPageName] = useState(null);
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const contentRef = useRef(null);
-  const { title, intro } = getRouteMeta(pathname);
+  const { title, intro } = getRouteMeta(location);
+  const hasNavigation = !pageName?.hidesNavigation;
 
   useEffect(() => {
     localStorage.setItem(COLLAPSED_KEY, isCollapsed);
@@ -35,20 +39,24 @@ const AppLayout = () => {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar
-        isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
-        isCollapsed={isCollapsed}
-        onCollapsedChange={setIsCollapsed}
-      />
+      {hasNavigation && (
+        <Sidebar
+          isOpen={isDrawerOpen}
+          onClose={() => setIsDrawerOpen(false)}
+          isCollapsed={isCollapsed}
+          onCollapsedChange={setIsCollapsed}
+        />
+      )}
 
       <div className="relative flex min-w-0 flex-1 flex-col">
-        <Header
-          pageName={pageName}
-          onMenuClick={() => setIsDrawerOpen(true)}
-          isSidebarCollapsed={isCollapsed}
-          onSidebarToggle={() => setIsCollapsed(!isCollapsed)}
-        />
+        {hasNavigation && (
+          <Header
+            pageName={pageName}
+            onMenuClick={() => setIsDrawerOpen(true)}
+            isSidebarCollapsed={isCollapsed}
+            onSidebarToggle={() => setIsCollapsed(!isCollapsed)}
+          />
+        )}
 
         <main ref={contentRef} className="min-w-0 flex-1">
           {intro && (

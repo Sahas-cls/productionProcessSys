@@ -1,5 +1,6 @@
 const { isColString } = require("sequelize/lib/utils");
-const { Customer, CustomerType } = require("../models");
+const { Customer, CustomerType, Season, Style } = require("../models");
+const deleteIfUnused = require("../utils/deleteIfUnused");
 
 // to get all customers
 exports.getCustomers = async (req, res, next) => {
@@ -92,31 +93,29 @@ exports.editCustomer = async (req, res, next) => {
 
 // to delete existing customer
 exports.deleteCustomer = async (req, res, next) => {
-  // console.log(req.body);
-  if (req?.user?.userRole !== "Admin" && req.user.userRole !== "SuperAdmin") {
-    const error = new Error("You don't have permission to perform this action");
-    error.status = 401;
-    throw error;
-  }
-  const customer_id = req.params.id;
-  console.log(customer_id);
-
   try {
-    const customer = await Customer.findByPk(customer_id);
-
-    if (!customer) {
-      const error = new Error("Customer cannot be found in database");
-      error.status(404);
-      return next(error);
+    if (req.user.userRole !== "Admin" && req.user.userRole !== "SuperAdmin") {
+      const error = new Error(
+        "You don't have permission to perform this action",
+      );
+      error.status = 401;
+      throw error;
     }
 
-    // delete the customer
-    await customer.destroy();
+    await deleteIfUnused({
+      model: Customer,
+      id: req.params.id,
+      name: "customer",
+      links: [
+        [Season, "customer_id", "season"],
+        [Style, "customer_id", "style"],
+      ],
+    });
 
     res
       .status(200)
       .json({ status: "success", message: "Customer delete success" });
   } catch (error) {
-    return next(error);
+    next(error);
   }
 };

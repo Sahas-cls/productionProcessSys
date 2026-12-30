@@ -57,6 +57,7 @@ router.get("/getExcel", controlers.getExcelFile);
 // !machine excel upload and handle
 router.post(
   "/uploadExcel",
+  authMiddleware,
   upload.single("excelFile"),
   controlers.uploadMachines
 );

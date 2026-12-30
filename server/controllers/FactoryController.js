@@ -153,6 +153,26 @@ exports.updateFactory = async (req, res, next) => {
   }
 };
 
+// Every table with a foreign key to factories. The database would delete these
+// rows together with the factory. Operation bulletins, layouts and media belong
+// to a style, so counting styles covers them.
+const countLinkedRecords = async (factoryId, transaction) => {
+  const links = [
+    [Department, "factory_id", "department"],
+    [User, "user_factory", "user"],
+    [Style, "factory_id", "style"],
+  ];
+  const linked = [];
+  for (const [model, column, name] of links) {
+    const count = await model.count({
+      where: { [column]: factoryId },
+      transaction,
+    });
+    if (count > 0) linked.push(`${count} ${name}${count === 1 ? "" : "s"}`);
+  }
+  return linked;
+};
+
 // delete a factory
 exports.deleteFactory = async (req, res, next) => {
   try {
@@ -166,51 +186,32 @@ exports.deleteFactory = async (req, res, next) => {
     }
 
     const { id } = req.params;
-    const factory = await Factory.findByPk(id);
 
-    if (!factory) {
-      const error = new Error("Factory not found");
-      error.status = 404;
-      throw error;
-    }
+    await db.sequelize.transaction(async (transaction) => {
+      // Locking the row makes other requests wait before they can link a new
+      // record to this factory, so the counts stay true until it is deleted
+      const factory = await Factory.findByPk(id, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
 
-    // 🧩 Check related records
-    // const isDep = await db.Department.findOne({
-    //   where: { factory_id: factory.factory_id },
-    // });
-    const isUser = await User.findOne({
-      where: { user_factory: factory.factory_id },
+      if (!factory) {
+        const error = new Error("Factory not found");
+        error.status = 404;
+        throw error;
+      }
+
+      const linked = await countLinkedRecords(factory.factory_id, transaction);
+      if (linked.length > 0) {
+        const error = new Error(
+          `This factory can't be deleted because it still has ${linked.join(", ")}. Reassign or remove them first.`,
+        );
+        error.status = 409;
+        throw error;
+      }
+
+      await factory.destroy({ transaction });
     });
-    const isStyle = await Style.findOne({
-      where: { factory_id: factory.factory_id },
-    });
-
-    // if (isDep) {
-    //   const error = new Error(
-    //     "Cannot delete this factory because departments are linked to it."
-    //   );
-    //   error.status = 400;
-    //   throw error;
-    // }
-
-    // if (isUser) {
-    //   const error = new Error(
-    //     "Cannot delete this factory because users are linked to it."
-    //   );
-    //   error.status = 400;
-    //   throw error;
-    // }
-
-    // if (isStyle) {
-    //   const error = new Error(
-    //     "Cannot delete this factory because styles are linked to it."
-    //   );
-    //   error.status = 400;
-    //   throw error;
-    // }
-
-    // ✅ Safe to delete
-    await factory.destroy();
 
     res.status(200).json({
       status: "success",

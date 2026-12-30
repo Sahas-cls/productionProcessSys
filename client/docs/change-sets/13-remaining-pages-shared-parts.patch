@@ -1,0 +1,4749 @@
+diff --git a/client/src/App.jsx b/client/src/App.jsx
+index 934b4d8..e3343d4 100644
+--- a/client/src/App.jsx
++++ b/client/src/App.jsx
+@@ -14,32 +14,22 @@ import ViewOperationBulletingPage from "./pages/ViewOperationBulletingPage";
+ import ViewOperation from "./components/ViewOperation";
+ import ViewMachinePage from "./pages/ViewMachinePage";
+ import ViewHelperOperation from "./pages/ViewHelperOperation";
+-import EditMainOperation from "./components/admin/EditMainOperation";
+ import EditSubOperationPage from "./pages/admin/EditSubOperationPage";
+ import AddLayoutPage from "./pages/AddLayoutPage";
+ import ViewLayoutPage from "./pages/ViewLayoutPage";
+ import ViewWorkstationPage from "./pages/ViewWorkstationPage";
+-import EditWorkstation from "./components/EditWorkstation";
+-import AddMediaPage from "./pages/AddMediaPage";
+-import CameraOrBrowse from "./components/CameraOrBrowse";
+ import { useAuth } from "./hooks/useAuth";
+ import Reports from "./components/ReportsPage";
+ import WatchVideos from "./components/WatchVideos";
+-import UploadMaterial from "./components/UploadMaterial";
+-import ImageCaptureOrBrowse from "./components/ImageCaptureorBrows";
+-import TechPackUploader from "./components/TechPackUploader";
+-import FolderDocumentsUploader from "./components/FolderDocumentsUploader";
+ import UploadMachine from "./components/UploadMachine";
+ import DashboardPage from "./pages/DashboardPage";
+ import VideoPage from "./pages/VideoPage";
+ import VideoGallery from "./pages/VideoGallery";
+ import ImageGallery from "./pages/ImageGallery";
+ import TechPackGallery from "./pages/TechPackGallery";
+-import DocumentGallery from "./pages/DocumentGallery";
+ import NeedleThreatsPage from "./pages/NeedleThreatsPage";
+ import NotificationPage from "./pages/NotificationPage";
+ import ManageUsersPage from "./pages/admin/ManageUsersPage";
+-import AddTechnicalDataPage from "./pages/AddTechnicalDataPage";
+ import HelperWorkstationPage from "./pages/HelperWorkstationPage";
+ import HelperVideoGallery from "./pages/HelperVideoGallery";
+ import HelperImageGallery from "./pages/HelperImageGallery";
+@@ -52,6 +42,7 @@ import AttachmentMediaPage from "./pages/AttachmentMediaPage";
+ import JigOperationsMediaPage from "./pages/JigOperationsMediaPage";
+ import LayoutPage from "./pages/LayoutPage";
+ import { LayoutAttachmentPage } from "./pages/LayoutAttachmentPage";
++import HasMovedPage from "./pages/HasMovedPage";
+ import AppLayout from "./components/AppLayout";
+ import PageLoader from "./components/PageLoader";
+ 
+@@ -70,13 +61,8 @@ const App = () => {
+         <Routes>
+           {/* Full-screen pages */}
+           <Route path="/" element={<Login />} />
+-          <Route path="/open-camera" element={<CameraOrBrowse />} />
+           <Route path="/user/registration" element={<Register />} />
+           <Route path="/test" element={<TestUpload />} />
+-          <Route
+-            path="/special-videos/upload-new-video"
+-            element={<SpecialVideoUpload />}
+-          />
+ 
+           {/* Pages with the sidebar and header */}
+           <Route element={<AppLayout />}>
+@@ -112,10 +98,30 @@ const App = () => {
+             />
+             <Route path="/view-machine" element={<ViewMachinePage />} />
+ 
+-            <Route path="/technical-data" element={<AddTechnicalDataPage />} />
++            <Route
++              path="/technical-data"
++              element={
++                <HasMovedPage
++                  title="Technical Data"
++                  text="Open a style in the list of operations, then choose Technical data on a sub-operation."
++                  to="/operation-bulletin/list"
++                  linkLabel="Go to Operations"
++                />
++              }
++            />
+ 
+             {/* edit main operation */}
+-            <Route path="/operations/edit/:id" element={<EditMainOperation />} />
++            <Route
++              path="/operations/edit/:id"
++              element={
++                <HasMovedPage
++                  title="Edit Operation"
++                  text="Open a style in the list of operations to add, edit or delete its operations."
++                  to="/operation-bulletin/list"
++                  linkLabel="Go to Operations"
++                />
++              }
++            />
+ 
+             {/* edit sub operation */}
+             <Route
+@@ -149,10 +155,43 @@ const App = () => {
+             />
+ 
+             {/* to edit workstation */}
+-            <Route path="/workstation/edit" element={<EditWorkstation />} />
++            <Route
++              path="/workstation/edit"
++              element={
++                <HasMovedPage
++                  title="Workstations"
++                  text="Open the operation bulletin of a style to see its operations."
++                  to="/bulletin/list-view"
++                  linkLabel="Go to Operation Bulletin"
++                />
++              }
++            />
+ 
+             {/* to upload medias */}
+-            <Route path="/sub-Operation/add-media" element={<AddMediaPage />} />
++            <Route
++              path="/sub-Operation/add-media"
++              element={
++                <HasMovedPage
++                  title="Upload Media"
++                  text="Open the operation bulletin of a style, then choose Upload media on an operation."
++                  to="/bulletin/list-view"
++                  linkLabel="Go to Operation Bulletin"
++                />
++              }
++            />
++
++            {/* the camera is part of the upload window */}
++            <Route
++              path="/open-camera"
++              element={
++                <HasMovedPage
++                  title="Camera"
++                  text="Open the operation bulletin of a style, then choose Upload media on an operation."
++                  to="/bulletin/list-view"
++                  linkLabel="Go to Operation Bulletin"
++                />
++              }
++            />
+ 
+             {/* for display reports */}
+             <Route path="/reports" element={<Reports />} />
+@@ -167,6 +206,10 @@ const App = () => {
+             <Route path="/style/tech-packs" element={<TechPackGallery />} />
+ 
+             {/* to upload special videos */}
++            <Route
++              path="/special-videos/upload-new-video"
++              element={<SpecialVideoUpload />}
++            />
+             {/* to watch uploaded special videos */}
+             <Route path="/special/uploaded-videos" element={<SpecialVideos />} />
+ 
+@@ -211,7 +254,17 @@ const App = () => {
+               path="/helper/images/:hOpId"
+               element={<HelperImageGallery />}
+             />
+-            <Route path="/style/documents" element={<DocumentGallery />} />
++            <Route
++              path="/style/documents"
++              element={
++                <HasMovedPage
++                  title="Style Documents"
++                  text="Files of a style are kept with its layouts."
++                  to="/Layout"
++                  linkLabel="Go to Layouts"
++                />
++              }
++            />
+ 
+             <Route path="/user/notifications" element={<NotificationPage />} />
+           </Route>
+diff --git a/client/src/components/FolderBrowser.jsx a/client/src/components/FolderBrowser.jsx
+deleted file mode 100644
+index 2838b73..0000000
+--- a/client/src/components/FolderBrowser.jsx
++++ /dev/null
+@@ -1,291 +0,0 @@
+-import { useCallback, useEffect, useMemo, useState } from "react";
+-import { Link } from "react-router-dom";
+-import axios from "axios";
+-import {
+-  LuFolder,
+-  LuFolderPlus,
+-  LuPencil,
+-  LuSearch,
+-  LuTrash2,
+-  LuUpload,
+-} from "react-icons/lu";
+-import PageHeader from "./PageHeader";
+-import UploadDialog from "./UploadDialog";
+-import ActionMenu from "./ui/ActionMenu";
+-import SearchInput from "./ui/SearchInput";
+-import { EmptyState, ErrorState, SkeletonGrid } from "./ui/States";
+-import { authConfig } from "../data/folderKinds";
+-import {
+-  confirmDelete,
+-  promptName,
+-  toastError,
+-  toastSuccess,
+-} from "../utils/dialogs";
+-import { formatDate, getErrorMessage } from "../utils/format";
+-
+-const byName = (a, b) =>
+-  (a.folder_name ?? "").localeCompare(b.folder_name ?? "", undefined, {
+-    numeric: true,
+-  });
+-const byDate = (a, b) => new Date(b.createdAt) - new Date(a.createdAt);
+-const SORTS = {
+-  newest: byDate,
+-  oldest: (a, b) => byDate(b, a),
+-  name: byName,
+-};
+-
+-const FolderCard = ({ folder, path, onRename, onDelete }) => {
+-  const details = [
+-    folder.media_count > 0 &&
+-      `${folder.media_count} ${folder.media_count === 1 ? "file" : "files"}`,
+-    formatDate(folder.createdAt),
+-    folder.creator?.username,
+-  ].filter(Boolean);
+-
+-  return (
+-    <div className="card relative flex items-center gap-3 p-4 transition duration-150 focus-within:z-10 hover:border-gray-300 hover:shadow-raised">
+-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+-        <LuFolder size={20} />
+-      </span>
+-      <div className="min-w-0 flex-1">
+-        <Link
+-          to={`${path}/${folder.folder_id}`}
+-          title={folder.folder_name}
+-          className="block truncate text-sm font-medium text-gray-900 after:absolute after:inset-0 after:rounded-xl"
+-        >
+-          {folder.folder_name}
+-        </Link>
+-        <p className="mt-0.5 truncate text-xs text-gray-500">
+-          {details.join(" · ")}
+-        </p>
+-      </div>
+-      <div className="relative">
+-        <ActionMenu
+-          label={`Actions for ${folder.folder_name}`}
+-          items={[
+-            {
+-              label: "Rename",
+-              icon: <LuPencil size={16} />,
+-              onSelect: onRename,
+-            },
+-            {
+-              label: "Delete",
+-              icon: <LuTrash2 size={16} />,
+-              danger: true,
+-              onSelect: onDelete,
+-            },
+-          ]}
+-        />
+-      </div>
+-    </div>
+-  );
+-};
+-
+-const FolderBrowser = ({ kind }) => {
+-  const [folders, setFolders] = useState([]);
+-  const [status, setStatus] = useState("loading");
+-  const [search, setSearch] = useState("");
+-  const [sort, setSort] = useState("newest");
+-  const [isUploadOpen, setIsUploadOpen] = useState(false);
+-
+-  const fetchFolders = useCallback(async () => {
+-    try {
+-      const response = await axios.get(kind.listFolders, authConfig());
+-      setFolders(response.data.data ?? []);
+-      setStatus("ready");
+-    } catch (error) {
+-      console.error("Error fetching folders:", error);
+-      setStatus("error");
+-    }
+-  }, [kind]);
+-
+-  useEffect(() => {
+-    fetchFolders();
+-  }, [fetchFolders]);
+-
+-  const visibleFolders = useMemo(() => {
+-    const keyword = search.trim().toLowerCase();
+-    return folders
+-      .filter(
+-        (folder) =>
+-          folder.folder_name?.toLowerCase().includes(keyword) ||
+-          folder.creator?.username?.toLowerCase().includes(keyword),
+-      )
+-      .sort(SORTS[sort]);
+-  }, [folders, search, sort]);
+-
+-  const handleCreate = async () => {
+-    const name = await promptName({
+-      title: "New folder",
+-      confirmText: "Create folder",
+-      onSubmit: async (folderName) => {
+-        try {
+-          await axios.post(
+-            kind.createFolder,
+-            { folderName },
+-            { withCredentials: true },
+-          );
+-        } catch (error) {
+-          return getErrorMessage(error, "The folder could not be created.");
+-        }
+-      },
+-    });
+-    if (!name) return;
+-    toastSuccess("Folder created", name);
+-    fetchFolders();
+-  };
+-
+-  const handleRename = async (folder) => {
+-    const name = await promptName({
+-      title: "Rename folder",
+-      value: folder.folder_name,
+-      confirmText: "Save name",
+-      onSubmit: async (folderName) => {
+-        try {
+-          await axios.patch(
+-            kind.renameFolder(folder.folder_id),
+-            { folderName },
+-            { withCredentials: true },
+-          );
+-        } catch (error) {
+-          return getErrorMessage(error, "The folder could not be renamed.");
+-        }
+-      },
+-    });
+-    if (!name) return;
+-    toastSuccess("Folder renamed", name);
+-    fetchFolders();
+-  };
+-
+-  const handleDelete = async (folder) => {
+-    const isConfirmed = await confirmDelete(
+-      "Delete this folder?",
+-      `"${folder.folder_name}" will be deleted. This can't be undone. Folders that still contain files can't be deleted.`,
+-    );
+-    if (!isConfirmed) return;
+-    try {
+-      await axios.delete(kind.deleteFolder(folder.folder_id), {
+-        withCredentials: true,
+-      });
+-      toastSuccess("Folder deleted", folder.folder_name);
+-      fetchFolders();
+-    } catch (error) {
+-      toastError("Folder not deleted", getErrorMessage(error));
+-    }
+-  };
+-
+-  return (
+-    <div className="px-4 py-6 md:px-8">
+-      <PageHeader title={kind.title} intro={kind.intro}>
+-        <button
+-          type="button"
+-          className="btn btn-secondary"
+-          onClick={handleCreate}
+-        >
+-          <LuFolderPlus size={16} />
+-          New folder
+-        </button>
+-        <button
+-          type="button"
+-          className="btn btn-primary"
+-          onClick={() => setIsUploadOpen(true)}
+-        >
+-          <LuUpload size={16} />
+-          Upload
+-        </button>
+-      </PageHeader>
+-
+-      <div className="mb-4 mt-6 flex flex-wrap items-center gap-3">
+-        <SearchInput
+-          value={search}
+-          onChange={setSearch}
+-          placeholder="Search folders"
+-        />
+-        <select
+-          aria-label="Sort folders"
+-          value={sort}
+-          onChange={(event) => setSort(event.target.value)}
+-          className="form-input !w-auto"
+-        >
+-          <option value="newest">Newest first</option>
+-          <option value="oldest">Oldest first</option>
+-          <option value="name">Name A to Z</option>
+-        </select>
+-        {status === "ready" && (
+-          <p aria-live="polite" className="ml-auto text-[13px] text-gray-500">
+-            {visibleFolders.length}{" "}
+-            {visibleFolders.length === 1 ? "folder" : "folders"}
+-          </p>
+-        )}
+-      </div>
+-
+-      {status === "loading" && <SkeletonGrid />}
+-      {status === "error" && (
+-        <ErrorState
+-          title="Folders could not be loaded"
+-          text="Check your connection and try again."
+-          onRetry={() => {
+-            setStatus("loading");
+-            fetchFolders();
+-          }}
+-        />
+-      )}
+-      {status === "ready" && visibleFolders.length > 0 && (
+-        <div className="folder-grid">
+-          {visibleFolders.map((folder) => (
+-            <FolderCard
+-              key={folder.folder_id}
+-              folder={folder}
+-              path={kind.path}
+-              onRename={() => handleRename(folder)}
+-              onDelete={() => handleDelete(folder)}
+-            />
+-          ))}
+-        </div>
+-      )}
+-      {status === "ready" &&
+-        visibleFolders.length === 0 &&
+-        (search.trim() ? (
+-          <EmptyState
+-            icon={<LuSearch size={22} />}
+-            title="No matching folders"
+-            text={`Nothing matches "${search.trim()}".`}
+-          >
+-            <button
+-              type="button"
+-              className="btn btn-secondary"
+-              onClick={() => setSearch("")}
+-            >
+-              Clear search
+-            </button>
+-          </EmptyState>
+-        ) : (
+-          <EmptyState
+-            icon={<LuFolder size={22} />}
+-            title="No folders yet"
+-            text="Create a folder first, then add photos and videos to it."
+-          >
+-            <button
+-              type="button"
+-              className="btn btn-primary"
+-              onClick={handleCreate}
+-            >
+-              <LuFolderPlus size={16} />
+-              New folder
+-            </button>
+-          </EmptyState>
+-        ))}
+-
+-      {isUploadOpen && (
+-        <UploadDialog
+-          kind={kind}
+-          folders={[...folders].sort(byName)}
+-          onUploaded={fetchFolders}
+-          onClose={() => setIsUploadOpen(false)}
+-        />
+-      )}
+-    </div>
+-  );
+-};
+-
+-export default FolderBrowser;
+diff --git a/client/src/components/Header.jsx b/client/src/components/Header.jsx
+index 291e099..a91b3d3 100644
+--- a/client/src/components/Header.jsx
++++ b/client/src/components/Header.jsx
+@@ -14,6 +14,7 @@ import {
+ import { getBreadcrumbs } from "../data/routeMeta";
+ import { useAuth } from "../hooks/useAuth";
+ import useNotifications from "../hooks/useNotifications";
++import ThemeToggle from "./ui/ThemeToggle";
+ import Tooltip from "./ui/Tooltip";
+ 
+ const Header = ({
+@@ -26,11 +27,12 @@ const Header = ({
+   const [showOptions, setShowOptions] = useState(false);
+   const dropdownRef = useRef(null);
+   const navigate = useNavigate();
+-  const { pathname } = useLocation();
++  const location = useLocation();
++  const { pathname } = location;
+   const apiUrl = import.meta.env.VITE_API_URL;
+   const fullName = localStorage.getItem("userName") || "Guest";
+   const firstName = fullName.split(" ")[0];
+-  const breadcrumbs = getBreadcrumbs(pathname, pageName);
++  const breadcrumbs = getBreadcrumbs(location, pageName);
+   const SidebarIcon = isSidebarCollapsed ? LuPanelLeftOpen : LuPanelLeftClose;
+   const isAdmin =
+     loggedUser?.userRole === "Admin" || loggedUser?.userRole === "SuperAdmin";
+@@ -94,10 +96,11 @@ const Header = ({
+         </Tooltip>
+         <nav aria-label="Breadcrumb" className="min-w-0">
+           <ol className="flex items-center gap-1.5 text-sm text-gray-500">
+-            {breadcrumbs.map(({ title, path }, index) => {
++            {breadcrumbs.map(({ title, path, state }, index) => {
+               const isLast = index === breadcrumbs.length - 1;
+               // Phones only have room for the way back and the current page
+-              const isHidden = !isLast && !path;
++              const isHidden =
++                !isLast && (!path || index < breadcrumbs.length - 2);
+               return (
+                 <Fragment key={index}>
+                   <li
+@@ -105,11 +108,14 @@ const Header = ({
+                     className={
+                       isLast
+                         ? "truncate font-semibold text-gray-900"
+-                        : `shrink-0 ${isHidden ? "hidden sm:block" : ""}`
++                        : // A long style number shares the room with the last step
++                          `${index > 0 && path ? "min-w-0 truncate" : "shrink-0"} ${
++                            isHidden ? "hidden sm:block" : ""
++                          }`
+                     }
+                   >
+                     {path ? (
+-                      <Link to={path} className="rounded hover:text-link hover:underline">
++                      <Link to={path} state={state} className="rounded hover:text-link hover:underline">
+                         {title}
+                       </Link>
+                     ) : (
+@@ -130,7 +136,8 @@ const Header = ({
+         </nav>
+       </div>
+ 
+-      <div className="flex items-center gap-2">
++      <div className="flex items-center gap-1 sm:gap-2">
++        <ThemeToggle />
+         <Tooltip label="Notifications">
+           <button
+             type="button"
+@@ -146,7 +153,7 @@ const Header = ({
+                 key={unreadCount}
+                 initial={{ scale: 0 }}
+                 animate={{ scale: 1 }}
+-                className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white ring-2 ring-white"
++                className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white ring-2 ring-surface"
+               >
+                 {unreadCount > 99 ? "99+" : unreadCount}
+               </motion.span>
+diff --git a/client/src/components/PageHeader.jsx b/client/src/components/PageHeader.jsx
+index 3c703a8..7069b3a 100644
+--- a/client/src/components/PageHeader.jsx
++++ b/client/src/components/PageHeader.jsx
+@@ -3,7 +3,7 @@ import { getSection } from "../data/routeMeta";
+ 
+ // Heading row at the top of a page. `children` holds the page actions.
+ const PageHeader = ({ title, intro, children }) => {
+-  const section = getSection(useLocation().pathname);
++  const section = getSection(useLocation());
+ 
+   return (
+   <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+diff --git a/client/src/components/Sidebar.jsx b/client/src/components/Sidebar.jsx
+index c47ecc3..5813a32 100644
+--- a/client/src/components/Sidebar.jsx
++++ b/client/src/components/Sidebar.jsx
+@@ -37,13 +37,12 @@ const ActivePill = () => (
+     className="absolute inset-0 rounded-lg bg-blue-600"
+     transition={{ type: "spring", stiffness: 420, damping: 36 }}
+   >
+-    <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-white" />
++    <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-paper" />
+   </motion.span>
+ );
+ 
+ const Sidebar = ({ isOpen, onClose, isCollapsed, onCollapsedChange }) => {
+-  const { pathname } = useLocation();
+-  const activePath = getRouteMeta(pathname).nav;
++  const activePath = getRouteMeta(useLocation()).nav;
+   const activeParentId = adminSidebarData.find((item) =>
+     item.submenu?.some((sub) => sub.navigateTo === activePath),
+   )?.id;
+diff --git a/client/src/components/UploadDialog.jsx b/client/src/components/UploadDialog.jsx
+index ed6eb33..efb7ada 100644
+--- a/client/src/components/UploadDialog.jsx
++++ b/client/src/components/UploadDialog.jsx
+@@ -1,9 +1,10 @@
+-import { useCallback, useEffect, useState } from "react";
++import { useCallback, useEffect, useRef, useState } from "react";
+ import { useDropzone } from "react-dropzone";
+ import axios from "axios";
+ import {
+   LuCircleAlert,
+   LuCircleCheck,
++  LuFolder,
+   LuImage,
+   LuLoaderCircle,
+   LuRotateCw,
+@@ -12,22 +13,20 @@ import {
+   LuX,
+ } from "react-icons/lu";
+ import Modal from "./ui/Modal";
++import UploadProgress from "./ui/UploadProgress";
+ import { authConfig } from "../data/folderKinds";
+-import {
+-  formatFileSize,
+-  formatTimeLeft,
+-  getErrorMessage,
+-} from "../utils/format";
++import { formatFileSize, getErrorMessage } from "../utils/format";
+ import { toastSuccess } from "../utils/dialogs";
++import { trackUpload, UPLOAD_START } from "../utils/uploadProgress";
+ 
+-const VIDEO_TYPES = ["video/mp4", "video/webm", "video/ogg", "video/quicktime"];
+-const IMAGE_TYPES = [
+-  "image/jpeg",
+-  "image/jpg",
+-  "image/png",
+-  "image/webp",
+-  "image/gif",
+-];
++// Browsers can show these, and the server accepts them
++const EXTENSIONS = {
++  video: [".mp4", ".m4v", ".webm", ".mov"],
++  image: [".jpg", ".jpeg", ".png", ".webp", ".gif"],
++};
++// The database refuses a larger file, after it was sent completely
++const MAX_MB = 500;
++const MAX_BYTES = MAX_MB * 1024 * 1024;
+ const NAME_PATTERN = /^[a-zA-Z0-9\s\-_.]+$/;
+ 
+ const getNameError = (name) => {
+@@ -39,8 +38,20 @@ const getNameError = (name) => {
+   return "";
+ };
+ 
+-const isSupported = (file) =>
+-  [...VIDEO_TYPES, ...IMAGE_TYPES].includes(file.type);
++const getFileExtension = (name) => name.match(/\.[^/.]+$/)?.[0] ?? "";
++
++// Why a file can't be uploaded, or nothing
++const getFileError = ({ name, type, size }) => {
++  const extensions = EXTENSIONS[type.split("/")[0]] ?? [];
++  if (!extensions.includes(getFileExtension(name).toLowerCase())) {
++    return "file type not supported";
++  }
++  if (!size) return "the file is empty";
++  if (size > MAX_BYTES) return `larger than ${MAX_MB} MB`;
++};
++
++const isSameFile = (a, b) =>
++  a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+ 
+ let nextId = 0;
+ // status: ready | uploading | saving | done | failed
+@@ -54,68 +65,71 @@ const createEntry = (file) => ({
+ });
+ 
+ const splitFiles = (files) => ({
+-  entries: files.filter(isSupported).map(createEntry),
+-  rejected: files.filter((file) => !isSupported(file)).map((file) => file.name),
++  entries: files.filter((file) => !getFileError(file)).map(createEntry),
++  rejected: files
++    .filter(getFileError)
++    .map((file) => `${file.name} (${getFileError(file)})`),
+ });
+ 
+-const ProgressBar = ({ entry }) => {
+-  const isSaving = entry.status === "saving";
++// Picture of a file on this device
++const LocalPreview = ({ entry: { file, isVideo } }) => {
++  const [url, setUrl] = useState(null);
++  const [hasFailed, setHasFailed] = useState(false);
++  const Icon = isVideo ? LuVideo : LuImage;
++
++  useEffect(() => {
++    const next = URL.createObjectURL(file);
++    setUrl(next);
++    return () => URL.revokeObjectURL(next);
++  }, [file]);
++
++  const media = {
++    className: "absolute inset-0 h-full w-full object-cover",
++    onError: () => setHasFailed(true),
++  };
+   return (
+-    <div className="mt-2">
+-      <div
+-        role="progressbar"
+-        aria-label={`Upload progress for ${entry.name}`}
+-        aria-valuemin={0}
+-        aria-valuemax={100}
+-        aria-valuenow={isSaving ? undefined : entry.percent}
+-        className="h-1.5 overflow-hidden rounded-full bg-gray-200"
++    <span className="relative flex aspect-video w-24 shrink-0 items-center justify-center self-start overflow-hidden rounded-md bg-gray-100 text-gray-600 sm:w-28">
++      <Icon size={18} />
++      {url &&
++        !hasFailed &&
++        (isVideo ? (
++          // A moment after the start, or phones show nothing
++          <video {...media} src={`${url}#t=0.1`} muted playsInline preload="metadata" />
++        ) : (
++          <img {...media} src={url} alt="" />
++        ))}
++      <span
++        className={`absolute bottom-1 left-1 rounded px-1.5 text-[11px] font-semibold leading-4 text-white ${
++          isVideo ? "bg-blue-600" : "bg-cyan-700"
++        }`}
+       >
+-        <div
+-          className={`h-full rounded-full bg-blue-600 transition-[width] duration-200 ${
+-            isSaving ? "animate-pulse" : ""
+-          }`}
+-          style={{ width: `${isSaving ? 100 : entry.percent}%` }}
+-        />
+-      </div>
+-      <div className="mt-1 flex justify-between text-xs tabular-nums text-gray-500">
+-        <span>
+-          {isSaving
+-            ? "Processing: saving to cloud storage"
+-            : `Uploading ${entry.percent}%`}
+-        </span>
+-        {!isSaving && entry.timeLeft != null && (
+-          <span>{formatTimeLeft(entry.timeLeft)}</span>
+-        )}
+-      </div>
+-    </div>
++        {isVideo ? "Video" : "Image"}
++      </span>
++    </span>
+   );
+ };
+ 
+ const FileRow = ({
+   entry,
+   isBusy,
+-  showErrors,
+   onRename,
+   onRemove,
+   onRetry,
+ }) => {
+-  const Icon = entry.isVideo ? LuVideo : LuImage;
+   const nameError = getNameError(entry.name);
+   const isEditable = entry.status === "ready" || entry.status === "failed";
+   const isActive = entry.status === "uploading" || entry.status === "saving";
+ 
+   return (
+     <li className="flex gap-3 rounded-lg border border-gray-200 p-3">
+-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600">
+-        <Icon size={18} />
+-      </span>
++      <LocalPreview entry={entry} />
+       <div className="min-w-0 flex-1">
+         {isEditable ? (
+           <input
+             type="text"
+             value={entry.name}
+             aria-label={`Name for ${entry.file.name}`}
+-            aria-invalid={showErrors && Boolean(nameError)}
++            aria-invalid={Boolean(nameError)}
+             disabled={isBusy}
+             onChange={(event) => onRename(entry.id, event.target.value)}
+             className="form-input form-input-sm"
+@@ -123,13 +137,20 @@ const FileRow = ({
+         ) : (
+           <p className="truncate font-medium text-gray-900">{entry.name}</p>
+         )}
+-        {showErrors && isEditable && nameError && (
++        {isEditable && nameError && (
+           <p className="mt-1 text-xs text-red-600">{nameError}</p>
+         )}
+         <p className="mt-1 truncate text-xs text-gray-500">
+           {entry.file.name} · {formatFileSize(entry.file.size)}
+         </p>
+-        {isActive && <ProgressBar entry={entry} />}
++        {isActive && (
++          <UploadProgress
++            name={entry.name}
++            percent={entry.percent}
++            timeLeft={entry.timeLeft}
++            isSaving={entry.status === "saving"}
++          />
++        )}
+         {entry.status === "done" && (
+           <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-green-700">
+             <LuCircleCheck size={14} /> Uploaded
+@@ -190,6 +211,9 @@ const UploadDialog = ({
+   const [description, setDescription] = useState("");
+   const [showErrors, setShowErrors] = useState(false);
+   const [isBusy, setIsBusy] = useState(false);
++  // Stops a second click before the button is disabled
++  const isSending = useRef(false);
++  const { noun } = kind;
+ 
+   const updateEntry = (id, changes) =>
+     setEntries((current) =>
+@@ -200,7 +224,13 @@ const UploadDialog = ({
+ 
+   const addFiles = useCallback((files) => {
+     const next = splitFiles(files);
+-    setEntries((current) => [...current, ...next.entries]);
++    // Choosing a file again does not upload it twice
++    setEntries((current) => [
++      ...current,
++      ...next.entries.filter(
++        ({ file }) => !current.some((entry) => isSameFile(entry.file, file)),
++      ),
++    ]);
+     setRejected(next.rejected);
+   }, []);
+ 
+@@ -221,13 +251,18 @@ const UploadDialog = ({
+   const uploadEntry = async (entry) => {
+     updateEntry(entry.id, {
+       status: "uploading",
+-      percent: 0,
+-      timeLeft: null,
++      ...UPLOAD_START,
+       error: "",
+     });
+     const formData = new FormData();
+-    formData.append("attachment", entry.file);
+-    formData.append("fileName", entry.name);
++    // The server stores the name that comes with the file
++    const name = entry.name.trim();
++    formData.append(
++      "attachment",
++      entry.file,
++      `${name}${getFileExtension(entry.file.name)}`,
++    );
++    formData.append("fileName", name);
+     formData.append("folderName", targetFolder);
+     formData.append("description", description);
+     formData.append("mediaType", entry.isVideo ? "video" : "image");
+@@ -237,19 +272,15 @@ const UploadDialog = ({
+       await axios.post(kind.upload, formData, {
+         ...config,
+         headers: { ...config.headers, "Content-Type": "multipart/form-data" },
+-        onUploadProgress: ({ loaded, total, estimated }) => {
+-          // Round down so 100% only shows once everything has been sent
+-          const percent = Math.min(
+-            100,
+-            Math.floor((loaded * 100) / (total || entry.file.size)),
+-          );
+-          updateEntry(entry.id, {
+-            percent,
+-            timeLeft: estimated ?? null,
+-            // The server still has to pass the file on to cloud storage
+-            status: percent >= 100 ? "saving" : "uploading",
+-          });
+-        },
++        onUploadProgress: trackUpload(
++          (progress) =>
++            updateEntry(entry.id, {
++              ...progress,
++              // The server still has to pass the file on to cloud storage
++              status: progress.percent >= 100 ? "saving" : "uploading",
++            }),
++          entry.file.size,
++        ),
+       });
+       updateEntry(entry.id, { status: "done" });
+       return true;
+@@ -265,14 +296,20 @@ const UploadDialog = ({
+ 
+   const upload = async (selected) => {
+     setShowErrors(true);
+-    if (!targetFolder || selected.some((entry) => getNameError(entry.name)))
++    if (
++      isSending.current ||
++      !targetFolder ||
++      selected.some((entry) => getNameError(entry.name))
++    )
+       return;
+ 
++    isSending.current = true;
+     setIsBusy(true);
+     let uploaded = 0;
+     for (const entry of selected) {
+       if (await uploadEntry(entry)) uploaded += 1;
+     }
++    isSending.current = false;
+     setIsBusy(false);
+ 
+     if (!uploaded) return;
+@@ -288,12 +325,16 @@ const UploadDialog = ({
+     }
+   };
+ 
++  const countOf = (status) =>
++    entries.filter((entry) => entry.status === status).length;
+   const pending = entries.filter((entry) => entry.status === "ready");
++  const doneCount = countOf("done");
++  const failedCount = countOf("failed");
+ 
+   return (
+     <Modal
+       title="Upload photos and videos"
+-      description={folderName && `To ${folderName}`}
++      wide
+       canClose={!isBusy}
+       onClose={onClose}
+       footer={
+@@ -304,9 +345,7 @@ const UploadDialog = ({
+             disabled={isBusy}
+             onClick={onClose}
+           >
+-            {entries.some((entry) => entry.status === "done")
+-              ? "Close"
+-              : "Cancel"}
++            {doneCount ? "Close" : "Cancel"}
+           </button>
+           <button
+             type="button"
+@@ -320,7 +359,7 @@ const UploadDialog = ({
+               <LuUpload size={16} />
+             )}
+             {isBusy
+-              ? "Uploading"
++              ? `Uploading, ${doneCount} of ${entries.length} done`
+               : pending.length > 1
+                 ? `Upload ${pending.length} files`
+                 : "Upload"}
+@@ -329,9 +368,43 @@ const UploadDialog = ({
+       }
+     >
+       <div className="space-y-4">
++        {folderName && (
++          <p className="flex items-center gap-2.5 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2.5">
++            <LuFolder size={18} className="shrink-0 text-blue-600" />
++            <span className="min-w-0 [overflow-wrap:anywhere]">
++              Upload to <strong className="text-gray-900">{folderName}</strong>
++            </span>
++          </p>
++        )}
++        {folders && (
++          <label className="block">
++            <span className="mb-1.5 block font-medium text-gray-700">
++              Upload to {noun}
++            </span>
++            <select
++              value={targetFolder}
++              disabled={isBusy}
++              aria-invalid={showErrors && !targetFolder}
++              onChange={(event) => setTargetFolder(event.target.value)}
++              className="form-input"
++            >
++              <option value="">Choose a {noun}</option>
++              {folders.map((folder) => (
++                <option key={folder.folder_id} value={folder.folder_id}>
++                  {folder.folder_name}
++                </option>
++              ))}
++            </select>
++            {showErrors && !targetFolder && (
++              <span role="alert" className="mt-1 block text-xs text-red-600">
++                Choose the {noun} to upload to
++              </span>
++            )}
++          </label>
++        )}
+         <div
+           {...getRootProps()}
+-          className={`flex cursor-pointer flex-col items-center rounded-xl border border-dashed px-4 text-center transition-colors duration-150 ${
++          className={`flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed px-4 text-center transition-colors duration-150 ${
+             entries.length ? "py-4" : "py-9"
+           } ${
+             isBusy
+@@ -342,13 +415,22 @@ const UploadDialog = ({
+           }`}
+         >
+           <input {...getInputProps({ accept: "image/*,video/*" })} />
+-          <LuUpload size={20} className="text-gray-500" />
+-          <p className="mt-2 text-gray-600">
+-            Drop files here or{" "}
+-            <span className="font-medium text-blue-600">choose files</span>
++          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 text-blue-700">
++            <LuUpload size={20} />
++          </span>
++          <p className="mt-2 text-sm text-gray-800">
++            {isDragActive ? (
++              <span className="font-semibold text-blue-700">Drop the files to add them</span>
++            ) : (
++              <>
++                Drop {entries.length ? "more " : ""}photos and videos here or{" "}
++                <span className="font-semibold text-blue-700">choose files</span>
++              </>
++            )}
+           </p>
+-          <p className="mt-0.5 text-xs text-gray-500">
+-            Videos: MP4, WebM, OGG, MOV. Images: JPG, PNG, WebP, GIF.
++          <p className="mt-1 text-xs text-gray-600">
++            Videos: MP4, M4V, WebM, MOV. Images: JPG, PNG, WebP, GIF. Up to {MAX_MB} MB
++            per file.
+           </p>
+         </div>
+ 
+@@ -359,12 +441,17 @@ const UploadDialog = ({
+           >
+             <LuCircleAlert size={16} className="mt-0.5 shrink-0" />
+             <span className="min-w-0 break-words">
+-              Not added, because the file type isn't supported:{" "}
+-              {rejected.join(", ")}
++              Not added: {rejected.join(", ")}
+             </span>
+           </p>
+         )}
+ 
++        {!isBusy && failedCount > 0 && (
++          <p role="alert" className="font-medium text-gray-900">
++            {doneCount} uploaded, {failedCount} failed. Failed files can be tried again.
++          </p>
++        )}
++
+         {entries.length > 0 && (
+           <ul className="space-y-2">
+             {entries.map((entry) => (
+@@ -372,7 +459,6 @@ const UploadDialog = ({
+                 key={entry.id}
+                 entry={entry}
+                 isBusy={isBusy}
+-                showErrors={showErrors}
+                 onRename={(id, name) => updateEntry(id, { name })}
+                 onRemove={(id) =>
+                   setEntries((current) =>
+@@ -385,32 +471,6 @@ const UploadDialog = ({
+           </ul>
+         )}
+ 
+-        {folders && (
+-          <label className="block">
+-            <span className="mb-1.5 block font-medium text-gray-700">
+-              Folder
+-            </span>
+-            <select
+-              value={targetFolder}
+-              disabled={isBusy}
+-              onChange={(event) => setTargetFolder(event.target.value)}
+-              className="form-input"
+-            >
+-              <option value="">Choose a folder</option>
+-              {folders.map((folder) => (
+-                <option key={folder.folder_id} value={folder.folder_id}>
+-                  {folder.folder_name}
+-                </option>
+-              ))}
+-            </select>
+-            {showErrors && !targetFolder && (
+-              <span className="mt-1 block text-xs text-red-600">
+-                Choose the folder to upload to
+-              </span>
+-            )}
+-          </label>
+-        )}
+-
+         <label className="block">
+           <span className="mb-1.5 block font-medium text-gray-700">
+             Description{" "}
+@@ -421,12 +481,21 @@ const UploadDialog = ({
+             </span>
+           </span>
+           <textarea
+-            rows={2}
++            rows={3}
+             value={description}
+             disabled={isBusy}
++            aria-describedby="upload-description-help"
++            placeholder="For example, folder attachment for a 10 mm bottom hem. Removes the pressing step before sewing."
+             onChange={(event) => setDescription(event.target.value)}
+             className="form-input resize-none"
+           />
++          <span
++            id="upload-description-help"
++            className="mt-1 block text-xs text-gray-600"
++          >
++            Say what it is, which operation or machine it is for, and what it
++            improves. Other factories read this, and the search uses it.
++          </span>
+         </label>
+       </div>
+     </Modal>
+diff --git a/client/src/components/UploadMachine.jsx b/client/src/components/UploadMachine.jsx
+index 73a3c4f..48e6bdf 100644
+--- a/client/src/components/UploadMachine.jsx
++++ b/client/src/components/UploadMachine.jsx
+@@ -9,7 +9,9 @@ import {
+ } from "react-icons/lu";
+ import { useSingleSave } from "../hooks/useSingleSave";
+ import { formatFileSize } from "../utils/format";
++import { trackUpload, UPLOAD_START } from "../utils/uploadProgress";
+ import Modal from "./ui/Modal";
++import UploadProgress from "./ui/UploadProgress";
+ 
+ const apiUrl = import.meta.env.VITE_API_URL;
+ const MAX_SIZE = 10 * 1024 * 1024;
+@@ -119,7 +121,8 @@ const UploadMachine = ({ onClose, onImported }) => {
+   const [file, setFile] = useState(null);
+   const [error, setError] = useState(null);
+   const [result, setResult] = useState(null);
+-  const [isUploading, setIsUploading] = useState(false);
++  const [progress, setProgress] = useState(null);
++  const isUploading = progress !== null;
+   const [isDragging, setIsDragging] = useState(false);
+ 
+   const chooseFile = (chosen) => {
+@@ -130,7 +133,7 @@ const UploadMachine = ({ onClose, onImported }) => {
+   };
+ 
+   const handleUpload = useSingleSave(async () => {
+-    setIsUploading(true);
++    setProgress(UPLOAD_START);
+     setError(null);
+     const data = new FormData();
+     data.append("excelFile", file);
+@@ -138,14 +141,18 @@ const UploadMachine = ({ onClose, onImported }) => {
+       const response = await axios.post(
+         `${apiUrl}/api/machine/uploadExcel`,
+         data,
+-        { withCredentials: true, timeout: 30000 },
++        {
++          withCredentials: true,
++          timeout: 30000,
++          onUploadProgress: trackUpload(setProgress, file.size),
++        },
+       );
+       setResult(response.data.data);
+     } catch (err) {
+       console.error("Machine upload error:", err);
+       setError(getUploadError(err));
+     } finally {
+-      setIsUploading(false);
++      setProgress(null);
+       // Some machines can be saved even when the answer did not arrive
+       onImported();
+     }
+@@ -240,6 +247,14 @@ const UploadMachine = ({ onClose, onImported }) => {
+             </span>
+           </label>
+ 
++          {progress && (
++            <UploadProgress
++              name={file.name}
++              savingText="Adding the machines"
++              {...progress}
++            />
++          )}
++
+           {error && (
+             <p
+               role="alert"
+diff --git a/client/src/components/admin/AddStyle.jsx b/client/src/components/admin/AddStyle.jsx
+index 35bb2ec..93e09ce 100644
+--- a/client/src/components/admin/AddStyle.jsx
++++ b/client/src/components/admin/AddStyle.jsx
+@@ -3,11 +3,9 @@ import { useNavigate } from "react-router-dom";
+ import axios from "axios";
+ import {
+   LuDownload,
+-  LuLayoutGrid,
+   LuPlus,
+   LuSearch,
+   LuShirt,
+-  LuTable2,
+   LuX,
+ } from "react-icons/lu";
+ import useCustomer from "../../hooks/useCustomer";
+@@ -16,6 +14,7 @@ import useSeasons from "../../hooks/useSeasons";
+ import { useStyleFilters } from "../../hooks/useStyleFilters";
+ import useStyles from "../../hooks/useStyles";
+ import { useScrollReturn } from "../../hooks/useScrollReturn";
++import { useStoredView } from "../../hooks/useStoredView";
+ import {
+   alertNotAllowed,
+   confirmDelete,
+@@ -36,6 +35,7 @@ import PageHeader from "../PageHeader";
+ import FilePreview from "../ui/FilePreview";
+ import Pagination from "../ui/Pagination";
+ import { EmptyState, ErrorState, SkeletonRows } from "../ui/States";
++import ViewSwitch from "../ui/ViewSwitch";
+ import StyleCard from "./StyleCard";
+ import StyleDrawer from "./StyleDrawer";
+ import StyleFilters from "./StyleFilters";
+@@ -44,10 +44,6 @@ import StyleTable from "./StyleTable";
+ 
+ const apiUrl = import.meta.env.VITE_API_URL;
+ const VIEW_KEY = "styleView";
+-const VIEWS = [
+-  { id: "grid", label: "Grid", icon: <LuLayoutGrid size={15} /> },
+-  { id: "table", label: "Table", icon: <LuTable2 size={15} /> },
+-];
+ 
+ const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+ 
+@@ -83,9 +79,7 @@ const AddStyle = ({ userRole }) => {
+     closeStyle,
+   } = useStyleFilters();
+ 
+-  const [view, setView] = useState(
+-    localStorage.getItem(VIEW_KEY) === "table" ? "table" : "grid",
+-  );
++  const [view, setView] = useStoredView(VIEW_KEY);
+   // { style } while the form is open. No style means a new one
+   const [form, setForm] = useState(null);
+   // { style, index } of the drawing that is enlarged
+@@ -170,11 +164,6 @@ const AddStyle = ({ userRole }) => {
+     if (isPreviewOpen && !counts) loadCounts();
+   }, [isPreviewOpen, counts, loadCounts]);
+ 
+-  const changeView = (id) => {
+-    setView(id);
+-    localStorage.setItem(VIEW_KEY, id);
+-  };
+-
+   const handlePage = (next) => {
+     setPage(next);
+     top.current?.scrollIntoView({ block: "start" });
+@@ -318,22 +307,7 @@ const AddStyle = ({ userRole }) => {
+               </option>
+             ))}
+           </select>
+-          <div className="tabs" role="group" aria-label="View">
+-            {VIEWS.map(({ id, label, icon }) => (
+-              <button
+-                key={id}
+-                type="button"
+-                aria-pressed={view === id}
+-                className={`tab flex items-center gap-1.5 ${
+-                  view === id ? "tab-active bg-white shadow-card" : ""
+-                }`}
+-                onClick={() => changeView(id)}
+-              >
+-                {icon}
+-                {label}
+-              </button>
+-            ))}
+-          </div>
++          <ViewSwitch view={view} onChange={setView} />
+         </div>
+       </div>
+ 
+diff --git a/client/src/components/admin/StyleDrawer.jsx b/client/src/components/admin/StyleDrawer.jsx
+index 8c702a4..a21ce03 100644
+--- a/client/src/components/admin/StyleDrawer.jsx
++++ b/client/src/components/admin/StyleDrawer.jsx
+@@ -7,6 +7,7 @@ import { LuShirt } from "react-icons/lu";
+ import { useSingleSave } from "../../hooks/useSingleSave";
+ import { alertNotAllowed, toastSuccess } from "../../utils/dialogs";
+ import { getStyleImages } from "../../utils/styles";
++import { trackUpload, UPLOAD_START } from "../../utils/uploadProgress";
+ import FormDrawer from "../ui/FormDrawer";
+ import FormField from "../ui/FormField";
+ import StyleImageField from "./StyleImageField";
+@@ -90,6 +91,8 @@ const StyleDrawer = ({
+ }) => {
+   const navigate = useNavigate();
+   const [saveError, setSaveError] = useState(null);
++  // Only while new images are sent
++  const [progress, setProgress] = useState(null);
+   const isEditing = Boolean(style);
+   const [saved] = useState({
+     front: getSaved(style, "front"),
+@@ -98,11 +101,14 @@ const StyleDrawer = ({
+ 
+   const handleSubmit = useSingleSave(async (values) => {
+     setSaveError(null);
++    const hasNewImage = Boolean(values.frontImage?.file || values.backImage?.file);
++    if (hasNewImage) setProgress(UPLOAD_START);
+     const formData = getFormData(values, saved, isEditing);
+     const config = {
+       headers: { "Content-Type": "multipart/form-data" },
+       withCredentials: true,
+       timeout: 30000,
++      onUploadProgress: hasNewImage ? trackUpload(setProgress) : undefined,
+     };
+     try {
+       if (isEditing) {
+@@ -127,6 +133,8 @@ const StyleDrawer = ({
+         return;
+       }
+       setSaveError(getSaveError(error, isEditing));
++    } finally {
++      setProgress(null);
+     }
+   });
+ 
+@@ -183,6 +191,7 @@ const StyleDrawer = ({
+       }
+       saveLabel="Save Style"
+       saveError={saveError}
++      progress={progress && { name: "images", savingText: "Saving the style", ...progress }}
+       onClose={onClose}
+     >
+       <section>
+diff --git a/client/src/components/admin/StyleFilters.jsx b/client/src/components/admin/StyleFilters.jsx
+index a997358..96957ac 100644
+--- a/client/src/components/admin/StyleFilters.jsx
++++ b/client/src/components/admin/StyleFilters.jsx
+@@ -25,37 +25,46 @@ const SeasonChip = ({ name, count, isActive, onClick }) => {
+   );
+ };
+ 
+-// seasons: { id, name, count }, where count follows the other filters
++// seasons: { id, name, count }, where count follows the other filters.
++// end and summary: more controls and the count, for a toolbar of two rows
+ const StyleFilters = ({
+   filters,
+   factories,
+   customers,
+   seasons,
+   onChange,
++  alsoCtrlB,
++  end,
++  summary,
+ }) => {
+   const setSeason = (season) => onChange({ season });
+   return (
+-    <div className="mt-6 space-y-3">
++    <div className={end ? "mt-4 space-y-2.5" : "mt-6 space-y-3"}>
+       <div className="flex flex-wrap items-center gap-3">
+         <SearchInput
++          alsoCtrlB={alsoCtrlB}
+           value={filters.search}
+           onChange={(search) => onChange({ search })}
+           placeholder="Number, name, description"
+         />
+-        <FilterSelect
+-          label="Factory"
+-          all="All factories"
+-          value={filters.factory}
+-          options={factories}
+-          onChange={(factory) => onChange({ factory })}
+-        />
+-        <FilterSelect
+-          label="Customer"
+-          all="All customers"
+-          value={filters.customer}
+-          options={customers}
+-          onChange={(customer) => onChange({ customer })}
+-        />
++        {(factories.length > 0 || filters.factory) && (
++          <FilterSelect
++            label="Factory"
++            all="All factories"
++            value={filters.factory}
++            options={factories}
++            onChange={(factory) => onChange({ factory })}
++          />
++        )}
++        {(customers.length > 0 || filters.customer) && (
++          <FilterSelect
++            label="Customer"
++            all="All customers"
++            value={filters.customer}
++            options={customers}
++            onChange={(customer) => onChange({ customer })}
++          />
++        )}
+         {seasons.length > MAX_CHIPS && (
+           <FilterSelect
+             label="Season"
+@@ -69,19 +78,25 @@ const StyleFilters = ({
+           />
+         )}
+       </div>
+-      {seasons.length > 0 && seasons.length <= MAX_CHIPS && (
+-        <div role="group" aria-label="Season" className="flex flex-wrap gap-2">
+-          {seasons.map(({ id, name, count }) => (
+-            <SeasonChip
+-              key={id}
+-              name={name}
+-              count={count}
+-              isActive={filters.season === id}
+-              onClick={() => setSeason(filters.season === id ? "" : id)}
+-            />
+-          ))}
+-        </div>
+-      )}
++      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 empty:hidden">
++        {seasons.length > 0 && seasons.length <= MAX_CHIPS && (
++          <div role="group" aria-label="Season" className="flex flex-wrap gap-2">
++            {seasons.map(({ id, name, count }) => (
++              <SeasonChip
++                key={id}
++                name={name}
++                count={count}
++                isActive={filters.season === id}
++                onClick={() => setSeason(filters.season === id ? "" : id)}
++              />
++            ))}
++          </div>
++        )}
++        {summary}
++        {end && (
++          <div className="ml-auto flex items-center gap-3">{end}</div>
++        )}
++      </div>
+     </div>
+   );
+ };
+diff --git a/client/src/components/admin/StyleImage.jsx b/client/src/components/admin/StyleImage.jsx
+index 5227cee..86fb8cd 100644
+--- a/client/src/components/admin/StyleImage.jsx
++++ b/client/src/components/admin/StyleImage.jsx
+@@ -29,7 +29,7 @@ const StyleImage = ({ images, alt = "", compact = false }) => {
+   }
+ 
+   return (
+-    <span className="relative block h-full w-full bg-white">
++    <span className="relative block h-full w-full bg-paper">
+       {!isLoaded && (
+         <span className="skeleton absolute inset-0 rounded-none" />
+       )}
+diff --git b/client/src/components/collections/CollectionBrowser.jsx b/client/src/components/collections/CollectionBrowser.jsx
+new file mode 100644
+index 0000000..eda789c
+--- /dev/null
++++ b/client/src/components/collections/CollectionBrowser.jsx
+@@ -0,0 +1,325 @@
++import { useState } from "react";
++import { Link } from "react-router-dom";
++import {
++  LuArrowRight,
++  LuClock3,
++  LuFolder,
++  LuFolderPlus,
++  LuImages,
++  LuLightbulb,
++  LuSearch,
++  LuUpload,
++} from "react-icons/lu";
++import { useAddressParams } from "../../hooks/useAddressParams";
++import { useAuth } from "../../hooks/useAuth";
++import { useCollections } from "../../hooks/useCollections";
++import { useFolderActions } from "../../hooks/useFolderActions";
++import { useScrollReturn } from "../../hooks/useScrollReturn";
++import {
++  COLLECTION_SORTS,
++  FILE_SORTS,
++  isMatch,
++  isOwnFile,
++  plural,
++} from "../../utils/collections";
++import { deleteCollectionFile } from "../../utils/deleteCollectionFile";
++import PageHeader from "../PageHeader";
++import UploadDialog from "../UploadDialog";
++import SearchInput from "../ui/SearchInput";
++import { EmptyState, ErrorState } from "../ui/States";
++import AllMedia from "./AllMedia";
++import CollectionCard from "./CollectionCard";
++import MediaTile from "./MediaTile";
++import SectionHeading from "./SectionHeading";
++
++const MAX_TILES = 6;
++
++const SkeletonCards = () => (
++  <div role="status" aria-label="Loading collections" className="style-grid mt-4">
++    {Array.from({ length: 8 }, (_, index) => (
++      <div key={index} className="card overflow-hidden">
++        <div className="skeleton aspect-[16/10] rounded-none" />
++        <div className="space-y-3 p-4">
++          <div className="skeleton h-5 w-3/4" />
++          <div className="skeleton h-10 w-full" />
++        </div>
++      </div>
++    ))}
++  </div>
++);
++
++// Files that could not be read must not look like empty collections
++const FilesNotice = ({ isSessionOver, onRetry }) => (
++  <div
++    role="alert"
++    className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900"
++  >
++    {isSessionOver
++      ? "Your session has ended. Log in again to see the files."
++      : "The files of some collections could not be read, so their counts are missing."}
++    {isSessionOver ? (
++      <Link to="/" className="btn btn-secondary btn-sm">
++        Log in
++      </Link>
++    ) : (
++      <button type="button" className="btn btn-secondary btn-sm" onClick={onRetry}>
++        Try again
++      </button>
++    )}
++  </div>
++);
++
++// The newest files, or those that match the search. Six at most, in one row
++const MediaRow = ({ items, isSearch, allLink, getLink }) => (
++  <section aria-labelledby="media-row" className="mt-6">
++    <SectionHeading
++      id="media-row"
++      icon={isSearch ? <LuImages size={18} /> : <LuClock3 size={18} />}
++      tone="indigo"
++      title={isSearch ? "Matching media" : "Recently shared"}
++      count={isSearch ? plural(items.length, "file") : undefined}
++    >
++      {items.length > 0 && (
++        <Link
++          to={allLink}
++          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-blue-700 transition-colors duration-150 hover:bg-blue-100 active:bg-blue-200"
++        >
++          View all
++          <span className="sr-only">{isSearch ? "matching media" : "shared media"}</span>
++          <LuArrowRight size={15} />
++        </Link>
++      )}
++    </SectionHeading>
++    {items.length > 0 ? (
++      // The padding leaves room for the focus ring
++      <ul className="-mx-1 mt-2 grid auto-cols-[minmax(10.5rem,15rem)] grid-flow-col justify-start gap-3 overflow-x-auto p-1 pb-2">
++        {items.slice(0, MAX_TILES).map((item) => (
++          <MediaTile key={item.id} item={item} to={getLink(item)} />
++        ))}
++      </ul>
++    ) : (
++      <p className="mt-3 text-sm text-gray-600">No file name or description matches.</p>
++    )}
++  </section>
++);
++
++// Start page of a kind of collections. The search looks through collections and
++// files, and shows both. The order is that of the collections
++const Overview = ({ kind, data, actions, media, params, change, getLink }) => {
++  const { collections, status, isSessionOver, refresh, retry } = data;
++  const [isUploadOpen, setIsUploadOpen] = useState(false);
++  const isReady = status === "ready";
++  useScrollReturn(isReady);
++
++  const search = params.get("q") ?? "";
++  const sort = params.get("sort") in COLLECTION_SORTS ? params.get("sort") : "updated";
++  const keyword = search.trim().toLowerCase();
++  const matchingMedia = media.filter((item) => isMatch(item, keyword));
++  const matches = collections
++    .map((collection) => ({
++      collection,
++      matchCount: keyword
++        ? matchingMedia.filter(({ folderId }) => folderId === collection.id).length
++        : 0,
++    }))
++    .filter(({ collection, matchCount }) => matchCount || isMatch(collection, keyword))
++    .sort((a, b) => COLLECTION_SORTS[sort].compare(a.collection, b.collection));
++  const isCounting = collections.some(({ items }) => items === undefined);
++  const hasFailed = collections.some(({ items }) => items === null);
++  const hasMediaRow = isReady && !isCounting && (keyword ? !hasFailed || media.length : media.length);
++
++  const newButton = (className) => (
++    <button type="button" className={`btn ${className}`} onClick={actions.create}>
++      <LuFolderPlus size={16} />
++      New collection
++    </button>
++  );
++
++  return (
++    <div className="px-4 py-6 md:px-8">
++      <PageHeader title={kind.title} intro={kind.intro}>
++        {newButton("btn-secondary")}
++        <button
++          type="button"
++          className="btn btn-primary"
++          onClick={() => setIsUploadOpen(true)}
++        >
++          <LuUpload size={16} />
++          Upload
++        </button>
++      </PageHeader>
++
++      <div className="mt-4 flex flex-wrap items-center gap-3">
++        <div className="w-full sm:w-auto sm:[&>div]:w-96">
++          <SearchInput
++            value={search}
++            onChange={(q) => change({ q })}
++            placeholder="Search collections and media"
++          />
++        </div>
++        <select
++          aria-label="Sort collections"
++          value={sort}
++          onChange={(event) => change({ sort: event.target.value })}
++          className="form-input !w-auto"
++        >
++          {Object.entries(COLLECTION_SORTS).map(([id, { label }]) => (
++            <option key={id} value={id}>
++              {label}
++            </option>
++          ))}
++        </select>
++        {keyword && (
++          <p className="text-sm text-gray-600">
++            Searches collection names, file names and descriptions
++          </p>
++        )}
++      </div>
++
++      {isReady && hasFailed && !isCounting && (
++        <FilesNotice isSessionOver={isSessionOver} onRetry={retry} />
++      )}
++
++      {hasMediaRow ? (
++        <MediaRow
++          items={keyword ? matchingMedia : media}
++          isSearch={Boolean(keyword)}
++          allLink={`${kind.path}?${new URLSearchParams({
++            view: "media",
++            ...(keyword && { q: search.trim() }),
++          })}`}
++          getLink={getLink}
++        />
++      ) : null}
++
++      <section
++        aria-labelledby="collections"
++        className={`mt-6 ${hasMediaRow ? "border-t border-gray-300 pt-6" : ""}`}
++      >
++        <SectionHeading
++          id="collections"
++          icon={<LuLightbulb size={18} />}
++          tone="amber"
++          title={keyword ? "Matching collections" : kind.collectionsTitle}
++          count={
++            isReady
++              ? keyword
++                ? `${matches.length} of ${collections.length}`
++                : plural(collections.length, "collection")
++              : undefined
++          }
++        />
++
++        {status === "loading" && <SkeletonCards />}
++        {status === "error" && (
++          <div className="mt-4">
++            <ErrorState
++              title="Collections could not be loaded"
++              text="Check your connection and try again."
++              onRetry={retry}
++            />
++          </div>
++        )}
++        {isReady && matches.length > 0 && (
++          <ul className="style-grid mt-4">
++            {matches.map(({ collection, matchCount }) => (
++              <CollectionCard
++                key={collection.id}
++                collection={collection}
++                matchCount={matchCount}
++                // Opens on the files that were found
++                to={`${kind.path}/${collection.id}${
++                  matchCount ? `?${new URLSearchParams({ q: search.trim() })}` : ""
++                }`}
++                onRename={() => actions.rename(collection.folder)}
++                onDelete={() => actions.remove(collection.folder)}
++              />
++            ))}
++          </ul>
++        )}
++        {isReady && matches.length === 0 && (
++          <div className="mt-4">
++            {keyword ? (
++              <EmptyState
++                icon={<LuSearch size={22} />}
++                title={isCounting ? "Still searching the files" : "No matching collections"}
++                text={`No collection or file ${isCounting ? "so far " : ""}matches "${search.trim()}".`}
++              >
++                <button
++                  type="button"
++                  className="btn btn-secondary"
++                  onClick={() => change({ q: "" })}
++                >
++                  Clear search
++                </button>
++              </EmptyState>
++            ) : (
++              <EmptyState
++                icon={<LuFolder size={22} />}
++                title="No collections yet"
++                text="Create a collection first, then add photos and videos to it."
++              >
++                {newButton("btn-primary")}
++              </EmptyState>
++            )}
++          </div>
++        )}
++      </section>
++
++      {isUploadOpen && (
++        <UploadDialog
++          kind={kind}
++          folders={[...collections]
++            .sort(COLLECTION_SORTS.name.compare)
++            .map(({ folder }) => folder)}
++          onUploaded={refresh}
++          onClose={() => setIsUploadOpen(false)}
++        />
++      )}
++    </div>
++  );
++};
++
++// All collections of a kind, or all their files when the address asks for them
++const CollectionBrowser = ({ kind }) => {
++  const data = useCollections(kind);
++  const actions = useFolderActions(kind, data.refresh);
++  const { user } = useAuth();
++  const [params, change] = useAddressParams();
++
++  const media = data.collections
++    .flatMap(({ name, items }) =>
++      (items ?? []).map((item) => ({ ...item, collectionName: name })),
++    )
++    .sort(FILE_SORTS.newest.compare);
++  const getLink = ({ folderId, id }) => `${kind.path}/${folderId}?media=${id}`;
++
++  // Until all files are there, and when some can't be read, the overview shows why
++  const isComplete =
++    data.status === "ready" && data.collections.every(({ items }) => items);
++  return params.get("view") === "media" && isComplete ? (
++    <AllMedia
++      kind={kind}
++      items={media}
++      params={params}
++      change={change}
++      getLink={getLink}
++      canDelete={(item) => isOwnFile(item, user)}
++      onDelete={async (item) => {
++        if (await deleteCollectionFile(kind, item)) data.refresh();
++      }}
++    />
++  ) : (
++    <Overview
++      kind={kind}
++      data={data}
++      actions={actions}
++      media={media}
++      params={params}
++      change={change}
++      getLink={getLink}
++    />
++  );
++};
++
++export default CollectionBrowser;
+diff --git b/client/src/components/collections/CollectionCard.jsx b/client/src/components/collections/CollectionCard.jsx
+new file mode 100644
+index 0000000..5fa28a1
+--- /dev/null
++++ b/client/src/components/collections/CollectionCard.jsx
+@@ -0,0 +1,64 @@
++import { Link } from "react-router-dom";
++import { LuArrowRight, LuPencil, LuTrash2 } from "react-icons/lu";
++import { plural } from "../../utils/collections";
++import { formatDate } from "../../utils/format";
++import ActionMenu from "../ui/ActionMenu";
++import CollectionCover from "./CollectionCover";
++import MediaCounts from "./MediaCounts";
++
++// The whole card opens the collection. The menu lies above that area.
++// matchCount: files that match the search
++const CollectionCard = ({ collection, to, matchCount, onRename, onDelete }) => {
++  const { name, updated } = collection;
++  return (
++    <li className="card group relative flex min-w-0 flex-col transition duration-200 focus-within:z-10 focus-within:border-blue-400 hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-raised has-[h2_a:focus-visible]:border-blue-600 has-[h2_a:focus-visible]:shadow-raised has-[h2_a:active]:translate-y-0 has-[h2_a:active]:border-blue-600 has-[h2_a:active]:shadow-card">
++      <div className="relative overflow-hidden rounded-t-xl border-b border-gray-200">
++        <CollectionCover collection={collection} />
++      </div>
++      <div className="flex flex-1 flex-col p-4">
++        <div className="flex items-start justify-between gap-1">
++          <h2 className="min-w-0 font-display text-lg font-bold leading-6 tracking-tight text-gray-900 [overflow-wrap:anywhere]">
++            <Link
++              to={to}
++              title={name}
++              className="line-clamp-2 transition-colors duration-150 after:absolute after:inset-0 after:rounded-xl focus-visible:ring-0 focus-visible:ring-offset-0 group-hover:text-blue-700"
++            >
++              {name}
++            </Link>
++          </h2>
++          <div className="relative -mr-2 -mt-1 shrink-0">
++            <ActionMenu
++              label={`Actions for ${name}`}
++              items={[
++                { label: "Rename", icon: <LuPencil size={16} />, onSelect: onRename },
++                {
++                  label: "Delete",
++                  icon: <LuTrash2 size={16} />,
++                  danger: true,
++                  onSelect: onDelete,
++                },
++              ]}
++            />
++          </div>
++        </div>
++        <p className="mt-0.5 min-h-5 text-gray-600">
++          {updated && `Updated ${formatDate(updated)}`}
++        </p>
++        {matchCount > 0 && (
++          <p className="mt-1 font-semibold text-blue-700">
++            {plural(matchCount, "matching file")}
++          </p>
++        )}
++        <div className="mt-auto pt-3">
++          <MediaCounts collection={collection} />
++        </div>
++        <span aria-hidden="true" className="btn btn-tint card-action mt-3 min-h-11">
++          Open collection
++          <LuArrowRight size={15} />
++        </span>
++      </div>
++    </li>
++  );
++};
++
++export default CollectionCard;
+diff --git b/client/src/components/collections/CollectionCover.jsx b/client/src/components/collections/CollectionCover.jsx
+new file mode 100644
+index 0000000..dbd4653
+--- /dev/null
++++ b/client/src/components/collections/CollectionCover.jsx
+@@ -0,0 +1,62 @@
++import { useState } from "react";
++import { LuImages } from "react-icons/lu";
++import FileThumbnail from "../ui/FileThumbnail";
++
++const TONES = [
++  { surface: "bg-cyan-50", back: "bg-cyan-600", front: "from-cyan-300 to-cyan-400", icon: "text-cyan-300" },
++  { surface: "bg-amber-50", back: "bg-amber-500", front: "from-amber-200 to-amber-300", icon: "text-amber-300" },
++  { surface: "bg-blue-50", back: "bg-blue-500", front: "from-blue-200 to-blue-300", icon: "text-blue-300" },
++  { surface: "bg-violet-50", back: "bg-violet-500", front: "from-violet-200 to-violet-300", icon: "text-violet-300" },
++];
++// Files that are tried before the sheet in the folder stays blank
++const MAX_TRIES = 3;
++
++// A folder with a picture sticking out: the newest image of the collection,
++// otherwise one from its newest video. The colour follows the ID, so a
++// collection keeps it when the list is sorted
++const CollectionCover = ({ collection: { id, items } }) => {
++  const [failedIds, setFailedIds] = useState([]);
++  const files = items ?? [];
++  const cover =
++    failedIds.length < MAX_TRIES &&
++    [
++      ...files.filter(({ isVideo }) => !isVideo),
++      ...files.filter(({ isVideo }) => isVideo),
++    ].find((item) => !failedIds.includes(item.id));
++  const { surface, back, front, icon } = TONES[id % TONES.length];
++
++  return (
++    <span className={`relative block aspect-[16/10] w-full overflow-hidden ${surface}`}>
++      <span
++        className={`absolute left-[9%] top-[8%] h-[16%] w-[34%] rounded-t-lg ${back}`}
++      />
++      <span className={`absolute inset-x-[9%] bottom-0 top-[16%] rounded-tr-lg ${back}`} />
++      {files.length > 1 && (
++        <span className="absolute inset-x-[19%] top-[21%] aspect-video -rotate-3 rounded-md bg-paper/80 shadow-card" />
++      )}
++      <span className="absolute inset-x-[17%] top-[23%] overflow-hidden rounded-md border-[3px] border-paper bg-paper shadow-raised transition-transform duration-200 group-hover:-translate-y-1.5">
++        {cover ? (
++          <FileThumbnail
++            key={cover.id}
++            item={cover}
++            hidesPlay
++            onFail={() => setFailedIds((ids) => [...ids, cover.id])}
++          />
++        ) : (
++          <span
++            className={`flex aspect-video w-full justify-center pt-[12%] ${
++              items === undefined ? "animate-pulse bg-gray-200" : icon
++            }`}
++          >
++            {items !== undefined && <LuImages size={26} />}
++          </span>
++        )}
++      </span>
++      <span
++        className={`absolute inset-x-[6%] bottom-0 h-[23%] rounded-t-xl border-t border-white/60 bg-gradient-to-b shadow-[0_-3px_8px_#0f172a1f] ${front}`}
++      />
++    </span>
++  );
++};
++
++export default CollectionCover;
+diff --git b/client/src/components/collections/CollectionOverview.jsx b/client/src/components/collections/CollectionOverview.jsx
+new file mode 100644
+index 0000000..0bb4afa
+--- /dev/null
++++ b/client/src/components/collections/CollectionOverview.jsx
+@@ -0,0 +1,65 @@
++import { LuPencil, LuTrash2, LuUpload } from "react-icons/lu";
++import { formatDate, formatFileSize } from "../../utils/format";
++import ActionMenu from "../ui/ActionMenu";
++import CollectionCover from "./CollectionCover";
++import MediaCounts from "./MediaCounts";
++
++const Fact = ({ label, children }) => (
++  <div className="min-w-0">
++    <dt className="text-xs text-gray-600">{label}</dt>
++    <dd className="font-medium text-gray-900">{children}</dd>
++  </div>
++);
++
++// Heading of the page of one collection
++const CollectionOverview = ({ title, collection, onUpload, onRename, onDelete }) => {
++  const { name, items, created, updated } = collection;
++  const size = items.reduce((total, item) => total + item.size, 0);
++  return (
++    <section className="card flex flex-col gap-4 p-4 sm:flex-row sm:gap-5">
++      <div className="hidden w-48 shrink-0 self-start overflow-hidden rounded-lg border border-gray-200 sm:block">
++        <CollectionCover collection={collection} />
++      </div>
++      <div className="flex min-w-0 flex-1 flex-col gap-3">
++        <div className="flex flex-wrap items-start justify-between gap-3">
++          <div className="min-w-0 flex-1 basis-48">
++            <p className="eyebrow">{title}</p>
++            <h1 className="mt-0.5 font-display text-2xl font-bold leading-8 tracking-tight text-gray-900 [overflow-wrap:anywhere]">
++              {name}
++            </h1>
++          </div>
++          <div className="flex items-center gap-1">
++            <button type="button" className="btn btn-primary" onClick={onUpload}>
++              <LuUpload size={16} />
++              Upload
++            </button>
++            <ActionMenu
++              label={`Actions for ${name}`}
++              items={[
++                { label: "Rename", icon: <LuPencil size={16} />, onSelect: onRename },
++                {
++                  label: "Delete",
++                  icon: <LuTrash2 size={16} />,
++                  danger: true,
++                  onSelect: onDelete,
++                },
++              ]}
++            />
++          </div>
++        </div>
++        <div className="mt-auto flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
++          <dl className="flex flex-wrap gap-x-8 gap-y-2">
++            <Fact label="Last updated">{formatDate(updated)}</Fact>
++            <Fact label="Created">{formatDate(created)}</Fact>
++            {size > 0 && <Fact label="Total size">{formatFileSize(size)}</Fact>}
++          </dl>
++          <div className="text-sm">
++            <MediaCounts collection={collection} />
++          </div>
++        </div>
++      </div>
++    </section>
++  );
++};
++
++export default CollectionOverview;
+diff --git b/client/src/components/collections/CollectionPage.jsx b/client/src/components/collections/CollectionPage.jsx
+new file mode 100644
+index 0000000..c7fd375
+--- /dev/null
++++ b/client/src/components/collections/CollectionPage.jsx
+@@ -0,0 +1,115 @@
++import { useEffect } from "react";
++import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
++import { LuFolderSearch } from "react-icons/lu";
++import { useAuth } from "../../hooks/useAuth";
++import { useCollection } from "../../hooks/useCollection";
++import { FILE_SORTS, isOwnFile } from "../../utils/collections";
++import { EmptyState, ErrorState } from "../ui/States";
++import CollectionGallery from "./CollectionGallery";
++import CollectionViewer from "./CollectionViewer";
++
++const Skeleton = () => (
++  <div role="status" aria-label="Loading collection" className="px-4 py-6 md:px-8">
++    <div className="skeleton h-40 w-full rounded-xl" />
++    <div className="style-grid mt-5">
++      {Array.from({ length: 4 }, (_, index) => (
++        <div key={index} className="skeleton h-72 rounded-xl" />
++      ))}
++    </div>
++  </div>
++);
++
++const Content = ({ kind, folderId }) => {
++  const navigate = useNavigate();
++  const [params] = useSearchParams();
++  const setPageName = useOutletContext();
++  const { user } = useAuth();
++  const { collection, status, errorMessage, refresh, retry, removeFile } = useCollection(
++    kind,
++    folderId,
++  );
++
++  const path = `${kind.path}/${folderId}`;
++  // The rest of the address stays, so the gallery is the same on the way back
++  const getAddress = (mediaId) => {
++    const next = new URLSearchParams(params);
++    if (mediaId) next.set("media", mediaId);
++    else next.delete("media");
++    return next.size ? `${path}?${next}` : path;
++  };
++  const getLink = ({ id }) => getAddress(id);
++
++  const mediaId = params.get("media");
++  const { compare } = FILE_SORTS[params.get("sort")] ?? FILE_SORTS.newest;
++  const items = [...(collection?.items ?? [])].sort(compare);
++  const item = mediaId && items.find(({ id }) => String(id) === mediaId);
++
++  const name = collection?.name;
++  const itemName = item?.name;
++  useEffect(() => {
++    if (!name) return;
++    setPageName(itemName ? { title: itemName, parent: { title: name, path } } : name);
++    return () => setPageName(null);
++  }, [name, itemName, path, setPageName]);
++
++  const canDelete = (file) => isOwnFile(file, user);
++
++  if (status === "loading") return <Skeleton />;
++  if (status !== "ready") {
++    return (
++      <div className="px-4 py-6 md:px-8">
++        {status === "missing" ? (
++          <EmptyState
++            icon={<LuFolderSearch size={22} />}
++            title="Collection not found"
++            text="It may have been deleted."
++          >
++            <Link to={kind.path} className="btn btn-primary">
++              Go to {kind.title}
++            </Link>
++          </EmptyState>
++        ) : (
++          <ErrorState
++            title="The collection could not be loaded"
++            text={errorMessage}
++            onRetry={retry}
++          />
++        )}
++      </div>
++    );
++  }
++
++  return item ? (
++    <CollectionViewer
++      collection={collection}
++      items={items}
++      item={item}
++      path={getAddress()}
++      getLink={getLink}
++      canDelete={canDelete}
++      onDelete={async () => {
++        const position = items.indexOf(item);
++        const neighbour = items[position + 1] ?? items[position - 1];
++        if (await removeFile(item)) navigate(getAddress(neighbour?.id), { replace: true });
++      }}
++    />
++  ) : (
++    <CollectionGallery
++      kind={kind}
++      collection={collection}
++      getLink={getLink}
++      isFileMissing={Boolean(mediaId)}
++      canDelete={canDelete}
++      onRefresh={refresh}
++      onDeleteFile={removeFile}
++    />
++  );
++};
++
++// One collection: its gallery, or the viewer when the address names a file
++const CollectionPage = ({ kind }) => {
++  const { folderId } = useParams();
++  return <Content key={folderId} kind={kind} folderId={folderId} />;
++};
++
++export default CollectionPage;
+diff --git b/client/src/components/collections/CollectionViewer.jsx b/client/src/components/collections/CollectionViewer.jsx
+new file mode 100644
+index 0000000..be3a3c2
+--- /dev/null
++++ b/client/src/components/collections/CollectionViewer.jsx
+@@ -0,0 +1,216 @@
++import { useEffect, useState } from "react";
++import { Link } from "react-router-dom";
++import { LuChevronLeft, LuChevronRight, LuDownload, LuTrash2 } from "react-icons/lu";
++import { formatDate, formatFileSize, getExtension } from "../../utils/format";
++import { downloadFile } from "../../utils/styles";
++import PlaylistPanel from "../media/PlaylistPanel";
++import ReferenceImage from "../media/ReferenceImage";
++import VideoPlayer from "../media/VideoPlayer";
++import BackLink from "../ui/BackLink";
++import FileName from "../ui/FileName";
++import FilePreview from "../ui/FilePreview";
++import FileThumbnail from "../ui/FileThumbnail";
++
++// Kept while the user moves from one video to the next
++const DEFAULT_SETTINGS = { speed: 1, isLooping: false, isMuted: false, volume: 1 };
++
++const Fact = ({ label, children }) => (
++  <div className="min-w-0">
++    <dt className="text-xs text-gray-600">{label}</dt>
++    <dd className="font-medium text-gray-900 [overflow-wrap:anywhere]">{children}</dd>
++  </div>
++);
++
++const Entry = ({ item, isCurrent, to }) => (
++  <li>
++    <Link
++      to={to}
++      replace
++      title={item.name}
++      aria-current={isCurrent ? "true" : undefined}
++      className={`group flex gap-3 border-l-[3px] px-3 py-2.5 transition-colors duration-150 focus-visible:ring-inset focus-visible:ring-offset-0 ${
++        isCurrent ? "border-blue-600 bg-blue-50" : "border-transparent hover:bg-gray-50"
++      }`}
++    >
++      <span className="w-24 shrink-0 self-start overflow-hidden rounded-md">
++        <FileThumbnail item={item} isSmall />
++      </span>
++      <span className="min-w-0 flex-1">
++        <span
++          className={`line-clamp-2 leading-[18px] [overflow-wrap:anywhere] ${
++            isCurrent ? "font-semibold text-blue-700" : "font-medium text-gray-900"
++          }`}
++        >
++          <FileName name={item.name} />
++        </span>
++        <span className="mt-0.5 block text-xs text-gray-600">
++          <span className={`font-semibold ${item.isVideo ? "text-blue-700" : "text-cyan-800"}`}>
++            {item.isVideo ? "Video" : "Image"}
++          </span>
++          {" · "}
++          {formatDate(item.date)}
++        </span>
++      </span>
++    </Link>
++  </li>
++);
++
++const StepLink = ({ item, label, getLink, children }) => {
++  const className = "btn btn-secondary min-h-11 flex-1 sm:flex-none";
++  return item ? (
++    <Link
++      to={getLink(item)}
++      replace
++      title={item.name}
++      aria-label={`${label}: ${item.name}`}
++      className={className}
++    >
++      {children}
++    </Link>
++  ) : (
++    <button type="button" disabled className={className}>
++      {children}
++    </button>
++  );
++};
++
++// One photo or video of a collection, with the others beside it.
++// items: all files of the collection, in the order of the gallery
++const CollectionViewer = ({ collection, items, item, path, getLink, canDelete, onDelete }) => {
++  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
++  const [isEnlarged, setIsEnlarged] = useState(false);
++  const position = items.indexOf(item);
++  const extension = getExtension(item.name);
++
++  // The list can be far down on a phone
++  useEffect(() => {
++    window.scrollTo(0, 0);
++  }, [item.id]);
++
++  return (
++    <div className="px-4 py-5 [--media-height:68vh] md:px-8">
++      <BackLink to={path} />
++      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
++        <div className="min-w-0 flex-1 basis-72">
++          <p className="eyebrow [overflow-wrap:anywhere]">{collection.name}</p>
++          <h1 className="mt-0.5 font-display text-xl font-bold leading-7 tracking-tight text-gray-900 [overflow-wrap:anywhere] md:text-2xl md:leading-8">
++            <FileName name={item.name} />
++          </h1>
++        </div>
++        {items.length > 1 && (
++          <div className="flex w-full gap-2 sm:w-auto">
++            <StepLink label="Previous file" item={items[position - 1]} getLink={getLink}>
++              <LuChevronLeft size={18} />
++              Previous
++            </StepLink>
++            <StepLink label="Next file" item={items[position + 1]} getLink={getLink}>
++              Next
++              <LuChevronRight size={18} />
++            </StepLink>
++          </div>
++        )}
++      </div>
++
++      <div
++        className={`mt-4 grid gap-4 ${
++          items.length > 1
++            ? "xl:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] xl:grid-rows-[auto_1fr] xl:gap-5"
++            : ""
++        }`}
++      >
++        <section
++          aria-label="Media"
++          className="min-w-0 self-start overflow-hidden rounded-xl border border-gray-200 bg-white shadow-card"
++        >
++          {item.isVideo ? (
++            <VideoPlayer
++              key={item.id}
++              item={item}
++              settings={settings}
++              onSettings={(change) => setSettings((last) => ({ ...last, ...change }))}
++              onDownload={() => downloadFile(item)}
++            />
++          ) : (
++            <ReferenceImage key={item.id} item={item} onEnlarge={() => setIsEnlarged(true)} />
++          )}
++        </section>
++
++        {items.length > 1 && (
++          <PlaylistPanel
++            id="collection-playlist"
++            label={`Files in ${collection.name}`}
++            caption="In this collection"
++            title={collection.name}
++            position={position + 1}
++            count={items.length}
++            className="xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:self-start"
++          >
++            {items.map((entry) => (
++              <Entry
++                key={entry.id}
++                item={entry}
++                isCurrent={entry === item}
++                to={getLink(entry)}
++              />
++            ))}
++          </PlaylistPanel>
++        )}
++
++        <section className="card min-w-0 self-start p-4 sm:p-5 xl:col-start-1">
++          <div className="flex flex-wrap items-start justify-between gap-3">
++            <div className="min-w-0 flex-1 basis-60">
++              <h2 className="section-title">Description</h2>
++              <p
++                className={`mt-1 whitespace-pre-line text-sm leading-6 [overflow-wrap:anywhere] ${
++                  item.description ? "text-gray-800" : "text-gray-500"
++                }`}
++              >
++                {item.description || "No description was added"}
++              </p>
++            </div>
++            <div className="flex gap-2">
++              <button
++                type="button"
++                className="btn btn-secondary"
++                onClick={() => downloadFile(item)}
++              >
++                <LuDownload size={16} />
++                Download
++              </button>
++              {canDelete(item) && (
++                <button
++                  type="button"
++                  className="icon-btn icon-btn-danger p-2.5"
++                  title="Delete"
++                  aria-label={`Delete ${item.name}`}
++                  onClick={() => onDelete(item)}
++                >
++                  <LuTrash2 size={16} />
++                </button>
++              )}
++            </div>
++          </div>
++          <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2 border-t border-gray-200 pt-3">
++            <Fact label="Type">
++              {[item.isVideo ? "Video" : "Image", extension].filter(Boolean).join(" · ")}
++            </Fact>
++            <Fact label="Uploaded">{formatDate(item.date)}</Fact>
++            <Fact label="File size">{formatFileSize(item.size)}</Fact>
++          </dl>
++        </section>
++      </div>
++
++      {isEnlarged && !item.isVideo && (
++        <FilePreview
++          canZoom
++          items={[item]}
++          index={0}
++          onClose={() => setIsEnlarged(false)}
++          onDownload={downloadFile}
++        />
++      )}
++    </div>
++  );
++};
++
++export default CollectionViewer;
+diff --git b/client/src/components/collections/SectionHeading.jsx b/client/src/components/collections/SectionHeading.jsx
+new file mode 100644
+index 0000000..884d58d
+--- /dev/null
++++ b/client/src/components/collections/SectionHeading.jsx
+@@ -0,0 +1,28 @@
++const TONES = {
++  indigo: "bg-blue-100 text-blue-700",
++  teal: "bg-cyan-100 text-cyan-800",
++  amber: "bg-amber-100 text-amber-800",
++};
++
++// Heading of a part of the page. count: what it holds. children: its action
++const SectionHeading = ({ id, icon, tone, title, count, children }) => (
++  <div className="flex items-center gap-3">
++    <span
++      aria-hidden="true"
++      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${TONES[tone]}`}
++    >
++      {icon}
++    </span>
++    <h2 id={id} className="section-title min-w-0">
++      {title}
++    </h2>
++    {count !== undefined && (
++      <span aria-live="polite" className="shrink-0 text-sm font-medium text-gray-600">
++        {count}
++      </span>
++    )}
++    {children && <div className="ml-auto shrink-0">{children}</div>}
++  </div>
++);
++
++export default SectionHeading;
+diff --git b/client/src/components/operations/StyleOverview.jsx b/client/src/components/operations/StyleOverview.jsx
+new file mode 100644
+index 0000000..384f531
+--- /dev/null
++++ b/client/src/components/operations/StyleOverview.jsx
+@@ -0,0 +1,112 @@
++import { useState } from "react";
++import { LuMaximize2 } from "react-icons/lu";
++import { downloadFile, getStyleImages } from "../../utils/styles";
++import { SeasonBadge } from "../admin/StyleBadges";
++import StyleImage from "../admin/StyleImage";
++import FilePreview from "../ui/FilePreview";
++import MetricTile from "../ui/MetricTile";
++
++const Fact = ({ label, isLoading, children }) => (
++  <div className="min-w-0">
++    <dt className="text-xs text-gray-600">{label}</dt>
++    <dd className="mt-0.5 font-medium text-gray-900 [overflow-wrap:anywhere]">
++      {isLoading ? <span className="skeleton block h-4 w-24" /> : children || "N/A"}
++    </dd>
++  </div>
++);
++
++// Heading of the operations of one style.
++// details: the style with its drawing, factory, customer and season. Undefined
++// while loading. metrics: [label, value, tone]. children: the actions
++const StyleOverview = ({ style, details, metrics, children }) => {
++  const [viewerIndex, setViewerIndex] = useState(null);
++  const images = getStyleImages({ ...details, style_no: style.style_no });
++  const isLoading = details === undefined;
++  const description = style.style_description?.trim();
++
++  return (
++    <section className="card flex flex-col gap-4 p-4 sm:flex-row sm:gap-5">
++      <button
++        type="button"
++        disabled={!images.length}
++        aria-label={`Enlarge the drawing of ${style.style_no}`}
++        className="group relative h-32 w-full shrink-0 overflow-hidden rounded-lg border border-gray-200 transition-colors duration-150 enabled:hover:border-blue-600 disabled:cursor-default sm:w-40"
++        onClick={() => setViewerIndex(0)}
++      >
++        {isLoading ? (
++          <span className="skeleton block h-full rounded-none" />
++        ) : (
++          <StyleImage images={images} compact />
++        )}
++        {images.length > 0 && (
++          <span className="absolute right-1.5 top-1.5 rounded-md border border-gray-200 bg-white/95 p-1 text-gray-600 group-hover:text-blue-700">
++            <LuMaximize2 size={13} />
++          </span>
++        )}
++      </button>
++
++      <div className="flex min-w-0 flex-1 flex-col justify-between gap-4">
++        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
++          <div className="min-w-0">
++            <h1 className="page-title [overflow-wrap:anywhere]">
++              Style {style.style_no || "(no number)"}
++            </h1>
++            <p className="mt-0.5 text-sm text-gray-600 [overflow-wrap:anywhere]">
++              <span className="font-medium text-gray-900">
++                {style.style_name || "No name"}
++              </span>
++              {description && ` · ${description}`}
++            </p>
++          </div>
++          <div className="flex flex-wrap items-center gap-2">{children}</div>
++        </div>
++
++        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
++          <dl className="flex flex-wrap gap-x-8 gap-y-2">
++            <Fact label="Factory" isLoading={isLoading}>
++              {details?.factory?.factory_name}
++            </Fact>
++            <Fact label="Customer" isLoading={isLoading}>
++              {details?.customer?.customer_name}
++            </Fact>
++            <Fact label="Season" isLoading={isLoading}>
++              {details?.season && <SeasonBadge season={details.season} />}
++            </Fact>
++          </dl>
++          <dl
++            className={
++              metrics.length > 1
++                ? `grid w-full grid-cols-3 gap-2 sm:w-auto ${
++                    metrics.length > 3 ? "sm:grid-cols-5" : ""
++                  }`
++                : ""
++            }
++          >
++            {metrics.map(([label, value, tone]) => (
++              <MetricTile
++                key={label}
++                label={label}
++                value={value}
++                tone={tone}
++                className={metrics.length > 3 ? "sm:min-w-[104px]" : "sm:min-w-32"}
++              />
++            ))}
++          </dl>
++        </div>
++      </div>
++
++      {viewerIndex !== null && (
++        <FilePreview
++          canZoom
++          items={images}
++          index={viewerIndex}
++          onChange={setViewerIndex}
++          onClose={() => setViewerIndex(null)}
++          onDownload={downloadFile}
++        />
++      )}
++    </section>
++  );
++};
++
++export default StyleOverview;
+diff --git b/client/src/components/ui/BackLink.jsx b/client/src/components/ui/BackLink.jsx
+new file mode 100644
+index 0000000..4711ed0
+--- /dev/null
++++ b/client/src/components/ui/BackLink.jsx
+@@ -0,0 +1,20 @@
++import { LuArrowLeft } from "react-icons/lu";
++import { useNavigate } from "react-router-dom";
++
++// Goes back to the page before. A page that was opened directly has none, so
++// then it goes to `to`, with `state`
++const BackLink = ({ to, state, children = "Back" }) => {
++  const navigate = useNavigate();
++  return (
++    <button
++      type="button"
++      className="mb-3 inline-flex items-center gap-1.5 rounded text-sm font-semibold text-gray-600 transition-colors duration-150 hover:text-blue-700"
++      onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate(to, { state }))}
++    >
++      <LuArrowLeft size={16} />
++      {children}
++    </button>
++  );
++};
++
++export default BackLink;
+diff --git b/client/src/components/ui/ErrorNote.jsx b/client/src/components/ui/ErrorNote.jsx
+new file mode 100644
+index 0000000..642bd8f
+--- /dev/null
++++ b/client/src/components/ui/ErrorNote.jsx
+@@ -0,0 +1,14 @@
++import { LuCircleAlert } from "react-icons/lu";
++
++// Message inside a form or dialog about something that went wrong
++const ErrorNote = ({ children }) => (
++  <p
++    role="alert"
++    className="flex gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[13px] text-red-700"
++  >
++    <LuCircleAlert size={18} className="shrink-0" />
++    <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
++  </p>
++);
++
++export default ErrorNote;
+diff --git b/client/src/components/ui/FileCard.jsx b/client/src/components/ui/FileCard.jsx
+new file mode 100644
+index 0000000..77b38ce
+--- /dev/null
++++ b/client/src/components/ui/FileCard.jsx
+@@ -0,0 +1,68 @@
++import { LuDownload, LuTrash2 } from "react-icons/lu";
++import { formatDate, formatFileSize, formatLength, getExtension } from "../../utils/format";
++import FileThumbnail from "./FileThumbnail";
++
++// Photo or video in a grid. Delete is only shown when onDelete is given
++const FileCard = ({ item, onOpen, onDownload, onDelete }) => (
++  <article className="card group flex min-w-0 flex-col overflow-hidden transition duration-200 hover:border-blue-400 hover:shadow-raised">
++    <button
++      type="button"
++      onClick={onOpen}
++      aria-label={`${item.isVideo ? "Play" : "Open"} ${item.name}`}
++      className="relative block focus-visible:ring-inset focus-visible:ring-offset-0"
++    >
++      <FileThumbnail item={item} />
++      <span className="absolute left-2 top-2 rounded bg-gray-900/75 px-1.5 py-0.5 text-[11px] font-medium text-white">
++        {getExtension(item.name) ?? (item.isVideo ? "VIDEO" : "IMAGE")}
++      </span>
++    </button>
++    <div className="p-3">
++      <div className="flex items-start gap-1">
++        <div className="min-w-0 flex-1">
++          <h3 title={item.name} className="truncate font-semibold text-gray-900">
++            {item.name}
++          </h3>
++          <p className="mt-0.5 truncate text-xs text-gray-600">
++            {[
++              formatFileSize(item.size),
++              item.seconds && formatLength(item.seconds),
++              formatDate(item.date),
++            ]
++              .filter(Boolean)
++              .join(" · ")}
++          </p>
++        </div>
++        <button
++          type="button"
++          className="icon-btn"
++          title="Download"
++          aria-label={`Download ${item.name}`}
++          onClick={onDownload}
++        >
++          <LuDownload size={16} />
++        </button>
++        {onDelete && (
++          <button
++            type="button"
++            className="icon-btn icon-btn-danger"
++            title="Delete"
++            aria-label={`Delete ${item.name}`}
++            onClick={onDelete}
++          >
++            <LuTrash2 size={16} />
++          </button>
++        )}
++      </div>
++      {item.description && (
++        <p
++          title={item.description}
++          className="mt-1.5 line-clamp-2 text-xs text-gray-600"
++        >
++          {item.description}
++        </p>
++      )}
++    </div>
++  </article>
++);
++
++export default FileCard;
+diff --git b/client/src/components/ui/FileName.jsx b/client/src/components/ui/FileName.jsx
+new file mode 100644
+index 0000000..9ec97d5
+--- /dev/null
++++ b/client/src/components/ui/FileName.jsx
+@@ -0,0 +1,14 @@
++import { Fragment } from "react";
++
++// Long names break after a separator rather than in the middle of a word
++const FileName = ({ name }) =>
++  name
++    .split(/(?<=[_\-. ])/)
++    .map((part, index) => (
++      <Fragment key={index}>
++        {part}
++        <wbr />
++      </Fragment>
++    ));
++
++export default FileName;
+diff --git a/client/src/components/ui/FilePreview.jsx b/client/src/components/ui/FilePreview.jsx
+index a40f013..a8f163b 100644
+--- a/client/src/components/ui/FilePreview.jsx
++++ b/client/src/components/ui/FilePreview.jsx
+@@ -9,6 +9,7 @@ import {
+   LuLoaderCircle,
+   LuMaximize,
+   LuMinimize,
++  LuRotateCwSquare,
+   LuTrash2,
+   LuX,
+ } from "react-icons/lu";
+@@ -23,7 +24,7 @@ const VIDEO_ERRORS = {
+   4: "This video format can't be played in the browser.",
+ };
+ 
+-const Viewer = ({ item, canZoom, onDownload }) => {
++const Viewer = ({ item, canZoom, rotation, onDownload }) => {
+   const [status, setStatus] = useState("loading");
+   const [error, setError] = useState("");
+   const [attempt, setAttempt] = useState(0);
+@@ -89,6 +90,15 @@ const Viewer = ({ item, canZoom, onDownload }) => {
+           playsInline
+           preload="metadata"
+           className="max-h-full max-w-full"
++          style={
++            rotation
++              ? {
++                  transform: `rotate(${rotation}deg)`,
++                  // Lying on its side, the width has to fit the height
++                  ...(rotation % 180 && { maxWidth: "75vh", maxHeight: "90vw" }),
++                }
++              : undefined
++          }
+           onLoadedData={() => setStatus("ready")}
+           onError={(event) => {
+             setError(
+@@ -127,11 +137,12 @@ const Viewer = ({ item, canZoom, onDownload }) => {
+ };
+ 
+ const barButton =
+-  "inline-flex h-9 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium text-gray-200 transition-colors duration-150 hover:bg-white/10 hover:text-white";
++  "inline-flex h-9 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium text-gray-200 transition-colors duration-150 hover:bg-paper/10 hover:text-white";
+ 
+ // Viewer over the whole page for one file, with previous and next.
+-// canZoom adds zoom and full screen, for technical drawings. Delete is only
+-// offered when onDelete is given.
++// canZoom adds zoom and full screen, for technical drawings. canRotate is for
++// videos that a phone stored on their side. Delete is only offered when
++// onDelete is given.
+ const FilePreview = ({
+   items,
+   index,
+@@ -140,6 +151,7 @@ const FilePreview = ({
+   onDownload,
+   onDelete,
+   canZoom = false,
++  canRotate = false,
+ }) => {
+   const ref = useRef(null);
+   useDialogBehaviour(ref, onClose);
+@@ -147,6 +159,9 @@ const FilePreview = ({
+   const FullscreenIcon = isFullscreen ? LuMinimize : LuMaximize;
+   const fullscreenLabel = isFullscreen ? "Exit full screen" : "Full screen";
+   const item = items[index];
++  // { id, degrees } of the video that is turned
++  const [turned, setTurned] = useState(null);
++  const rotation = turned?.id === item.id ? turned.degrees : 0;
+   const hasPrevious = index > 0;
+   const hasNext = index < items.length - 1;
+ 
+@@ -190,6 +205,19 @@ const FilePreview = ({
+               .join(" · ")}
+           </p>
+         </div>
++        {canRotate && item.isVideo && (
++          <button
++            type="button"
++            className={barButton}
++            title="Rotate"
++            aria-label="Rotate"
++            onClick={() =>
++              setTurned({ id: item.id, degrees: (rotation + 90) % 360 })
++            }
++          >
++            <LuRotateCwSquare size={16} />
++          </button>
++        )}
+         {canZoom && document.fullscreenEnabled && (
+           <button
+             type="button"
+@@ -255,6 +283,7 @@ const FilePreview = ({
+           key={item.id}
+           item={item}
+           canZoom={canZoom}
++          rotation={rotation}
+           onDownload={() => onDownload(item)}
+         />
+         {hasPrevious && (
+diff --git a/client/src/components/ui/FileThumbnail.jsx b/client/src/components/ui/FileThumbnail.jsx
+index dcfd4ca..9c24524 100644
+--- a/client/src/components/ui/FileThumbnail.jsx
++++ b/client/src/components/ui/FileThumbnail.jsx
+@@ -1,16 +1,65 @@
+ import { useEffect, useRef, useState } from "react";
+-import { LuImage, LuPlay } from "react-icons/lu";
++import { LuImage, LuImageOff, LuPlay, LuVideo, LuVideoOff } from "react-icons/lu";
++import { describeMediaFailure, MISSING } from "../../utils/mediaFailure";
+ import { getVideoThumbnail } from "../../utils/videoThumbnail";
+ 
+-// Preview area of a file card. Shows an icon when no preview can be made.
+-const FileThumbnail = ({ item }) => {
++// In place of a picture. A file that is gone looks different from one that can
++// still be opened, but has no preview
++const Fallback = ({ isVideo, isMissing, isSmall }) => {
++  const [Icon, OffIcon] = isVideo ? [LuVideo, LuVideoOff] : [LuImage, LuImageOff];
++  const Shown = isMissing ? OffIcon : Icon;
++  const text = isMissing ? "File not in storage" : "Preview not available";
++  const surface = isVideo ? "from-blue-50 to-blue-100" : "from-cyan-50 to-cyan-100";
++  const circle = isVideo ? "bg-white text-blue-600" : "bg-white text-cyan-700";
++  return (
++    <span
++      title={isSmall ? text : undefined}
++      className={`absolute inset-0 flex flex-col items-center justify-center gap-1.5 ${
++        isMissing ? "bg-gray-100" : `bg-gradient-to-br ${surface}`
++      }`}
++    >
++      <span
++        className={`flex items-center justify-center rounded-full ${
++          isMissing ? "bg-gray-200 text-gray-600" : `shadow-card ${circle}`
++        } ${isSmall ? "h-7 w-7" : "h-10 w-10"}`}
++      >
++        <Shown size={isSmall ? 14 : 20} />
++      </span>
++      <span className={isSmall ? "sr-only" : "text-xs font-medium text-gray-700"}>{text}</span>
++    </span>
++  );
++};
++
++// Preview area of a file card. Give it a key per file.
++// isSmall: for a row in a list
++// isWhole: shows all of the picture, on a blurred copy of itself
++// hidesPlay: without the play button of a video
++// onFail: runs when there is no preview
++const FileThumbnail = ({ item, isSmall, isWhole, hidesPlay, onFail }) => {
+   const { url, isVideo, size, type } = item;
+   const ref = useRef(null);
+   const [source, setSource] = useState(isVideo ? null : url);
+   const [isLoaded, setIsLoaded] = useState(false);
++  const [hasFailed, setHasFailed] = useState(!url);
++  const [isMissing, setIsMissing] = useState(!url);
+ 
+   useEffect(() => {
+-    if (!isVideo) return;
++    if (!hasFailed) return;
++    onFail?.();
++    let isMounted = true;
++    // Small request that tells whether the file itself is still there
++    describeMediaFailure(url).then(
++      (failure) => isMounted && setIsMissing(failure === MISSING),
++    );
++    return () => {
++      isMounted = false;
++    };
++    // Only when it fails, not for every new onFail
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [hasFailed, url]);
++
++  useEffect(() => {
++    if (!isVideo || !url) return;
+     let isWanted = false;
+     let isMounted = true;
+     // Only read videos that are on screen
+@@ -19,7 +68,13 @@ const FileThumbnail = ({ item }) => {
+       if (!isWanted) return;
+       getVideoThumbnail({ url, size, type }, () => isMounted && isWanted).then(
+         (preview) => {
+-          if (!isMounted || !preview) return;
++          if (!isMounted) return;
++          if (!preview) {
++            // Scrolled away before its turn is not a failure
++            if (isWanted) setHasFailed(true);
++            return;
++          }
++          setHasFailed(false);
+           setSource(preview);
+           observer.disconnect();
+         },
+@@ -32,28 +87,46 @@ const FileThumbnail = ({ item }) => {
+     };
+   }, [isVideo, url, size, type]);
+ 
++  const fade = `transition-opacity duration-200 ${isLoaded ? "opacity-100" : "opacity-0"}`;
++
+   return (
+     <span
+       ref={ref}
+       className="relative flex aspect-video w-full items-center justify-center overflow-hidden bg-gray-100 text-gray-400"
+     >
+-      {!isLoaded && !isVideo && <LuImage size={28} />}
++      {!isLoaded && !isVideo && <LuImage size={isSmall ? 18 : 28} />}
++      {source && isWhole && (
++        <img
++          src={source}
++          alt=""
++          loading="lazy"
++          className={`absolute inset-0 h-full w-full scale-110 object-cover blur-lg brightness-90 ${fade}`}
++        />
++      )}
+       {source && (
+         <img
+           src={source}
+           alt=""
+           loading="lazy"
+           onLoad={() => setIsLoaded(true)}
+-          onError={() => setSource(null)}
+-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${
+-            isLoaded ? "opacity-100" : "opacity-0"
+-          }`}
++          onError={() => {
++            setSource(null);
++            setHasFailed(true);
++          }}
++          className={`absolute inset-0 h-full w-full ${isWhole ? "object-contain" : "object-cover"} ${fade}`}
+         />
+       )}
+-      {isVideo && (
++      {hasFailed && (
++        <Fallback isVideo={isVideo} isMissing={isMissing} isSmall={isSmall} />
++      )}
++      {isVideo && !hidesPlay && !hasFailed && (
+         <span className="absolute inset-0 flex items-center justify-center">
+-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-900/70 text-white transition-colors duration-150 group-hover:bg-cyan-700">
+-            <LuPlay size={18} className="ml-0.5 fill-current" />
++          <span
++            className={`flex items-center justify-center rounded-full bg-gray-900/70 text-white transition-colors duration-150 group-hover:bg-blue-600 ${
++              isSmall ? "h-7 w-7" : "h-11 w-11"
++            }`}
++          >
++            <LuPlay size={isSmall ? 12 : 18} className="ml-0.5 fill-current" />
+           </span>
+         </span>
+       )}
+diff --git a/client/src/components/ui/FormDrawer.jsx b/client/src/components/ui/FormDrawer.jsx
+index f7cb7b2..3e38727 100644
+--- a/client/src/components/ui/FormDrawer.jsx
++++ b/client/src/components/ui/FormDrawer.jsx
+@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
+ import { LuCircleAlert, LuLoaderCircle } from "react-icons/lu";
+ import { confirmDiscard } from "../../utils/dialogs";
+ import Drawer from "./Drawer";
++import UploadProgress from "./UploadProgress";
+ 
+ // Drawer around a Formik form. Asks before typed changes are lost, and can't
+ // be closed while saving.
+@@ -9,6 +10,10 @@ const FormDrawer = ({
+   formik,
+   saveLabel,
+   saveError,
++  // See UploadProgress, null while no file is sent
++  progress,
++  // False while the form has nothing to save yet
++  canSave = true,
+   onClose,
+   children,
+   ...drawer
+@@ -30,6 +35,12 @@ const FormDrawer = ({
+       form.current.lastElementChild.scrollIntoView({ block: "nearest" });
+     }
+   }, [saveError]);
++  const isUploading = Boolean(progress);
++  useEffect(() => {
++    if (isUploading) {
++      form.current.lastElementChild.scrollIntoView({ block: "nearest" });
++    }
++  }, [isUploading]);
+ 
+   const handleClose = async () => {
+     if (!formik.dirty || (await confirmDiscard())) onClose();
+@@ -54,7 +65,7 @@ const FormDrawer = ({
+             type="submit"
+             form="drawer-form"
+             className="btn btn-primary"
+-            disabled={formik.isSubmitting}
++            disabled={formik.isSubmitting || !canSave}
+           >
+             {formik.isSubmitting && (
+               <LuLoaderCircle size={16} className="animate-spin" />
+@@ -72,6 +83,7 @@ const FormDrawer = ({
+         onSubmit={formik.handleSubmit}
+       >
+         {children}
++        {progress && <UploadProgress {...progress} />}
+         {saveError && (
+           <p
+             role="alert"
+diff --git b/client/src/components/ui/FormSection.jsx b/client/src/components/ui/FormSection.jsx
+new file mode 100644
+index 0000000..2b674ae
+--- /dev/null
++++ b/client/src/components/ui/FormSection.jsx
+@@ -0,0 +1,10 @@
++// Group of related fields. Two columns when there is room
++const FormSection = ({ title, text, children, className = "sm:grid-cols-2" }) => (
++  <section>
++    <h3 className="drawer-section">{title}</h3>
++    {text && <p className="mt-0.5 text-[13px] text-gray-600">{text}</p>}
++    <div className={`mt-3 grid gap-x-5 gap-y-3 ${className}`}>{children}</div>
++  </section>
++);
++
++export default FormSection;
+diff --git b/client/src/components/ui/MetricTile.jsx b/client/src/components/ui/MetricTile.jsx
+new file mode 100644
+index 0000000..14fd88e
+--- /dev/null
++++ b/client/src/components/ui/MetricTile.jsx
+@@ -0,0 +1,39 @@
++const TONES = {
++  indigo: "border-blue-100 bg-blue-50 text-blue-700",
++  teal: "border-cyan-100 bg-cyan-50 text-cyan-800",
++  amber: "border-amber-100 bg-amber-50 text-amber-800",
++  violet: "border-violet-100 bg-violet-50 text-violet-700",
++};
++
++// Small tinted box with one number. Has to be inside a <dl>
++// shortLabel: shown instead where the label would need a second line
++const MetricTile = ({
++  label,
++  shortLabel,
++  value,
++  tone = "indigo",
++  className = "",
++}) => (
++  <div className={`min-w-0 rounded-lg border px-2 py-1 sm:px-2.5 ${TONES[tone]} ${className}`}>
++    <dt
++      title={shortLabel && label}
++      className="text-xs font-medium leading-4"
++    >
++      {shortLabel ? (
++        <>
++          <span aria-hidden="true" className="whitespace-nowrap">
++            {shortLabel}
++          </span>
++          <span className="sr-only">{label}</span>
++        </>
++      ) : (
++        label
++      )}
++    </dt>
++    <dd className="font-display text-lg font-bold leading-6 tabular-nums">
++      {value}
++    </dd>
++  </div>
++);
++
++export default MetricTile;
+diff --git a/client/src/components/ui/Modal.jsx b/client/src/components/ui/Modal.jsx
+index 8d57bc7..3f22285 100644
+--- a/client/src/components/ui/Modal.jsx
++++ b/client/src/components/ui/Modal.jsx
+@@ -8,6 +8,7 @@ const Modal = ({
+   description,
+   onClose,
+   canClose = true,
++  wide = false,
+   footer,
+   children,
+ }) => {
+@@ -22,7 +23,9 @@ const Modal = ({
+         aria-modal="true"
+         aria-label={title}
+         tabIndex={-1}
+-        className="modal-panel flex max-h-[92vh] w-full max-w-xl flex-col rounded-b-none outline-none sm:rounded-b-xl"
++        className={`modal-panel flex max-h-[92vh] w-full flex-col rounded-b-none outline-none sm:rounded-b-xl ${
++          wide ? "max-w-3xl" : "max-w-xl"
++        }`}
+       >
+         <div className="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4">
+           <div className="min-w-0">
+@@ -33,7 +36,7 @@ const Modal = ({
+           </div>
+           <button
+             type="button"
+-            className="icon-btn "
++            className="icon-btn"
+             aria-label="Close"
+             title={canClose ? "Close" : "Wait for the upload to finish"}
+             disabled={!canClose}
+diff --git b/client/src/components/ui/SearchField.jsx b/client/src/components/ui/SearchField.jsx
+new file mode 100644
+index 0000000..39d4f38
+--- /dev/null
++++ b/client/src/components/ui/SearchField.jsx
+@@ -0,0 +1,40 @@
++import { getIn } from "formik";
++import SearchSelect from "./SearchSelect";
++
++// SearchSelect with its label, hint and error, for a Formik form
++const SearchField = ({ formik, name, label, hint, onPick, ...props }) => {
++  const error = getIn(formik.touched, name) && getIn(formik.errors, name);
++  return (
++    <div>
++      <label
++        htmlFor={name}
++        className="mb-1.5 block text-sm font-medium text-gray-700"
++      >
++        {label}
++      </label>
++      <SearchSelect
++        id={name}
++        value={getIn(formik.values, name) ?? ""}
++        className={error ? "!border-red-600" : ""}
++        aria-invalid={Boolean(error)}
++        aria-describedby={`${name}-help`}
++        onChange={(value, option) => {
++          formik.setFieldValue(name, value);
++          onPick?.(option);
++        }}
++        {...props}
++      />
++      <p
++        id={`${name}-help`}
++        role={error ? "alert" : undefined}
++        className={`mt-1.5 text-[13px] ${
++          error ? "font-medium text-red-600" : "text-gray-500"
++        }`}
++      >
++        {error || hint}
++      </p>
++    </div>
++  );
++};
++
++export default SearchField;
+diff --git a/client/src/components/ui/SearchInput.jsx b/client/src/components/ui/SearchInput.jsx
+index 48982e8..7d589e8 100644
+--- a/client/src/components/ui/SearchInput.jsx
++++ b/client/src/components/ui/SearchInput.jsx
+@@ -1,20 +1,25 @@
+ import { useEffect, useRef } from "react";
+ import { LuSearch, LuX } from "react-icons/lu";
+ 
+-// Ctrl+K (or Cmd+K) focuses the field and Escape clears it
+-const SearchInput = ({ value, onChange, placeholder }) => {
++// Ctrl+K (or Cmd+K) focuses the field and Escape clears it.
++// alsoCtrlB: keeps the older Ctrl+B of some pages working as well
++const SearchInput = ({ value, onChange, placeholder, alsoCtrlB = false }) => {
+   const ref = useRef(null);
+ 
+   useEffect(() => {
+     const handleKeyDown = (event) => {
+-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
++      const key = event.key.toLowerCase();
++      if (
++        (event.ctrlKey || event.metaKey) &&
++        (key === "k" || (alsoCtrlB && key === "b"))
++      ) {
+         event.preventDefault();
+         ref.current?.focus();
+       }
+     };
+     document.addEventListener("keydown", handleKeyDown);
+     return () => document.removeEventListener("keydown", handleKeyDown);
+-  }, []);
++  }, [alsoCtrlB]);
+ 
+   return (
+     <div className="relative w-full sm:w-72">
+diff --git b/client/src/components/ui/SearchSelect.jsx b/client/src/components/ui/SearchSelect.jsx
+new file mode 100644
+index 0000000..454b584
+--- /dev/null
++++ b/client/src/components/ui/SearchSelect.jsx
+@@ -0,0 +1,162 @@
++import { useId, useState } from "react";
++import { LuChevronDown } from "react-icons/lu";
++
++// The list only has to help choosing. Typing narrows it down
++const MAX_VISIBLE = 100;
++
++// Text field that picks one of many options: { id, label, hint }.
++// The value only changes when an option is picked or the text is cleared, so
++// half a word never replaces what was chosen. With allowCustom the typed text
++// itself is the value.
++const SearchSelect = ({
++  value,
++  options,
++  onChange,
++  onBlur,
++  // Name of a chosen value that is not in the options, or not yet
++  selectedLabel = "",
++  allowCustom = false,
++  className = "",
++  ...props
++}) => {
++  const listId = useId();
++  // Null while the user is not typing
++  const [text, setText] = useState(null);
++  const [isOpen, setIsOpen] = useState(false);
++  const [active, setActive] = useState(-1);
++
++  const all = options ?? [];
++  const selected = all.find(({ id }) => String(id) === String(value));
++  const label = allowCustom
++    ? value
++    : value
++      ? (selected?.label ?? selectedLabel)
++      : "";
++  const words = (text ?? "").toLowerCase().split(/\s+/).filter(Boolean);
++  const matches = all.filter(({ label: name, hint }) =>
++    words.every((word) => `${name} ${hint ?? ""}`.toLowerCase().includes(word)),
++  );
++  const visible = matches.slice(0, MAX_VISIBLE);
++
++  const close = () => {
++    setIsOpen(false);
++    setActive(-1);
++    setText(null);
++  };
++  const pick = (option) => {
++    onChange(allowCustom ? option.label : option.id, option);
++    close();
++  };
++
++  const handleKeyDown = (event) => {
++    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
++      event.preventDefault();
++      if (!isOpen) return setIsOpen(true);
++      if (!visible.length) return;
++      const step = event.key === "ArrowDown" ? 1 : -1;
++      const next =
++        active < 0 && step < 0
++          ? visible.length - 1
++          : (active + step + visible.length) % visible.length;
++      setActive(next);
++      document
++        .getElementById(`${listId}-${next}`)
++        ?.scrollIntoView({ block: "nearest" });
++    } else if (event.key === "Enter" && isOpen) {
++      // Never sends the form while the list is open
++      event.preventDefault();
++      if (visible[active]) pick(visible[active]);
++      else if (visible.length === 1) pick(visible[0]);
++      else if (allowCustom) close();
++    } else if (event.key === "Escape" && isOpen) {
++      // Closes the list, not the drawer around it
++      event.stopPropagation();
++      close();
++    }
++  };
++
++  return (
++    <div className="relative">
++      <input
++        type="text"
++        role="combobox"
++        autoComplete="off"
++        aria-expanded={isOpen}
++        aria-controls={listId}
++        aria-autocomplete="list"
++        aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
++        {...props}
++        value={text ?? label ?? ""}
++        className={`form-input !pr-9 ${className}`}
++        onFocus={(event) => {
++          event.target.select();
++          setIsOpen(true);
++        }}
++        onClick={() => setIsOpen(true)}
++        onChange={(event) => {
++          const typed = event.target.value;
++          setText(typed);
++          setIsOpen(true);
++          setActive(-1);
++          if (allowCustom || typed === "") onChange(typed);
++        }}
++        onKeyDown={handleKeyDown}
++        onBlur={(event) => {
++          close();
++          onBlur?.(event);
++        }}
++      />
++      <LuChevronDown
++        size={16}
++        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-600"
++      />
++      {isOpen && (
++        <ul
++          id={listId}
++          role="listbox"
++          // Keeps the focus in the text field
++          onMouseDown={(event) => event.preventDefault()}
++          className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white p-1 text-[13px] shadow-raised"
++        >
++          {visible.map((option, index) => (
++            <li
++              key={option.id}
++              id={`${listId}-${index}`}
++              role="option"
++              aria-selected={option === selected}
++              className={`cursor-pointer rounded-md px-3 py-2 [overflow-wrap:anywhere] ${
++                index === active
++                  ? "bg-blue-50 text-blue-700"
++                  : "text-gray-900 hover:bg-gray-100"
++              } ${option === selected ? "font-semibold" : ""}`}
++              onClick={() => pick(option)}
++            >
++              {option.label}
++              {option.hint && (
++                <span className="block text-xs font-normal text-gray-600">
++                  {option.hint}
++                </span>
++              )}
++            </li>
++          ))}
++          {matches.length > MAX_VISIBLE && (
++            <li className="px-3 py-2 text-gray-600">
++              {matches.length - MAX_VISIBLE} more. Type to narrow the list.
++            </li>
++          )}
++          {!visible.length && (
++            <li className="px-3 py-2 text-gray-600">
++              {!options
++                ? "Loading..."
++                : allowCustom
++                  ? "Nothing matches. Your text will be used."
++                  : "Nothing matches"}
++            </li>
++          )}
++        </ul>
++      )}
++    </div>
++  );
++};
++
++export default SearchSelect;
+diff --git b/client/src/components/ui/SewingIcons.jsx b/client/src/components/ui/SewingIcons.jsx
+new file mode 100644
+index 0000000..b86ed34
+--- /dev/null
++++ b/client/src/components/ui/SewingIcons.jsx
+@@ -0,0 +1,36 @@
++// Sewing icons in the style of the Lucide icons, which have none
++const Icon = ({ size = 24, className, children }) => (
++  <svg
++    xmlns="http://www.w3.org/2000/svg"
++    width={size}
++    height={size}
++    viewBox="0 0 24 24"
++    fill="none"
++    stroke="currentColor"
++    strokeWidth={2}
++    strokeLinecap="round"
++    strokeLinejoin="round"
++    aria-hidden="true"
++    className={className}
++  >
++    {children}
++  </svg>
++);
++
++// Thin needle with thread through its eye
++export const NeedleIcon = (props) => (
++  <Icon {...props}>
++    <path d="M3 21 14.5 9.5" />
++    <ellipse cx="17" cy="7" rx="2" ry="4" transform="rotate(45 17 7)" />
++    <path d="M17 7c-4-5-10-5-11-1s5 4 4 7" strokeWidth={1.5} />
++  </Icon>
++);
++
++// Spool with a loose thread
++export const ThreadSpoolIcon = (props) => (
++  <Icon {...props}>
++    <path d="M4 3h12M4 21h12M6 3v18M14 3v18" />
++    <path d="m6 10 8-3M6 14l8-3M6 18l8-3" />
++    <path d="M14 15c3 0 3 3 4.5 3S21 16.5 21 14" />
++  </Icon>
++);
+diff --git a/client/src/components/ui/States.jsx b/client/src/components/ui/States.jsx
+index a91c963..dcac2cc 100644
+--- a/client/src/components/ui/States.jsx
++++ b/client/src/components/ui/States.jsx
+@@ -43,17 +43,16 @@ export const SkeletonRows = ({ label }) => (
+   </div>
+ );
+ 
+-export const SkeletonGrid = ({ count = 8, media = false }) => (
++export const SkeletonGrid = ({ count = 8 }) => (
+   <div
+     role="status"
+     aria-label="Loading"
+-    className={media ? "file-grid" : "folder-grid"}
++    className="file-grid"
+   >
+     {Array.from({ length: count }, (_, index) => (
+       <div key={index} className="card overflow-hidden">
+-        {media && <div className="skeleton aspect-video rounded-none" />}
++        <div className="skeleton aspect-video rounded-none" />
+         <div className="flex items-center gap-3 p-4">
+-          {!media && <div className="skeleton h-10 w-10" />}
+           <div className="flex-1 space-y-2">
+             <div className="skeleton h-3 w-3/4" />
+             <div className="skeleton h-3 w-1/2" />
+diff --git b/client/src/components/ui/ThemeToggle.jsx b/client/src/components/ui/ThemeToggle.jsx
+new file mode 100644
+index 0000000..4862bd3
+--- /dev/null
++++ b/client/src/components/ui/ThemeToggle.jsx
+@@ -0,0 +1,22 @@
++import { LuMoon, LuSun } from "react-icons/lu";
++import { useTheme } from "../../hooks/useTheme";
++import Tooltip from "./Tooltip";
++
++const ThemeToggle = () => {
++  const { isDark, toggle } = useTheme();
++  const label = isDark ? "Switch to light mode" : "Switch to dark mode";
++  return (
++    <Tooltip label={label}>
++      <button
++        type="button"
++        aria-label={label}
++        className="icon-btn rounded-lg p-2"
++        onClick={toggle}
++      >
++        {isDark ? <LuSun size={20} /> : <LuMoon size={20} />}
++      </button>
++    </Tooltip>
++  );
++};
++
++export default ThemeToggle;
+diff --git a/client/src/components/ui/Tooltip.jsx b/client/src/components/ui/Tooltip.jsx
+index bd3a3c1..fe181ba 100644
+--- a/client/src/components/ui/Tooltip.jsx
++++ b/client/src/components/ui/Tooltip.jsx
+@@ -10,9 +10,13 @@ const getPosition = (element, side) => {
+     : { left: box.left + box.width / 2, top: box.bottom + GAP, transform: "translateX(-50%)" };
+ };
+ 
++// Keeps a wide label inside the window
++const MARGIN = 170;
++
+ // Label for an icon-only control, on hover and keyboard focus. The control
+ // still needs its own aria-label, so the tooltip is hidden from screen readers.
+-const Tooltip = ({ label, side = "bottom", children }) => {
++// isWide: for some lines of text, such as a complete file name
++const Tooltip = ({ label, side = "bottom", isWide, children }) => {
+   const [position, setPosition] = useState(null);
+   const timer = useRef(null);
+ 
+@@ -57,7 +61,18 @@ const Tooltip = ({ label, side = "bottom", children }) => {
+       })}
+       {position &&
+         createPortal(
+-          <span className="tooltip" style={position} aria-hidden="true">
++          <span
++            className={`tooltip ${isWide ? "w-max max-w-80 whitespace-normal px-3 py-2 [overflow-wrap:anywhere]" : ""}`}
++            style={
++              isWide
++                ? {
++                    ...position,
++                    left: Math.max(MARGIN, Math.min(position.left, window.innerWidth - MARGIN)),
++                  }
++                : position
++            }
++            aria-hidden="true"
++          >
+             {label}
+           </span>,
+           document.body,
+diff --git b/client/src/components/ui/UploadProgress.jsx b/client/src/components/ui/UploadProgress.jsx
+new file mode 100644
+index 0000000..2053c9f
+--- /dev/null
++++ b/client/src/components/ui/UploadProgress.jsx
+@@ -0,0 +1,41 @@
++import { formatTimeLeft } from "../../utils/format";
++
++// Sending takes a while, and after that the server still has work to do.
++// savingText: what that work is
++const UploadProgress = ({
++  name,
++  percent,
++  timeLeft,
++  isSaving = percent >= 100,
++  savingText = "Processing: saving to cloud storage",
++}) => (
++  <div className="mt-2 scroll-mb-5">
++    <div className="mb-1 flex items-baseline justify-between gap-3 text-xs tabular-nums text-gray-600">
++      <span>
++        {isSaving ? savingText : "Uploading"}
++        {!isSaving && timeLeft != null && ` · ${formatTimeLeft(timeLeft)}`}
++      </span>
++      <span className="text-sm font-semibold text-blue-700">
++        {isSaving ? 100 : percent}%
++      </span>
++    </div>
++    <div
++      role="progressbar"
++      aria-label={`Upload progress for ${name}`}
++      aria-valuemin={0}
++      aria-valuemax={100}
++      aria-valuenow={isSaving ? undefined : percent}
++      aria-valuetext={isSaving ? savingText : undefined}
++      className="h-2 overflow-hidden rounded-full bg-gray-200"
++    >
++      <div
++        className={`h-full rounded-full bg-blue-600 transition-[width] duration-200 ${
++          isSaving ? "animate-pulse" : ""
++        }`}
++        style={{ width: `${isSaving ? 100 : percent}%` }}
++      />
++    </div>
++  </div>
++);
++
++export default UploadProgress;
+diff --git b/client/src/components/ui/ViewSwitch.jsx b/client/src/components/ui/ViewSwitch.jsx
+new file mode 100644
+index 0000000..8790307
+--- /dev/null
++++ b/client/src/components/ui/ViewSwitch.jsx
+@@ -0,0 +1,28 @@
++import { LuLayoutGrid, LuTable2 } from "react-icons/lu";
++
++const VIEWS = [
++  { id: "grid", label: "Grid", icon: <LuLayoutGrid size={15} /> },
++  { id: "table", label: "Table", icon: <LuTable2 size={15} /> },
++];
++
++// Switches a list between cards and a table. See hooks/useStoredView
++const ViewSwitch = ({ view, onChange }) => (
++  <div className="tabs" role="group" aria-label="View">
++    {VIEWS.map(({ id, label, icon }) => (
++      <button
++        key={id}
++        type="button"
++        aria-pressed={view === id}
++        className={`tab flex items-center gap-1.5 ${
++          view === id ? "tab-active bg-white shadow-card" : ""
++        }`}
++        onClick={() => onChange(id)}
++      >
++        {icon}
++        {label}
++      </button>
++    ))}
++  </div>
++);
++
++export default ViewSwitch;
+diff --git a/client/src/components/ui/ZoomableImage.jsx b/client/src/components/ui/ZoomableImage.jsx
+index b9c216f..56da228 100644
+--- a/client/src/components/ui/ZoomableImage.jsx
++++ b/client/src/components/ui/ZoomableImage.jsx
+@@ -33,7 +33,7 @@ const ViewButton = ({ icon, label, ...props }) => (
+     type="button"
+     aria-label={label}
+     title={label}
+-    className="flex items-center gap-1.5 whitespace-nowrap rounded-full p-2 text-[13px] font-semibold hover:bg-white/15 disabled:text-gray-500 disabled:hover:bg-transparent aria-pressed:bg-white/20 sm:px-3 sm:py-1.5"
++    className="flex items-center gap-1.5 whitespace-nowrap rounded-full p-2 text-[13px] font-semibold hover:bg-paper/15 disabled:text-gray-500 disabled:hover:bg-transparent aria-pressed:bg-paper/20 sm:px-3 sm:py-1.5"
+     {...props}
+   >
+     {icon}
+@@ -108,7 +108,7 @@ const ZoomableImage = ({ src, alt, onLoad, onError }) => {
+   };
+ 
+   return (
+-    <div className="relative h-full w-full overflow-hidden rounded-lg bg-white">
++    <div className="relative h-full w-full overflow-hidden rounded-lg bg-paper">
+       <div
+         ref={ref}
+         className={`h-full w-full touch-none select-none ${
+@@ -160,7 +160,7 @@ const ZoomableImage = ({ src, alt, onLoad, onError }) => {
+           type="button"
+           aria-label="Zoom out"
+           title="Zoom out"
+-          className="rounded-full p-2 hover:bg-white/15 disabled:text-gray-500 disabled:hover:bg-transparent"
++          className="rounded-full p-2 hover:bg-paper/15 disabled:text-gray-500 disabled:hover:bg-transparent"
+           disabled={view.zoom <= minZoom}
+           onClick={() => setView(zoomBy(ref.current, 1 / 1.5, range))}
+         >
+@@ -176,13 +176,13 @@ const ZoomableImage = ({ src, alt, onLoad, onError }) => {
+           type="button"
+           aria-label="Zoom in"
+           title="Zoom in"
+-          className="rounded-full p-2 hover:bg-white/15 disabled:text-gray-500 disabled:hover:bg-transparent"
++          className="rounded-full p-2 hover:bg-paper/15 disabled:text-gray-500 disabled:hover:bg-transparent"
+           disabled={view.zoom >= maxZoom}
+           onClick={() => setView(zoomBy(ref.current, 1.5, range))}
+         >
+           <LuPlus size={16} />
+         </button>
+-        <span aria-hidden="true" className="mx-1 h-5 w-px bg-white/25" />
++        <span aria-hidden="true" className="mx-1 h-5 w-px bg-paper/25" />
+         <ViewButton
+           icon={<LuScan size={16} />}
+           label="Fit to Screen"
+diff --git a/client/src/data/folderKinds.js b/client/src/data/folderKinds.js
+index d4339bb..49356ce 100644
+--- a/client/src/data/folderKinds.js
++++ b/client/src/data/folderKinds.js
+@@ -1,10 +1,15 @@
++import axios from "axios";
++
+ const API = import.meta.env.VITE_API_URL;
+ 
+ // Attachments and jig operations work the same way through different endpoints
+ export const FOLDER_KINDS = {
+   attachment: {
+     title: "Attachments",
+-    intro: "Photos and videos of attachments, organised in folders",
++    intro:
++      "Machine attachments and work aids shared by the factories, as photos and demonstration videos",
++    noun: "collection",
++    collectionsTitle: "Innovation collections",
+     path: "/innovations/attachments",
+     listFolders: `${API}/api/attachment-folder/get-folders`,
+     getFolder: (id) => `${API}/api/attachment-folder/get-folder/${id}`,
+@@ -18,7 +23,9 @@ export const FOLDER_KINDS = {
+   },
+   jig: {
+     title: "Jig Operations",
+-    intro: "Photos and videos of jigs, organised in folders",
++    intro: "Jigs and work aids shared by the factories, as photos and demonstration videos",
++    noun: "collection",
++    collectionsTitle: "Jig collections",
+     path: "/innovations/jig-operations",
+     listFolders: `${API}/api/jig-folders/get-folders`,
+     getFolder: (id) => `${API}/api/jig-folders/get-folder/${id}`,
+@@ -38,7 +45,37 @@ export const authConfig = () => ({
+   headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+ });
+ 
+-export const getMediaUrl = (mediaUrl, version) =>
++const getMediaUrl = (mediaUrl) =>
+   mediaUrl
+-    ? `${API}/api/b2-files/${mediaUrl.replace(/^\//, "")}?t=${version}`
++    ? `${API}/api/b2-files/${mediaUrl.replace(/^\//, "")}`
+     : null;
++
++const toItem = (media, isVideo, kind) => ({
++  id: media[kind.mediaKey],
++  folderId: media.folder_id,
++  isVideo,
++  name: media.file_name ?? "Untitled",
++  description: media.description?.trim(),
++  size: Number(media.file_size) || 0,
++  type: media.mime_type,
++  date: media.created_at ?? media.createdAt,
++  uploadedBy: media.uploaded_by,
++  url: getMediaUrl(media.media_url),
++});
++
++// The server gives no answer at all when reading a list fails
++const LIST_TIMEOUT = 30000;
++
++// All photos and videos of a folder
++export const loadFolderMedia = async (kind, folderId, { signal } = {}) => {
++  const { data } = await axios.get(kind.listMedia(folderId), {
++    ...authConfig(),
++    signal,
++    timeout: LIST_TIMEOUT,
++  });
++  if (data.status !== "Ok") throw new Error(data.message);
++  return [
++    ...(data.images ?? []).map((media) => toItem(media, false, kind)),
++    ...(data.videos ?? []).map((media) => toItem(media, true, kind)),
++  ];
++};
+diff --git a/client/src/data/routeMeta.js b/client/src/data/routeMeta.js
+index 85d0901..edc3025 100644
+--- a/client/src/data/routeMeta.js
++++ b/client/src/data/routeMeta.js
+@@ -1,10 +1,12 @@
+ import { matchPath } from "react-router-dom";
++import { getOrigin } from "../utils/referenceLinks";
+ import { adminSidebarData, SECTION_LABELS } from "./sidebarData";
+ 
+ // One entry per screen inside the app layout.
+ // nav:   sidebar path to highlight
+ // title: shown in the header
+ // intro: adds the page heading, for screens that have no main heading of their own
++// hasOrigin: belongs to the page it was opened from. See utils/referenceLinks
+ const routes = [
+   { path: "/dashboard", nav: "/dashboard", title: "Dashboard" },
+   { path: "/factory", nav: "/factory", title: "Factories" },
+@@ -13,41 +15,46 @@ const routes = [
+   { path: "/style", nav: "/style", title: "Styles" },
+   { path: "/machine", nav: "/machine", title: "Machines" },
+   { path: "/view-machine", nav: "/machine", title: "Machine Details" },
+-  { path: "/needleThreats", nav: "/needleThreats", title: "Needles & Threads", intro: "Manage needle types and thread categories" },
+-  { path: "/operation-bulletin/add", nav: "/operation-bulletin/add", title: "Add Operations", intro: "Import operations from Excel or enter them by hand" },
+-  { path: "/operation-bulletin/list", nav: "/operation-bulletin/list", title: "Operations", intro: "Find a style to see its operations" },
++  { path: "/needleThreats", nav: "/needleThreats", title: "Needles & Threads" },
++  { path: "/operation-bulletin/add", nav: "/operation-bulletin/add", title: "Add Operations" },
++  { path: "/operation-bulletin/list", nav: "/operation-bulletin/list", title: "Operations" },
+   { path: "/operation-bulletin/*", nav: "/operation-bulletin/list", title: "Operation Details" },
+   { path: "/operations/*", nav: "/operation-bulletin/list", title: "Edit Operation" },
+   { path: "/technical-data", nav: "/operation-bulletin/list", title: "Technical Data" },
++  { path: "/sub-operation/videos", hasOrigin: true, title: "Operation Reference" },
++  { path: "/sub-operation/images", hasOrigin: true, title: "Operation Reference" },
++  { path: "/sub-operation/allMedia", hasOrigin: true, title: "Operation Reference" },
+   { path: "/sub-operation/*", nav: "/operation-bulletin/list", title: "Operation Media" },
+-  { path: "/helper/*", nav: "/operation-bulletin/list", title: "Helper Operation Media" },
+-  { path: "/bulletin/list-view", nav: "/bulletin/list-view", title: "Operation Bulletin", intro: "Open a style to see its workstations" },
++  { path: "/helper/*", hasOrigin: true, title: "Operation Reference" },
++  { path: "/bulletin/list-view", nav: "/bulletin/list-view", title: "Operation Bulletin" },
+   { path: "/bulletin/*", nav: "/bulletin/list-view", title: "Workstations" },
+   { path: "/workstation/*", nav: "/bulletin/list-view", title: "Workstations" },
+   { path: "/helper-workstation/*", nav: "/bulletin/list-view", title: "Helper Workstations" },
+   { path: "/layout/create-new-layout/*", nav: "/bulletin/list-view", title: "Create Layout" },
+-  { path: "/layout", nav: "/Layout", title: "Layouts", intro: "Layouts and tech packs for each style" },
++  { path: "/layout", nav: "/Layout", title: "Layouts" },
+   { path: "/layout/*", nav: "/Layout", title: "Layout Files" },
+   { path: "/style/*", nav: "/style", title: "Style Files" },
+   { path: "/innovations/attachments", nav: "/innovations/attachments", title: "Attachments" },
+   { path: "/innovations/jig-operations", nav: "/innovations/jig-operations", title: "Jig Operations" },
+-  { path: "/innovations/attachments/*", nav: "/innovations/attachments", title: "Folder" },
+-  { path: "/innovations/jig-operations/*", nav: "/innovations/jig-operations", title: "Folder" },
++  { path: "/innovations/attachments/*", nav: "/innovations/attachments", title: "Collection" },
++  { path: "/innovations/jig-operations/*", nav: "/innovations/jig-operations", title: "Collection" },
+   { path: "/special/*", nav: null, title: "Special Videos" },
+-  { path: "/reports", nav: "/reports", title: "Reports", intro: "Generate bulletins and technical sheets" },
+-  { path: "/manage-users", nav: "/manage-users", title: "Manage Users", intro: "Roles, passwords and account status" },
++  { path: "/special-videos/*", nav: null, title: "Upload Special Video" },
++  { path: "/open-camera", nav: "/bulletin/list-view", title: "Camera" },
++  { path: "/reports", nav: "/reports", title: "Reports" },
++  { path: "/manage-users", nav: "/manage-users", title: "Manage Users" },
+   { path: "/user/notifications", nav: null, title: "Notifications" },
+ ];
+ 
+-export const getRouteMeta = (pathname) =>
+-  routes.find((route) => matchPath(route.path, pathname)) ?? {
+-    title: "Operation Bulletin",
+-    nav: null,
+-  };
++export const getRouteMeta = ({ pathname, search }) => {
++  const route = routes.find(({ path }) => matchPath(path, pathname));
++  if (!route) return { title: "Operation Bulletin", nav: null };
++  return route.hasOrigin ? { ...route, nav: getOrigin(search).nav } : route;
++};
+ 
+ // Sidebar section a page belongs to
+-export const getSection = (pathname) => {
+-  const { nav } = getRouteMeta(pathname);
++export const getSection = (location) => {
++  const { nav } = getRouteMeta(location);
+   const item = adminSidebarData.find(
+     ({ navigateTo, submenu }) =>
+       nav && (navigateTo === nav || submenu?.some((sub) => sub.navigateTo === nav)),
+@@ -62,8 +69,12 @@ export const getSection = (pathname) => {
+ 
+ // Steps that lead to a page: menu group, list page, then the page itself.
+ // Only pages that can be opened on their own get a path.
+-export const getBreadcrumbs = (pathname, pageName) => {
+-  const { nav, title } = getRouteMeta(pathname);
++// page: name of the page, or { title, parent }. parent: { title, path, state }
++export const getBreadcrumbs = (location, page) => {
++  const { pathname } = location;
++  const { nav, title } = getRouteMeta(location);
++  const { title: pageName, parent: pageParent } =
++    typeof page === "string" ? { title: page } : (page ?? {});
+   const group = adminSidebarData.find((item) =>
+     item.submenu?.some((sub) => sub.navigateTo === nav),
+   );
+@@ -73,6 +84,7 @@ export const getBreadcrumbs = (pathname, pageName) => {
+   return [
+     group && { title: group.title },
+     !isParentPage && parent && { title: parent.title, path: nav },
++    pageParent,
+     { title: pageName ?? title },
+   ].filter(Boolean);
+ };
+diff --git b/client/src/hooks/useAddressParams.js b/client/src/hooks/useAddressParams.js
+new file mode 100644
+index 0000000..9c16725
+--- /dev/null
++++ b/client/src/hooks/useAddressParams.js
+@@ -0,0 +1,19 @@
++import { useSearchParams } from "react-router-dom";
++
++// Values kept in the address, so they are still there on the way back.
++// Returns the parameters and change({ name: value }). An empty value removes it
++export const useAddressParams = () => {
++  const [params, setParams] = useSearchParams();
++  const change = (values) =>
++    setParams(
++      (current) => {
++        for (const [name, value] of Object.entries(values)) {
++          if (value) current.set(name, value);
++          else current.delete(name);
++        }
++        return current;
++      },
++      { replace: true },
++    );
++  return [params, change];
++};
+diff --git b/client/src/hooks/useCollection.js b/client/src/hooks/useCollection.js
+new file mode 100644
+index 0000000..0d52e10
+--- /dev/null
++++ b/client/src/hooks/useCollection.js
+@@ -0,0 +1,62 @@
++import { useCallback, useEffect, useMemo, useRef, useState } from "react";
++import axios from "axios";
++import { authConfig, loadFolderMedia } from "../data/folderKinds";
++import { getCollection } from "../utils/collections";
++import { deleteCollectionFile } from "../utils/deleteCollectionFile";
++import { getErrorMessage } from "../utils/format";
++
++// One collection with its files.
++// status: loading | ready | missing | error
++export const useCollection = (kind, folderId) => {
++  const [folder, setFolder] = useState(null);
++  const [items, setItems] = useState(undefined);
++  const [status, setStatus] = useState("loading");
++  const [errorMessage, setErrorMessage] = useState("");
++  const controller = useRef(null);
++
++  const refresh = useCallback(async () => {
++    controller.current?.abort();
++    const { signal } = (controller.current = new AbortController());
++    try {
++      const [{ data }, files] = await Promise.all([
++        axios.get(kind.getFolder(folderId), { ...authConfig(), signal }),
++        loadFolderMedia(kind, folderId, { signal }),
++      ]);
++      if (signal.aborted) return;
++      setFolder(data.data);
++      setItems(files);
++      setStatus("ready");
++    } catch (error) {
++      if (signal.aborted) return;
++      console.error("The collection was not loaded:", error);
++      setErrorMessage(
++        error.response?.status === 401
++          ? "Your session has ended. Log in again to see the files."
++          : getErrorMessage(error, "Check your connection and try again."),
++      );
++      setStatus(error.response?.status === 404 ? "missing" : "error");
++    }
++  }, [kind, folderId]);
++
++  useEffect(() => {
++    refresh();
++    return () => controller.current.abort();
++  }, [refresh]);
++
++  return {
++    collection: useMemo(() => folder && getCollection(folder, items), [folder, items]),
++    status,
++    errorMessage,
++    refresh,
++    retry: () => {
++      setStatus("loading");
++      refresh();
++    },
++    // Asks first. True when the file is gone
++    removeFile: async (item) => {
++      if (!(await deleteCollectionFile(kind, item))) return false;
++      setItems((current) => current.filter(({ id }) => id !== item.id));
++      return true;
++    },
++  };
++};
+diff --git b/client/src/hooks/useCollections.js b/client/src/hooks/useCollections.js
+new file mode 100644
+index 0000000..be48798
+--- /dev/null
++++ b/client/src/hooks/useCollections.js
+@@ -0,0 +1,73 @@
++import { useCallback, useEffect, useMemo, useRef, useState } from "react";
++import axios from "axios";
++import { authConfig, loadFolderMedia } from "../data/folderKinds";
++import { getCollection } from "../utils/collections";
++
++// The list of folders comes without counts, so the files of each folder are
++// asked for as well, a few folders at a time
++const REQUESTS_AT_ONCE = 4;
++
++// All collections of a kind, see getCollection. They are there before their
++// files are. status: loading | ready | error
++export const useCollections = (kind) => {
++  const [folders, setFolders] = useState([]);
++  const [files, setFiles] = useState({});
++  const [status, setStatus] = useState("loading");
++  const [isSessionOver, setIsSessionOver] = useState(false);
++  const controller = useRef(null);
++
++  const refresh = useCallback(async () => {
++    controller.current?.abort();
++    const { signal } = (controller.current = new AbortController());
++    setIsSessionOver(false);
++    try {
++      const { data } = await axios.get(kind.listFolders, { ...authConfig(), signal });
++      const list = data.data ?? [];
++      setFolders(list);
++      setStatus("ready");
++
++      const queue = list.map(({ folder_id }) => folder_id);
++      const work = async () => {
++        while (queue.length && !signal.aborted) {
++          const id = queue.shift();
++          const items = await loadFolderMedia(kind, id, { signal }).catch((error) => {
++            if (!signal.aborted) {
++              console.error(`Folder ${id} was not read:`, error);
++              // The list of folders is also sent without a login, their files are not
++              if (error.response?.status === 401) setIsSessionOver(true);
++            }
++            return null;
++          });
++          if (!signal.aborted) setFiles((current) => ({ ...current, [id]: items }));
++        }
++      };
++      Array.from({ length: REQUESTS_AT_ONCE }, work);
++    } catch (error) {
++      if (signal.aborted) return;
++      console.error("The folders were not loaded:", error);
++      setStatus("error");
++    }
++  }, [kind]);
++
++  useEffect(() => {
++    refresh();
++    return () => controller.current.abort();
++  }, [refresh]);
++
++  const collections = useMemo(
++    () => folders.map((folder) => getCollection(folder, files[folder.folder_id])),
++    [folders, files],
++  );
++
++  return {
++    collections,
++    status,
++    isSessionOver,
++    refresh,
++    retry: () => {
++      setStatus("loading");
++      setFiles({});
++      refresh();
++    },
++  };
++};
+diff --git b/client/src/hooks/useCurrentSection.js b/client/src/hooks/useCurrentSection.js
+new file mode 100644
+index 0000000..9954d7b
+--- /dev/null
++++ b/client/src/hooks/useCurrentSection.js
+@@ -0,0 +1,58 @@
++import { useCallback, useEffect, useRef, useState } from "react";
++
++// Just below the page header
++const LINE = 140;
++
++// Which of the sections on the page the user is looking at.
++// ids: element ids from top to bottom. choose(id) marks one until the user
++// scrolls, because the last sections can't reach the top of the window.
++export const useCurrentSection = (ids) => {
++  const [current, setCurrent] = useState(null);
++  const isChosen = useRef(false);
++  const key = ids.join(" ");
++
++  useEffect(() => {
++    const names = key.split(" ").filter(Boolean);
++    let frame = 0;
++    const update = () => {
++      frame = 0;
++      if (isChosen.current) return;
++      const isAtEnd =
++        window.scrollY > 0 &&
++        window.innerHeight + window.scrollY >=
++          document.documentElement.scrollHeight - 2;
++      const passed = names.filter((id) => {
++        const element = document.getElementById(id);
++        return element && element.getBoundingClientRect().top <= LINE;
++      });
++      setCurrent((isAtEnd ? names.at(-1) : passed.at(-1)) ?? names[0] ?? null);
++    };
++    const handleScroll = () => {
++      frame ||= requestAnimationFrame(update);
++    };
++    const release = () => {
++      isChosen.current = false;
++    };
++    const releasing = ["wheel", "touchmove", "pointerdown", "keydown"];
++
++    update();
++    window.addEventListener("scroll", handleScroll, { passive: true });
++    releasing.forEach((type) =>
++      window.addEventListener(type, release, { passive: true, capture: true }),
++    );
++    return () => {
++      cancelAnimationFrame(frame);
++      window.removeEventListener("scroll", handleScroll);
++      releasing.forEach((type) =>
++        window.removeEventListener(type, release, { capture: true }),
++      );
++    };
++  }, [key]);
++
++  const choose = useCallback((id) => {
++    isChosen.current = true;
++    setCurrent(id);
++  }, []);
++
++  return [current, choose];
++};
+diff --git b/client/src/hooks/useFolderActions.js b/client/src/hooks/useFolderActions.js
+new file mode 100644
+index 0000000..5edd7ee
+--- /dev/null
++++ b/client/src/hooks/useFolderActions.js
+@@ -0,0 +1,79 @@
++import axios from "axios";
++import {
++  confirmDelete,
++  promptName,
++  toastError,
++  toastSuccess,
++} from "../utils/dialogs";
++import { getErrorMessage } from "../utils/format";
++
++const config = { withCredentials: true };
++const capitalize = (text) => text[0].toUpperCase() + text.slice(1);
++
++// Asks for a new, changed or deleted folder and saves it.
++// kind: entry of FOLDER_KINDS. onChange: runs after something was saved.
++// rename and remove resolve to true when it was done
++export const useFolderActions = (kind, onChange) => {
++  const { noun } = kind;
++  const label = `${capitalize(noun)} name`;
++
++  const askName = (options, save, failure) =>
++    promptName({
++      label,
++      ...options,
++      onSubmit: async (folderName) => {
++        try {
++          await save(folderName);
++        } catch (error) {
++          return getErrorMessage(error, failure);
++        }
++      },
++    });
++
++  const create = async () => {
++    const name = await askName(
++      { title: `New ${noun}`, confirmText: `Create ${noun}` },
++      (folderName) => axios.post(kind.createFolder, { folderName }, config),
++      `The ${noun} could not be created.`,
++    );
++    if (!name) return;
++    toastSuccess(`${capitalize(noun)} created`, name);
++    onChange();
++  };
++
++  const rename = async (folder) => {
++    const name = await askName(
++      {
++        title: `Rename ${noun}`,
++        value: folder.folder_name,
++        confirmText: "Save name",
++      },
++      (folderName) =>
++        axios.patch(kind.renameFolder(folder.folder_id), { folderName }, config),
++      `The ${noun} could not be renamed.`,
++    );
++    if (!name) return false;
++    toastSuccess(`${capitalize(noun)} renamed`, name);
++    onChange();
++    return true;
++  };
++
++  const remove = async (folder) => {
++    const isConfirmed = await confirmDelete(
++      `Delete this ${noun}?`,
++      `"${folder.folder_name}" will be deleted. This can't be undone. ${capitalize(noun)}s that still contain files can't be deleted.`,
++    );
++    if (!isConfirmed) return false;
++    try {
++      await axios.delete(kind.deleteFolder(folder.folder_id), config);
++      toastSuccess(`${capitalize(noun)} deleted`, folder.folder_name);
++      onChange();
++      return true;
++    } catch (error) {
++      toastError(`${capitalize(noun)} not deleted`, getErrorMessage(error));
++      return false;
++    }
++  };
++
++  return { create, rename, remove };
++};
+diff --git b/client/src/hooks/useLeaveWarning.js b/client/src/hooks/useLeaveWarning.js
+new file mode 100644
+index 0000000..d71b57f
+--- /dev/null
++++ b/client/src/hooks/useLeaveWarning.js
+@@ -0,0 +1,11 @@
++import { useEffect } from "react";
++
++// The browser asks before the page is closed or reloaded with unsaved work
++export const useLeaveWarning = (isActive) => {
++  useEffect(() => {
++    if (!isActive) return;
++    const warn = (event) => event.preventDefault();
++    window.addEventListener("beforeunload", warn);
++    return () => window.removeEventListener("beforeunload", warn);
++  }, [isActive]);
++};
+diff --git a/client/src/hooks/useListFilters.js b/client/src/hooks/useListFilters.js
+index 4abbb1f..4ef6cfd 100644
+--- a/client/src/hooks/useListFilters.js
++++ b/client/src/hooks/useListFilters.js
+@@ -5,15 +5,20 @@ import { useSearchParams } from "react-router-dom";
+ // another page, or reloading, shows the same list again.
+ // Both objects hold default values and have to be constants. "Clear all" only
+ // resets the filters. The list has to have a `page` setting.
+-export const useListFilters = (filters, settings) => {
++// memoryKey: also keeps them until the tab is closed, so a link to the list
++// shows it as it was left
++export const useListFilters = (filters, settings, memoryKey) => {
+   const defaults = { ...filters, ...settings };
+   const [params, setParams] = useSearchParams();
+   // Typing has to show at once, which the address does not guarantee
+-  const [state, setState] = useState(() =>
+-    Object.fromEntries(
+-      Object.keys(defaults).map((key) => [key, params.get(key) ?? defaults[key]]),
+-    ),
+-  );
++  const [state, setState] = useState(() => {
++    const saved =
++      memoryKey && !params.toString() ? sessionStorage.getItem(memoryKey) : null;
++    const source = saved ? new URLSearchParams(saved) : params;
++    return Object.fromEntries(
++      Object.keys(defaults).map((key) => [key, source.get(key) ?? defaults[key]]),
++    );
++  });
+ 
+   const update = (change) => setState((old) => ({ ...old, ...change }));
+ 
+@@ -24,7 +29,8 @@ export const useListFilters = (filters, settings) => {
+ 
+   useEffect(() => {
+     if (address !== current) setParams(address, { replace: true });
+-  }, [address, current, setParams]);
++    if (memoryKey) sessionStorage.setItem(memoryKey, address);
++  }, [address, current, setParams, memoryKey]);
+ 
+   return {
+     state,
+diff --git b/client/src/hooks/useStoredView.js b/client/src/hooks/useStoredView.js
+new file mode 100644
+index 0000000..6267d38
+--- /dev/null
++++ b/client/src/hooks/useStoredView.js
+@@ -0,0 +1,15 @@
++import { useState } from "react";
++
++// "grid" or "table", remembered in this browser under `key`
++export const useStoredView = (key) => {
++  const [view, setView] = useState(() =>
++    localStorage.getItem(key) === "table" ? "table" : "grid",
++  );
++  return [
++    view,
++    (next) => {
++      setView(next);
++      localStorage.setItem(key, next);
++    },
++  ];
++};
+diff --git a/client/src/hooks/useStyleFilters.js b/client/src/hooks/useStyleFilters.js
+index 3c92cd9..1c819a9 100644
+--- a/client/src/hooks/useStyleFilters.js
++++ b/client/src/hooks/useStyleFilters.js
+@@ -5,8 +5,12 @@ const FILTERS = { search: "", factory: "", customer: "", season: "" };
+ const SETTINGS = { sort: "newest", page: "1", style: "" };
+ 
+ // Filters, sorting, page and the open style of the Style page
+-export const useStyleFilters = () => {
+-  const { state, update, ...list } = useListFilters(FILTERS, SETTINGS);
++export const useStyleFilters = (memoryKey) => {
++  const { state, update, ...list } = useListFilters(
++    FILTERS,
++    SETTINGS,
++    memoryKey,
++  );
+   return {
+     ...list,
+     // The address can hold anything
+diff --git b/client/src/hooks/useTheme.js b/client/src/hooks/useTheme.js
+new file mode 100644
+index 0000000..ea141e0
+--- /dev/null
++++ b/client/src/hooks/useTheme.js
+@@ -0,0 +1,27 @@
++import { useEffect, useState } from "react";
++
++// public/theme.js reads the same key before the page is drawn
++const KEY = "theme";
++const root = document.documentElement;
++
++// Light or dark mode of this browser. Light until someone chooses dark
++export const useTheme = () => {
++  const [isDark, setIsDark] = useState(() => root.classList.contains("dark"));
++
++  useEffect(() => {
++    root.classList.toggle("dark", isDark);
++  }, [isDark]);
++
++  // Changed in another tab
++  useEffect(() => {
++    const follow = ({ key, newValue }) => key === KEY && setIsDark(newValue === "dark");
++    window.addEventListener("storage", follow);
++    return () => window.removeEventListener("storage", follow);
++  }, []);
++
++  const toggle = () => {
++    localStorage.setItem(KEY, isDark ? "light" : "dark");
++    setIsDark(!isDark);
++  };
++  return { isDark, toggle };
++};
+diff --git a/client/src/hooks/useTreads.js b/client/src/hooks/useTreads.js
+index 8920dc6..c7b8680 100644
+--- a/client/src/hooks/useTreads.js
++++ b/client/src/hooks/useTreads.js
+@@ -2,7 +2,7 @@ import axios from "axios";
+ import { useState, useEffect } from "react";
+ 
+ function useThreads() {
+-  const [isLoading, setIsLoading] = useState(false);
++  const [isLoading, setIsLoading] = useState(true);
+   const [threadList, setTreadList] = useState([]);
+   const [error, setError] = useState("");
+   const apiUrl = import.meta.env.VITE_API_URL;
+@@ -15,10 +15,13 @@ function useThreads() {
+ 
+       if (threads.status === 200) {
+         setTreadList(threads.data.data);
++        setError("");
+       }
+     } catch (error) {
+       setError(error);
+       console.error(error);
++    } finally {
++      setIsLoading(false);
+     }
+   };
+ 
+diff --git a/client/src/index.css b/client/src/index.css
+index e43bb02..627a5df 100644
+--- a/client/src/index.css
++++ b/client/src/index.css
+@@ -3,9 +3,9 @@
+ @tailwind utilities;
+ 
+ input:-webkit-autofill {
+-  -webkit-box-shadow: 0 0 0px 1000px white inset !important;
+-  box-shadow: 0 0 0px 1000px white inset !important;
+-  -webkit-text-fill-color: black !important;
++  -webkit-box-shadow: 0 0 0px 1000px theme('colors.surface') inset !important;
++  box-shadow: 0 0 0px 1000px theme('colors.surface') inset !important;
++  -webkit-text-fill-color: theme('colors.gray.900') !important;
+ }
+ 
+ @layer base {
+@@ -50,6 +50,23 @@ input:-webkit-autofill {
+   .btn-tint {
+     @apply border-blue-200 bg-blue-50 text-blue-700 hover:border-blue-300 hover:bg-blue-100 active:bg-blue-200;
+   }
++  /* The visible action of a card whose heading button or link covers all of it */
++  .card-action svg {
++    @apply transition-transform duration-150;
++  }
++  .card:has(h2 :is(a, button):hover) .card-action,
++  .card:has(h2 :is(a, button):focus-visible) .card-action {
++    @apply border-blue-600 bg-blue-600 text-white shadow-card;
++  }
++  .card:has(h2 :is(a, button):hover) .card-action svg {
++    @apply translate-x-0.5;
++  }
++  .card:has(h2 :is(a, button):focus-visible) .card-action {
++    @apply ring-2 ring-focus ring-offset-2;
++  }
++  .card:has(h2 :is(a, button):active) .card-action {
++    @apply translate-y-px border-blue-800 bg-blue-800 text-white shadow-inner;
++  }
+   /* Grey only ever means unavailable */
+   .btn:disabled {
+     @apply cursor-not-allowed border-gray-200 bg-gray-200 text-gray-500 opacity-100 shadow-none;
+@@ -70,6 +87,9 @@ input:-webkit-autofill {
+     background-position: right 0.75rem center;
+     background-repeat: no-repeat;
+   }
++  .dark select.form-input:not([multiple]) {
++    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23b3c0d3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
++  }
+   .form-input-sm {
+     @apply min-h-8 px-2 py-1;
+   }
+@@ -174,10 +194,6 @@ input:-webkit-autofill {
+     @apply text-red-600 hover:bg-red-50 hover:text-red-700;
+   }
+ 
+-  /* Folder and file grids */
+-  .folder-grid {
+-    @apply grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4;
+-  }
+   .file-grid {
+     @apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4;
+   }
+@@ -237,6 +253,10 @@ input:-webkit-autofill {
+ }
+ 
+ /* SweetAlert dialogs and toasts */
++.swal2-popup {
++  background: theme('colors.surface') !important;
++  color: theme('colors.gray.900') !important;
++}
+ .swal2-popup.swal2-modal {
+   width: 26rem;
+   padding: 1.25rem 0 1rem;
+@@ -278,9 +298,16 @@ input:-webkit-autofill {
+ .swal2-popup.swal2-modal .swal2-input {
+   height: 2.5rem;
+   margin: 0.375rem 1.5rem 0;
++  border-color: theme('colors.control');
++  background: theme('colors.surface');
++  color: theme('colors.gray.900');
+   border-radius: 0.5rem;
+   font-size: 0.875rem;
+ }
++.swal2-popup.swal2-modal .swal2-input::placeholder {
++  color: theme('colors.gray.500');
++  opacity: 1;
++}
+ .swal2-popup.swal2-modal .swal2-actions {
+   gap: 0.5rem;
+   margin: 1.25rem auto 0;
+@@ -293,14 +320,14 @@ input:-webkit-autofill {
+   font-weight: 500;
+ }
+ .swal2-popup .swal2-styled.swal2-confirm {
+-  --swal2-confirm-button-background-color: theme('colors.blue.600');
++  --swal2-confirm-button-background-color: theme('backgroundColor.blue.600');
+ }
+ .swal2-popup .swal2-styled.swal2-confirm.swal-danger {
+-  background-color: theme('colors.red.600') !important;
++  background-color: theme('backgroundColor.red.600') !important;
+ }
+ .swal2-popup .swal2-styled.swal2-cancel {
+   border: 1px solid theme('colors.control');
+-  background-color: #fff !important;
++  background-color: theme('colors.surface') !important;
+   color: theme('colors.gray.700') !important;
+ }
+ .swal2-popup.swal2-toast {
+diff --git a/client/src/pages/AttachmentPage.jsx b/client/src/pages/AttachmentPage.jsx
+index 060d7bd..c55c09a 100644
+--- a/client/src/pages/AttachmentPage.jsx
++++ b/client/src/pages/AttachmentPage.jsx
+@@ -1,6 +1,6 @@
+-import FolderBrowser from "../components/FolderBrowser";
++import CollectionBrowser from "../components/collections/CollectionBrowser";
+ import { FOLDER_KINDS } from "../data/folderKinds";
+ 
+-const AttachmentPage = () => <FolderBrowser kind={FOLDER_KINDS.attachment} />;
++const AttachmentPage = () => <CollectionBrowser kind={FOLDER_KINDS.attachment} />;
+ 
+ export default AttachmentPage;
+diff --git b/client/src/utils/apiError.js b/client/src/utils/apiError.js
+new file mode 100644
+index 0000000..ed18166
+--- /dev/null
++++ b/client/src/utils/apiError.js
+@@ -0,0 +1,12 @@
++// Text for a failed request. fallback: what did not happen, as a sentence
++export const describeError = (error, fallback) => {
++  const { status, data } = error.response ?? {};
++  if (!error.response) {
++    return "The server could not be reached. Check your connection and try again.";
++  }
++  if (/token/i.test(data?.message ?? "") && status === 401) {
++    return "Your session has ended. Please log in again.";
++  }
++  const message = data?.message || data?.error;
++  return status < 500 && typeof message === "string" ? message : fallback;
++};
+diff --git b/client/src/utils/collections.js b/client/src/utils/collections.js
+new file mode 100644
+index 0000000..25d6c01
+--- /dev/null
++++ b/client/src/utils/collections.js
+@@ -0,0 +1,58 @@
++const byDate = (a, b) => new Date(b.date) - new Date(a.date);
++const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true });
++
++export const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
++
++// Text typed by the user, found in a name or a description
++export const isMatch = ({ name, description }, keyword) =>
++  [name, description].some((text) => text?.toLowerCase().includes(keyword));
++
++// The server only lets people delete what they uploaded themselves
++export const isOwnFile = ({ uploadedBy }, user) =>
++  Boolean(user) && uploadedBy === user.userId;
++
++export const FILE_SORTS = {
++  newest: { label: "Newest first", compare: byDate },
++  oldest: { label: "Oldest first", compare: (a, b) => byDate(b, a) },
++  name: { label: "Name A to Z", compare: byName },
++  largest: { label: "Largest first", compare: (a, b) => b.size - a.size },
++};
++
++// updated is missing until the files are known
++const getTime = ({ updated, created }) => new Date(updated ?? created).getTime() || 0;
++
++export const COLLECTION_SORTS = {
++  updated: { label: "Recently updated", compare: (a, b) => getTime(b) - getTime(a) },
++  newest: {
++    label: "Newest collection",
++    compare: (a, b) => new Date(b.created) - new Date(a.created),
++  },
++  oldest: {
++    label: "Oldest collection",
++    compare: (a, b) => new Date(a.created) - new Date(b.created),
++  },
++  name: { label: "Name A to Z", compare: byName },
++  files: {
++    label: "Most files",
++    compare: (a, b) => (b.items?.length ?? 0) - (a.items?.length ?? 0) || byName(a, b),
++  },
++};
++
++// items: undefined while they are read, null when that failed
++export const getCollection = (folder, items) => {
++  const files = items && [...items].sort(byDate);
++  const videos = files?.filter(({ isVideo }) => isVideo);
++  const dates = [folder.updatedAt, folder.createdAt, files?.[0]?.date].filter(Boolean);
++  return {
++    folder,
++    id: folder.folder_id,
++    name: folder.folder_name || "No name",
++    created: folder.createdAt,
++    updated: files
++      ? new Date(Math.max(...dates.map((date) => new Date(date)))).toISOString()
++      : undefined,
++    items: files,
++    videoCount: videos?.length,
++    imageCount: files && files.length - videos.length,
++  };
++};
+diff --git b/client/src/utils/deleteCollectionFile.js b/client/src/utils/deleteCollectionFile.js
+new file mode 100644
+index 0000000..df6ea24
+--- /dev/null
++++ b/client/src/utils/deleteCollectionFile.js
+@@ -0,0 +1,22 @@
++import axios from "axios";
++import { authConfig } from "../data/folderKinds";
++import { confirmDelete, toastError, toastSuccess } from "./dialogs";
++import { getErrorMessage } from "./format";
++
++// Asks first. True when the file is gone
++export const deleteCollectionFile = async (kind, item) => {
++  const isConfirmed = await confirmDelete(
++    `Delete this ${item.isVideo ? "video" : "image"}?`,
++    "The file is removed for everyone. This can't be undone.",
++    { record: item.name },
++  );
++  if (!isConfirmed) return false;
++  try {
++    await axios.delete(kind.deleteMedia(item.id), authConfig());
++    toastSuccess("File deleted", item.name);
++    return true;
++  } catch (error) {
++    toastError("File not deleted", getErrorMessage(error));
++    return false;
++  }
++};
+diff --git a/client/src/utils/dialogs.js b/client/src/utils/dialogs.js
+index 860fb6d..8ded1c1 100644
+--- a/client/src/utils/dialogs.js
++++ b/client/src/utils/dialogs.js
+@@ -99,11 +99,11 @@ export const confirmDiscard = async () => {
+ };
+ 
+ // Returns the trimmed name, or null when cancelled
+-export const promptName = async ({ title, value = "", confirmText, onSubmit }) => {
++export const promptName = async ({ title, label = "Folder name", value = "", confirmText, onSubmit }) => {
+   const result = await SweetAlert.fire({
+     title,
+     input: "text",
+-    inputLabel: "Folder name",
++    inputLabel: label,
+     inputValue: value,
+     inputPlaceholder: "For example, Collar attachments",
+     inputAttributes: { maxlength: 50 },
+diff --git a/client/src/utils/format.js b/client/src/utils/format.js
+index 8a40b11..937be58 100644
+--- a/client/src/utils/format.js
++++ b/client/src/utils/format.js
+@@ -16,6 +16,15 @@ export const formatDate = (value) => {
+   });
+ };
+ 
++// "MP4" for "clip.mp4", or nothing
++export const getExtension = (name) => name.match(/\.(\w{2,4})$/)?.[1].toUpperCase();
++
++// Length of a video, for example 1:05
++export const formatLength = (seconds) => {
++  const total = Math.round(seconds);
++  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
++};
++
+ export const formatTimeLeft = (seconds) => {
+   const total = Math.ceil(seconds);
+   if (total < 60) return `${total}s left`;
+@@ -28,3 +37,21 @@ export const getErrorMessage = (error, fallback = "Please try again.") =>
+   (error?.request && !error?.response
+     ? "No response from the server. Check your connection and try again."
+     : fallback);
++
++// Many operations hold "-" where nothing was entered
++export const isBlank = (value) => /^[\s\-–—]*$/.test(value ?? "");
++
++// SMV with at least three decimals, so the values line up. Never rounds.
++// Helper operations store text, which is shown as it is when it isn't a number
++export const formatSmv = (value) => {
++  const text = String(value ?? "").trim();
++  if (!text) return "N/A";
++  if (!/^\d+(\.\d+)?$/.test(text)) return text;
++  const [whole, decimals = ""] = text.split(".");
++  return `${whole}.${decimals.padEnd(3, "0")}`;
++};
++
++export const formatSmvUnit = (value) => {
++  const text = formatSmv(value);
++  return /^\d/.test(text) ? `${text} min` : text;
++};
+diff --git a/client/src/utils/notificationTypes.js b/client/src/utils/notificationTypes.js
+index 50f9020..e3e223f 100644
+--- a/client/src/utils/notificationTypes.js
++++ b/client/src/utils/notificationTypes.js
+@@ -14,6 +14,7 @@ export const formatDate = (dateString) => {
+   const diffHours = Math.floor(diffMs / 3600000);
+   const diffDays = Math.floor(diffMs / 86400000);
+ 
++  if (diffMins < 1) return "Just now";
+   if (diffMins < 60) return `${diffMins}m ago`;
+   if (diffHours < 24) return `${diffHours}h ago`;
+   if (diffDays < 7) return `${diffDays}d ago`;
+diff --git b/client/src/utils/referenceLinks.js b/client/src/utils/referenceLinks.js
+new file mode 100644
+index 0000000..b1f1884
+--- /dev/null
++++ b/client/src/utils/referenceLinks.js
+@@ -0,0 +1,62 @@
++// Links to the operation reference viewer. The address holds the operation, its
++// style and the page it was opened from, so a reload or a shared link keeps the
++// playlist, the breadcrumb and the menu.
++
++// from: value in the address. nav: menu entry that stays selected
++const ORIGINS = {
++  bulletin: {
++    nav: "/bulletin/list-view",
++    getStylePage: (styleId) => ({ path: `/bulletin/${styleId}` }),
++  },
++  operations: {
++    nav: "/operation-bulletin/list",
++    getStylePage: (styleId) => ({
++      path: "/operation-bulletin/operation-details",
++      state: Number(styleId),
++    }),
++  },
++  reports: { nav: "/reports" },
++};
++
++// Links without an origin, such as old bookmarks, belong to the bulletin
++export const getOrigin = (search) => {
++  const from = new URLSearchParams(search).get("from");
++  return Object.hasOwn(ORIGINS, from ?? "") ? ORIGINS[from] : ORIGINS.bulletin;
++};
++
++// kind: "videos", "images" or "allMedia", what is shown first
++export const getReferenceLink = ({ kind, id, isHelper, styleId, from }) => {
++  const params = new URLSearchParams();
++  if (!isHelper) params.set("subOpId", id);
++  if (styleId) params.set("styleId", styleId);
++  params.set("from", from);
++  return `${isHelper ? `/helper/${kind}/${id}` : `/sub-operation/${kind}`}?${params}`;
++};
++
++// What the bulletin of a style needs to look the same on the way back
++const getViewKey = (styleId) => `bulletinView-${styleId}`;
++const getLastKey = (styleId) => `bulletinLast-${styleId}`;
++
++// { search, media }
++export const getBulletinView = (styleId) =>
++  JSON.parse(sessionStorage.getItem(getViewKey(styleId)) ?? "{}");
++
++export const saveBulletinView = (styleId, view) =>
++  sessionStorage.setItem(getViewKey(styleId), JSON.stringify(view));
++
++export const clearBulletinView = (styleId) => {
++  sessionStorage.removeItem(getViewKey(styleId));
++  sessionStorage.removeItem(getLastKey(styleId));
++};
++
++// Row of the operation that was viewed last
++export const saveLastViewed = (styleId, rowId) =>
++  sessionStorage.setItem(getLastKey(styleId), rowId);
++
++export const takeLastViewed = (styleId) => {
++  const rowId = sessionStorage.getItem(getLastKey(styleId));
++  sessionStorage.removeItem(getLastKey(styleId));
++  return rowId;
++};
++
++export const getRowId = (id, isHelper) => `${isHelper ? "helper" : "subop"}-${id}`;
+diff --git a/client/src/utils/styles.js b/client/src/utils/styles.js
+index c0dbb33..951ed43 100644
+--- a/client/src/utils/styles.js
++++ b/client/src/utils/styles.js
+@@ -56,12 +56,31 @@ export const getOptions = (styles, getOption) =>
+     ).values(),
+   ].sort((a, b) => compareText(a.name, b.name));
+ 
+-// Every word of the search has to appear somewhere in the style
+-export const filterStyles = (styles, { search, factory, customer }) => {
++// Lists of operations and bulletins only hold ids. Adds the drawing, factory,
++// customer and season of the style list
++export const addStyleDetails = (list, styles) => {
++  if (!list) return null;
++  const details = new Map(styles?.map((style) => [style.style_id, style]));
++  return list.map((style) => ({ ...details.get(style.style_id), ...style }));
++};
++
++export const countSubOperations = ({ operations }) =>
++  (operations ?? []).reduce(
++    (total, { subOperations }) => total + (subOperations?.length ?? 0),
++    0,
++  );
++
++// Every word of the search has to appear somewhere in the style.
++// getText: adds text that only one page knows
++export const filterStyles = (
++  styles,
++  { search, factory, customer },
++  getText = () => "",
++) => {
+   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+   return styles.filter((style) => {
+-    if (factory && style.factory_id.toString() !== factory) return false;
+-    if (customer && style.customer_id.toString() !== customer) return false;
++    if (factory && String(style.factory_id) !== factory) return false;
++    if (customer && String(style.customer_id) !== customer) return false;
+     if (!words.length) return true;
+     const text = [
+       style.style_no,
+@@ -71,6 +90,7 @@ export const filterStyles = (styles, { search, factory, customer }) => {
+       style.factory?.factory_code,
+       style.customer?.customer_name,
+       style.season?.season,
++      getText(style),
+     ]
+       .join(" ")
+       .toLowerCase();
+diff --git b/client/src/utils/uploadProgress.js b/client/src/utils/uploadProgress.js
+new file mode 100644
+index 0000000..a5d5d4f
+--- /dev/null
++++ b/client/src/utils/uploadProgress.js
+@@ -0,0 +1,11 @@
++// onUploadProgress of an axios request. Gives onProgress({ percent, timeLeft })
++export const trackUpload =
++  (onProgress, size) =>
++  ({ loaded, total, estimated }) =>
++    onProgress({
++      // Rounded down, so 100% only shows once everything has been sent
++      percent: Math.min(100, Math.floor((loaded * 100) / (total || size || loaded || 1))),
++      timeLeft: estimated ?? null,
++    });
++
++export const UPLOAD_START = { percent: 0, timeLeft: null };
+diff --git a/client/src/utils/videoThumbnail.js b/client/src/utils/videoThumbnail.js
+index 8520b82..930652c 100644
+--- a/client/src/utils/videoThumbnail.js
++++ b/client/src/utils/videoThumbnail.js
+@@ -1,7 +1,7 @@
+ // Makes a small preview image from the start of a video.
+ //
+ // The media proxy keeps its storage connection open when a browser abandons an
+-// open-ended request, so this asks for one bounded piece, one video at a time,
++// open-ended request, so this asks for bounded pieces, one video at a time,
+ // and keeps the result on the device.
+ const CACHE_NAME = "video-thumbnails-v1";
+ const CHUNK_BYTES = 1.5 * 1024 * 1024;
+@@ -40,22 +40,55 @@ const drawFrame = (blob) =>
+     video.src = source;
+   });
+ 
++const readPart = async (url, first, last) => {
++  const response = await fetch(url, {
++    headers: { Range: `bytes=${first}-${last}` },
++  });
++  if (response.status === 206) return response.arrayBuffer();
++  // Anything but a partial reply would mean downloading the whole video
++  await response.body?.cancel();
++  return null;
++};
++
++// An mp4 or mov is a row of boxes: 4 bytes length, 4 bytes name, content. Many
++// phones store "moov", the index without which nothing can be shown, after
++// "mdat", the pictures. Then this gets the index as well, and shortens the box
++// with the pictures to the part that was read.
++const addIndex = async (start, url, size) => {
++  const view = new DataView(start);
++  let at = 0;
++  while (at + 16 <= start.byteLength) {
++    const name = String.fromCharCode(...new Uint8Array(start, at + 4, 4));
++    // 1 means that the length follows the name, in 8 bytes
++    const isLong = view.getUint32(at) === 1;
++    const length = isLong ? Number(view.getBigUint64(at + 8)) : view.getUint32(at);
++    const next = at + length;
++    if (name === "mdat") {
++      const isIndexAfter =
++        next > start.byteLength && next < size && size - next <= CHUNK_BYTES * 2;
++      const index = isIndexAfter && (await readPart(url, next, size - 1));
++      if (!index) return [start];
++      const kept = start.byteLength - at;
++      if (isLong) view.setBigUint64(at + 8, BigInt(kept));
++      else view.setUint32(at, kept);
++      return [start, index];
++    }
++    if (name === "moov" || length < 8) return [start];
++    at = next;
++  }
++  return [start];
++};
++
+ const createThumbnail = async ({ url, size, type }) => {
+   const key = url.split("?")[0];
+   const cache = window.caches ? await caches.open(CACHE_NAME) : null;
+   const saved = await cache?.match(key);
+   if (saved) return URL.createObjectURL(await saved.blob());
+ 
+-  const end = Math.min(CHUNK_BYTES, size) - 1;
+-  const response = await fetch(key, { headers: { Range: `bytes=0-${end}` } });
+-  // Anything but a partial reply would mean downloading the whole video
+-  if (response.status !== 206) {
+-    await response.body?.cancel();
+-    return null;
+-  }
+-  const frame = await drawFrame(
+-    new Blob([await response.arrayBuffer()], { type: type || "video/mp4" }),
+-  );
++  const start = await readPart(key, 0, Math.min(CHUNK_BYTES, size) - 1);
++  if (!start) return null;
++  const parts = await addIndex(start, key, Number(size));
++  const frame = await drawFrame(new Blob(parts, { type: type || "video/mp4" }));
+   if (!frame) return null;
+   await cache?.put(key, new Response(frame));
+   return URL.createObjectURL(frame);
+diff --git a/client/tailwind.config.js b/client/tailwind.config.js
+index 73c5835..2f1711d 100644
+--- a/client/tailwind.config.js
++++ b/client/tailwind.config.js
+@@ -1,3 +1,5 @@
++import { themeColors, themeModes } from "./theme.colors.js";
++
+ /** @type {import('tailwindcss').Config} */
+ export default {
+   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
+@@ -10,81 +12,7 @@ export default {
+       // Design tokens. See docs/UI_DESIGN_GUIDELINES.md.
+       // The stock scale names are kept, so every screen that uses blue-*,
+       // gray-* and so on follows the theme. `blue` is the indigo brand scale.
+-      colors: {
+-        canvas: "#f1f5f9",
+-        // Input borders need 3:1 against white, which gray-300 does not reach
+-        control: "#8290a5",
+-        focus: "#2563eb",
+-        link: "#2563eb",
+-        // Text and background of each season. See utils/seasons.js
+-        season: {
+-          spring: "#166534",
+-          "spring-tint": "#dcfce7",
+-          summer: "#92400e",
+-          "summer-tint": "#fef3c7",
+-          fall: "#9a3412",
+-          "fall-tint": "#ffedd5",
+-          winter: "#1e40af",
+-          "winter-tint": "#dbeafe",
+-        },
+-        sidebar: {
+-          DEFAULT: "#172554",
+-          hover: "#253b68",
+-          text: "#dbe4f5",
+-          muted: "#a9b9dc",
+-        },
+-        blue: {
+-          50: "#eef2ff",
+-          100: "#e0e7ff",
+-          200: "#c7d2fe",
+-          300: "#a5b4fc",
+-          400: "#818cf8",
+-          500: "#5f62f0",
+-          600: "#4f46e5",
+-          700: "#4338ca",
+-          800: "#3730a3",
+-          900: "#312e81",
+-          950: "#1e1b4b",
+-        },
+-        gray: {
+-          50: "#f8fafc",
+-          100: "#f1f5f9",
+-          200: "#e2e8f0",
+-          300: "#cbd5e1",
+-          400: "#94a3b8",
+-          // Darker than the usual slate, so it is readable on the canvas
+-          500: "#5b6b82",
+-          600: "#475569",
+-          700: "#334155",
+-          800: "#1e293b",
+-          900: "#0f172a",
+-          950: "#020617",
+-        },
+-        green: {
+-          50: "#ecfdf5",
+-          100: "#d1fae5",
+-          200: "#a7f3d0",
+-          300: "#6ee7b7",
+-          400: "#34d399",
+-          500: "#04805b",
+-          600: "#047857",
+-          700: "#065f46",
+-          800: "#064e3b",
+-          900: "#053b2d",
+-        },
+-        red: {
+-          50: "#fef2f2",
+-          100: "#fee2e2",
+-          200: "#fecaca",
+-          300: "#fca5a5",
+-          400: "#f87171",
+-          500: "#dc2626",
+-          600: "#b91c1c",
+-          700: "#991b1b",
+-          800: "#7f1d1d",
+-          900: "#641515",
+-        },
+-      },
++      ...themeColors,
+       boxShadow: {
+         card: "0 1px 2px #0f172a0f",
+         raised: "0 6px 18px -6px #0f172a33",
+@@ -107,5 +35,5 @@ export default {
+       },
+     },
+   },
+-  plugins: [],
++  plugins: [themeModes],
+ };

@@ -4,7 +4,7 @@ const controllers = require("../controllers/WorkstationController");
 const authMiddleware = require("../middlewares/AuthUser");
 
 // to create empty workstation
-router.post("/addEmptyWorkstation/:layoutId", controllers.createEmptyWS);
+router.post("/addEmptyWorkstation/:layoutId", authMiddleware, controllers.createEmptyWS);
 
 // to get workstation based on the provided workstation id
 router.get("/getWorkstation/:id", controllers.getWorkstation);
@@ -13,31 +13,33 @@ router.get("/getWorkstation/:id", controllers.getWorkstation);
 router.get("/getWorkstations/:styleId", controllers.getWorkstations);
 
 // to edit specific workstation
-router.put("/createWorkstation/:id", controllers.createWS);
+router.put("/createWorkstation/:id", authMiddleware, controllers.createWS);
 
 // to rename workstaion
-router.put("/renameWorkstation/:workstationId", controllers.workstationId);
+router.put("/renameWorkstation/:workstationId", authMiddleware, controllers.workstationId);
 
 // to delete specific workstation
-router.delete("/deleteWS/:id", controllers.deleteWorkstation);
+router.delete("/deleteWS/:id", authMiddleware, controllers.deleteWorkstation);
 
 // to add sub operation for specific workstation
-router.post("/addSubOperationToWorkstation/:wsId", controllers.addSubOperation);
+router.post("/addSubOperationToWorkstation/:wsId", authMiddleware, controllers.addSubOperation);
 
 // to delete sub operation from workstation
 router.delete(
   "/deleteSubOperation/:subOpId/:wsId",
+  authMiddleware,
   controllers.deleteSubOperation,
 );
 
 // to delete helper operation from workstation
 router.delete(
   "/deleteHOperation/:helperId/:wsId",
+  authMiddleware,
   controllers.deleteHOperation,
 );
 
 // to update sequence number of the
-router.put("/sequence-update", controllers.updateSequenceNo);
+router.put("/sequence-update", authMiddleware, controllers.updateSequenceNo);
 
 // NOTE to create new helper workstation
 router.post(

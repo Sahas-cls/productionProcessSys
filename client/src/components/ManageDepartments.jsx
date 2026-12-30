@@ -1,421 +1,309 @@
-import React, { useState, useEffect } from "react";
-import { IoClose, IoAdd, IoTrash, IoPencil } from "react-icons/io5";
-import { motion, AnimatePresence } from "framer-motion";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
-import swal from "../utils/dialogs";
+import {
+  LuLoaderCircle,
+  LuNetwork,
+  LuPlus,
+} from "react-icons/lu";
+import { useSingleSave } from "../hooks/useSingleSave";
+import { confirmDelete, toastError, toastSuccess } from "../utils/dialogs";
+import FactoryIcon from "./admin/FactoryIcon";
+import Drawer from "./ui/Drawer";
+import { EmptyState, ErrorState } from "./ui/States";
+import RowActions from "./ui/RowActions";
 
-const ManageDepartments = ({ isOpen, onClose, factoryId, factoryName }) => {
-  const [departments, setDepartments] = useState([]);
-  const [loading, setLoading] = useState(false);
+const departmentsUrl = `${import.meta.env.VITE_API_URL}/api/departments`;
+const config = { withCredentials: true };
+
+const getErrorMessage = (error, fallback) =>
+  (error.response?.status < 500 && error.response.data?.message) || fallback;
+
+// The server refuses short names without giving a reason
+const getSaveHint = (name) =>
+  name.length < 3
+    ? "Use at least 3 characters."
+    : "Check your connection and try again.";
+
+const DepartmentRow = ({ department, isBusy, onRename, onDelete }) => {
+  // null when the row is not being edited
+  const [name, setName] = useState(null);
   const [error, setError] = useState(null);
-  const [newDepartmentName, setNewDepartmentName] = useState("");
-  const [editingDepartment, setEditingDepartment] = useState(null);
-  const [editDepartmentName, setEditDepartmentName] = useState("");
-  const apiUrl = import.meta.env.VITE_API_URL;
+  const { department_name } = department;
 
-  useEffect(() => {
-    const handleEsc = (e) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-
-    document.addEventListener("keydown", handleEsc);
-
-    return () => {
-      document.removeEventListener("keydown", handleEsc);
-    };
-  }, [isOpen, onClose]);
-
-  // Fetch departments when popup opens
-  useEffect(() => {
-    if (isOpen && factoryId) {
-      fetchDepartments();
-    }
-  }, [isOpen, factoryId]);
-
-  // Fetch departments by factory ID
-  const fetchDepartments = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await axios.get(
-        `${apiUrl}/api/departments/${factoryId}`,
-        { withCredentials: true },
-      );
-
-      if (response.data.status === "success") {
-        setDepartments(response.data.data || []);
-      }
-    } catch (error) {
-      console.error("Error fetching departments:", error);
-      setError("Failed to load departments. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+  const stopEditing = () => {
+    setName(null);
+    setError(null);
   };
 
-  // Create new department
-  const handleCreateDepartment = async (e) => {
-    e.preventDefault();
-
-    if (!newDepartmentName.trim()) {
-      swal.fire({
-        title: "Error",
-        text: "Please enter a department name",
-        icon: "error",
-        confirmButtonText: "OK",
-      });
-      return;
-    }
-
-    try {
-      setLoading(true);
-      const response = await axios.post(
-        `${apiUrl}/api/departments`,
-        {
-          department_name: newDepartmentName.trim(),
-          factory_id: factoryId,
-        },
-        { withCredentials: true },
-      );
-
-      if (response.data.status === "success") {
-        swal.fire({
-          title: "Success!",
-          text: "Department created successfully",
-          icon: "success",
-          timer: 1500,
-          showConfirmButton: false,
-        });
-
-        setNewDepartmentName("");
-        await fetchDepartments();
-      }
-    } catch (error) {
-      console.error("Error creating department:", error);
-      const errorMessage =
-        error.response?.data?.message || "Failed to create department";
-
-      swal.fire({
-        title: "Error",
-        text: errorMessage,
-        icon: "error",
-        confirmButtonText: "OK",
-      });
-    } finally {
-      setLoading(false);
-    }
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const message = await onRename(name.trim());
+    if (message) setError(message);
+    else stopEditing();
   };
 
-  // Update department
-  const handleUpdateDepartment = async (departmentId) => {
-    if (!editDepartmentName.trim()) {
-      swal.fire({
-        title: "Error",
-        text: "Please enter a department name",
-        icon: "error",
-        confirmButtonText: "OK",
-      });
-      return;
-    }
-
-    try {
-      setLoading(true);
-      const response = await axios.put(
-        `${apiUrl}/api/departments/${departmentId}`,
-        {
-          department_name: editDepartmentName.trim(),
-        },
-        { withCredentials: true },
-      );
-
-      if (response.data.status === "success") {
-        swal.fire({
-          title: "Success!",
-          text: "Department updated successfully",
-          icon: "success",
-          timer: 1500,
-          showConfirmButton: false,
-        });
-
-        setEditingDepartment(null);
-        setEditDepartmentName("");
-        await fetchDepartments();
-      }
-    } catch (error) {
-      console.error("Error updating department:", error);
-      const errorMessage =
-        error.response?.data?.message || "Failed to update department";
-
-      swal.fire({
-        title: "Error",
-        text: errorMessage,
-        icon: "error",
-        confirmButtonText: "OK",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Delete department
-  const handleDeleteDepartment = async (departmentId, departmentName) => {
-    const confirmation = await swal.fire({
-      title: "Delete Department",
-      text: `Are you sure you want to delete "${departmentName}"? This action cannot be undone.`,
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#ca3f56",
-      cancelButtonColor: "#716c8e",
-      confirmButtonText: "Yes, delete it!",
-      cancelButtonText: "Cancel",
-    });
-
-    if (!confirmation.isConfirmed) {
-      return;
-    }
-
-    try {
-      setLoading(true);
-      const response = await axios.delete(
-        `${apiUrl}/api/departments/${departmentId}`,
-        { withCredentials: true },
-      );
-
-      if (response.data.status === "success") {
-        swal.fire({
-          title: "Deleted!",
-          text: "Department has been deleted successfully",
-          icon: "success",
-          timer: 1500,
-          showConfirmButton: false,
-        });
-
-        await fetchDepartments();
-      }
-    } catch (error) {
-      console.error("Error deleting department:", error);
-      const errorMessage =
-        error.response?.data?.message || "Failed to delete department";
-
-      swal.fire({
-        title: "Error",
-        text: errorMessage,
-        icon: "error",
-        confirmButtonText: "OK",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Start editing a department
-  const startEditing = (department) => {
-    setEditingDepartment(department.department_id);
-    setEditDepartmentName(department.department_name);
-  };
-
-  // Cancel editing
-  const cancelEditing = () => {
-    setEditingDepartment(null);
-    setEditDepartmentName("");
-  };
-
-  // Modal animation variants
-  const overlayVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1 },
-    exit: { opacity: 0 },
-  };
-
-  const modalVariants = {
-    hidden: { opacity: 0, scale: 0.95, y: 20 },
-    visible: { opacity: 1, scale: 1, y: 0 },
-    exit: { opacity: 0, scale: 0.95, y: 20 },
-  };
-
-  if (!isOpen) return null;
+  if (name !== null) {
+    return (
+      <li className="bg-blue-50/50 px-3 py-2.5">
+        <form className="flex items-center gap-2" onSubmit={handleSubmit}>
+          <input
+            type="text"
+            autoFocus
+            aria-label={`New name for ${department_name}`}
+            aria-invalid={Boolean(error)}
+            className="form-input min-w-0 flex-1"
+            value={name}
+            disabled={isBusy}
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={(event) => {
+              // Escape leaves the row, not the whole drawer
+              if (event.key !== "Escape") return;
+              event.stopPropagation();
+              stopEditing();
+            }}
+          />
+          <button
+            type="submit"
+            className="btn btn-sm btn-primary"
+            disabled={isBusy || !name.trim()}
+          >
+            Save
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary"
+            disabled={isBusy}
+            onClick={stopEditing}
+          >
+            Cancel
+          </button>
+        </form>
+        {error && (
+          <p role="alert" className="mt-1.5 text-[13px] font-medium text-red-600">
+            {error}
+          </p>
+        )}
+      </li>
+    );
+  }
 
   return (
-    <AnimatePresence>
-      {/* Overlay */}
-      <motion.div
-        className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-        variants={overlayVariants}
-        initial="hidden"
-        animate="visible"
-        exit="exit"
-        onClick={onClose}
-      >
-        {/* Modal */}
-        <motion.div
-          className="modal-panel w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col"
-          variants={modalVariants}
-          onClick={(e) => e.stopPropagation()}
+    <li className="flex items-center gap-2 py-1.5 pl-4 pr-2 transition-colors duration-150 hover:bg-gray-50">
+      <span className="min-w-0 flex-1 break-words text-sm font-medium text-gray-900">
+        {department_name}
+      </span>
+      <RowActions
+        type="department"
+        name={department_name}
+        disabled={isBusy}
+        onEdit={() => setName(department_name)}
+        onDelete={onDelete}
+      />
+    </li>
+  );
+};
+
+const ManageDepartments = ({ factory, onClose }) => {
+  const { factory_id, factory_code, factory_name } = factory;
+  const [departments, setDepartments] = useState([]);
+  const [status, setStatus] = useState("loading");
+  const [isBusy, setIsBusy] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [addError, setAddError] = useState(null);
+
+  const fetchDepartments = useCallback(async () => {
+    try {
+      const response = await axios.get(`${departmentsUrl}/${factory_id}`, config);
+      setDepartments(response.data.data ?? []);
+      setStatus("ready");
+    } catch (error) {
+      console.error("Error fetching departments:", error);
+      setStatus("error");
+    }
+  }, [factory_id]);
+
+  useEffect(() => {
+    fetchDepartments();
+  }, [fetchDepartments]);
+
+  // Runs one change at a time and returns a message when it fails
+  const save = useSingleSave(async (request, successTitle, name, fallback) => {
+    setIsBusy(true);
+    try {
+      await request();
+      toastSuccess(successTitle, name);
+      await fetchDepartments();
+      return null;
+    } catch (error) {
+      console.error("Department operation error:", error);
+      return getErrorMessage(error, fallback);
+    } finally {
+      setIsBusy(false);
+    }
+  });
+
+  const handleAdd = async (event) => {
+    event.preventDefault();
+    const name = newName.trim();
+    const message = await save(
+      () =>
+        axios.post(
+          departmentsUrl,
+          { department_name: name, factory_id },
+          config,
+        ),
+      "Department added",
+      name,
+      `The department was not added. ${getSaveHint(name)}`,
+    );
+    setAddError(message);
+    if (!message) setNewName("");
+  };
+
+  const handleRename = (department, name) =>
+    save(
+      () =>
+        axios.put(
+          `${departmentsUrl}/${department.department_id}`,
+          { department_name: name },
+          config,
+        ),
+      "Department updated",
+      name,
+      `The name was not saved. ${getSaveHint(name)}`,
+    );
+
+  const handleDelete = async ({ department_id, department_name }) => {
+    const isConfirmed = await confirmDelete(
+      "Delete this department?",
+      "Departments with users assigned can't be deleted. This can't be undone.",
+      {
+        record: `${department_name} (${factory_code})`,
+        confirmText: "Delete Department",
+      },
+    );
+    if (!isConfirmed) return;
+    const message = await save(
+      () => axios.delete(`${departmentsUrl}/${department_id}`, config),
+      "Department deleted",
+      department_name,
+      "The server could not delete it. Please try again.",
+    );
+    if (message) toastError("Department not deleted", message);
+  };
+
+  return (
+    <Drawer
+      title="Departments"
+      description={`${factory_code} · ${factory_name}`}
+      icon={<FactoryIcon factoryId={factory_id} />}
+      onClose={onClose}
+      canClose={!isBusy}
+      footer={
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={isBusy}
+          onClick={onClose}
         >
-          {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
-            <div>
-              <h2 className="page-title">
-                Manage Departments
-              </h2>
-              <p className="text-sm text-gray-600 mt-1">
-                {factoryName ? `Factory: ${factoryName}` : "Select a factory"}
-              </p>
-            </div>
-            <button
-              onClick={onClose}
-              className="p-2 hover:bg-gray-200 rounded-full transition-colors duration-200 relative"
-            >
-              <IoClose className="text-2xl text-gray-600" />
-            </button>
-          </div>
+          Close
+        </button>
+      }
+    >
+      <form onSubmit={handleAdd}>
+        <label
+          htmlFor="newDepartment"
+          className="drawer-section mb-2 block"
+        >
+          Add a department
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="newDepartment"
+            type="text"
+            autoComplete="off"
+            data-autofocus
+            className={`form-input min-w-0 flex-1 ${
+              addError ? "!border-red-600" : ""
+            }`}
+            aria-invalid={Boolean(addError)}
+            aria-describedby="newDepartment-help"
+            value={newName}
+            disabled={isBusy}
+            onChange={(event) => {
+              setNewName(event.target.value);
+              setAddError(null);
+            }}
+          />
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={isBusy || !newName.trim()}
+          >
+            {isBusy ? (
+              <LuLoaderCircle size={16} className="animate-spin" />
+            ) : (
+              <LuPlus size={16} />
+            )}
+            Add
+          </button>
+        </div>
+        <p
+          id="newDepartment-help"
+          role={addError ? "alert" : undefined}
+          className={`mt-1.5 text-[13px] ${
+            addError ? "font-medium text-red-600" : "text-gray-500"
+          }`}
+        >
+          {addError || "At least 3 characters"}
+        </p>
+      </form>
 
-          {/* Body */}
-          <div className="flex-1 overflow-y-auto p-6">
-            {/* Create Department Form */}
-            <div className="mb-8">
-              <h3 className="section-title mb-4 flex items-center gap-2">
-                <IoAdd className="text-blue-600" />
-                Create New Department
-              </h3>
-              <form onSubmit={handleCreateDepartment} className="flex gap-3">
-                <input
-                  type="text"
-                  value={newDepartmentName}
-                  onChange={(e) => setNewDepartmentName(e.target.value)}
-                  placeholder="Enter department name..."
-                  className="form-input flex-1"
-                  disabled={loading}
-                />
-                <button
-                  type="submit"
-                  disabled={loading || !newDepartmentName.trim()}
-                  className="btn btn-primary"
-                >
-                  {loading ? "Creating..." : "Create"}
-                </button>
-              </form>
-            </div>
+      <h3 className="drawer-section mb-3 mt-6 flex items-center gap-2 border-t border-gray-200 pt-5">
+        Current departments
+        {status === "ready" && (
+          <span className="badge">{departments.length}</span>
+        )}
+      </h3>
 
-            {/* Departments List */}
-            <div>
-              <h3 className="section-title mb-4">
-                Existing Departments
-                <span className="ml-2 text-sm font-normal text-gray-500">
-                  ({departments.length})
-                </span>
-              </h3>
-
-              {loading && departments.length === 0 ? (
-                <div className="text-center py-8 text-gray-500">
-                  Loading departments...
-                </div>
-              ) : error ? (
-                <div className="text-center py-8 text-red-500">{error}</div>
-              ) : departments.length === 0 ? (
-                <div className="text-center py-8 text-gray-500 bg-gray-50 rounded-lg">
-                  No departments found for this factory.
-                  <br />
-                  <span className="text-sm">
-                    Create one using the form above.
-                  </span>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {departments.map((department) => (
-                    <motion.div
-                      key={department.department_id}
-                      className="bg-gray-50 rounded-lg p-4 flex items-center justify-between hover:bg-gray-100 transition-colors duration-200"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.3 }}
-                    >
-                      {editingDepartment === department.department_id ? (
-                        // Edit mode
-                        <div className="flex-1 flex gap-3">
-                          <input
-                            type="text"
-                            value={editDepartmentName}
-                            onChange={(e) =>
-                              setEditDepartmentName(e.target.value)
-                            }
-                            className="form-input form-input-sm flex-1"
-                            autoFocus
-                            disabled={loading}
-                          />
-                          <button
-                            onClick={() =>
-                              handleUpdateDepartment(department.department_id)
-                            }
-                            disabled={loading || !editDepartmentName.trim()}
-                            className="btn btn-sm btn-primary"
-                          >
-                            Save
-                          </button>
-                          <button
-                            onClick={cancelEditing}
-                            className="btn btn-sm btn-secondary"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      ) : (
-                        // View mode
-                        <>
-                          <div className="flex-1">
-                            <p className="text-gray-800 font-medium">
-                              {department.department_name}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              ID: {department.department_id}
-                            </p>
-                          </div>
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => startEditing(department)}
-                              className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors duration-200"
-                              title="Edit department"
-                              disabled={loading}
-                            >
-                              <IoPencil className="text-lg" />
-                            </button>
-                            <button
-                              onClick={() =>
-                                handleDeleteDepartment(
-                                  department.department_id,
-                                  department.department_name,
-                                )
-                              }
-                              className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors duration-200"
-                              title="Delete department"
-                              disabled={loading}
-                            >
-                              <IoTrash className="text-lg" />
-                            </button>
-                          </div>
-                        </>
-                      )}
-                    </motion.div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Footer */}
-          <div className="p-4 border-t border-gray-200 bg-gray-50">
-            <button
-              onClick={onClose}
-              className="btn btn-secondary w-full"
-            >
-              Close (Esc)
-            </button>
-          </div>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+      {status === "loading" && (
+        <div role="status" aria-label="Loading departments" className="space-y-2">
+          {Array.from({ length: 3 }, (_, index) => (
+            <div key={index} className="skeleton h-11" />
+          ))}
+        </div>
+      )}
+      {status === "error" && (
+        <ErrorState
+          title="Departments could not be loaded"
+          text="Check your connection and try again."
+          onRetry={() => {
+            setStatus("loading");
+            fetchDepartments();
+          }}
+        />
+      )}
+      {status === "ready" && departments.length === 0 && (
+        <EmptyState
+          icon={<LuNetwork size={22} />}
+          title="No departments yet"
+          text="Add the first one above."
+        />
+      )}
+      {status === "ready" && departments.length > 0 && (
+        <ul className="divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200">
+          {departments.map((department) => (
+            <DepartmentRow
+              key={department.department_id}
+              department={department}
+              isBusy={isBusy}
+              onRename={(name) => handleRename(department, name)}
+              onDelete={() => handleDelete(department)}
+            />
+          ))}
+        </ul>
+      )}
+    </Drawer>
   );
 };
 

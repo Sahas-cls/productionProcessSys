@@ -47,3 +47,12 @@ exports.LoginValidation = [
     .isLength({ min: 6 })
     .withMessage("Password must be at least 6 characters"),
 ];
+
+// Same length as registration. Login trims the password, so trim it here too.
+exports.resetPasswordValidation = [
+  body("password")
+    .isString()
+    .trim()
+    .isLength({ min: 6 })
+    .withMessage("Password must be at least 6 characters"),
+];

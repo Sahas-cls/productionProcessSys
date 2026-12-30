@@ -1,0 +1,692 @@
+diff --git a/client/src/components/admin/AddStyle.jsx b/client/src/components/admin/AddStyle.jsx
+index 4b9d094..35bb2ec 100644
+--- a/client/src/components/admin/AddStyle.jsx
++++ b/client/src/components/admin/AddStyle.jsx
+@@ -1,10 +1,7 @@
+ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+ import { useNavigate } from "react-router-dom";
+-import ReactPaginate from "react-paginate";
+ import axios from "axios";
+ import {
+-  LuChevronLeft,
+-  LuChevronRight,
+   LuDownload,
+   LuLayoutGrid,
+   LuPlus,
+@@ -18,12 +15,14 @@ import useFactories from "../../hooks/useFactories";
+ import useSeasons from "../../hooks/useSeasons";
+ import { useStyleFilters } from "../../hooks/useStyleFilters";
+ import useStyles from "../../hooks/useStyles";
++import { useScrollReturn } from "../../hooks/useScrollReturn";
+ import {
+   alertNotAllowed,
+   confirmDelete,
+   toastError,
+   toastSuccess,
+ } from "../../utils/dialogs";
++import { downloadExcel } from "../../utils/downloadExcel";
+ import {
+   downloadFile,
+   filterStyles,
+@@ -35,6 +34,7 @@ import {
+ } from "../../utils/styles";
+ import PageHeader from "../PageHeader";
+ import FilePreview from "../ui/FilePreview";
++import Pagination from "../ui/Pagination";
+ import { EmptyState, ErrorState, SkeletonRows } from "../ui/States";
+ import StyleCard from "./StyleCard";
+ import StyleDrawer from "./StyleDrawer";
+@@ -144,6 +144,7 @@ const AddStyle = ({ userRole }) => {
+   // Keep the styles on screen while the list is refreshed after a change
+   const isFirstLoad = !stylesList && !(error && !isLoading);
+   const isReady = Boolean(stylesList) && !error;
++  useScrollReturn(isReady);
+   const opened = styles.find(
+     ({ style_id }) => style_id.toString() === filters.style,
+   );
+@@ -154,15 +155,14 @@ const AddStyle = ({ userRole }) => {
+       const response = await axios.get(`${apiUrl}/api/layout/getLayouts`, {
+         withCredentials: true,
+       });
+-      const loaded = Object.fromEntries(
+-        response.data.data.map((style) => [style.style_id, style]),
++      setCounts(
++        Object.fromEntries(
++          response.data.data.map((style) => [style.style_id, style]),
++        ),
+       );
+-      setCounts(loaded);
+-      return loaded;
+     } catch (err) {
+       console.error("Error fetching operation counts:", err);
+       setCounts({});
+-      return {};
+     }
+   }, []);
+ 
+@@ -175,26 +175,15 @@ const AddStyle = ({ userRole }) => {
+     localStorage.setItem(VIEW_KEY, id);
+   };
+ 
+-  const handlePage = ({ selected }) => {
+-    setPage(selected + 1);
++  const handlePage = (next) => {
++    setPage(next);
+     top.current?.scrollIntoView({ block: "start" });
+   };
+ 
+   const handleExcel = async () => {
+     setIsDownloading(true);
+     try {
+-      const response = await axios.get(`${apiUrl}/api/styles/getExcel`, {
+-        withCredentials: true,
+-        responseType: "blob",
+-      });
+-      const url = URL.createObjectURL(new Blob([response.data]));
+-      const link = document.createElement("a");
+-      link.href = url;
+-      link.download = "styles.xlsx";
+-      document.body.appendChild(link);
+-      link.click();
+-      link.remove();
+-      URL.revokeObjectURL(url);
++      await downloadExcel("/api/styles/getExcel", "styles.xlsx");
+     } catch (err) {
+       console.error("Excel download failed:", err);
+       toastError(
+@@ -207,29 +196,15 @@ const AddStyle = ({ userRole }) => {
+   };
+ 
+   const handleDelete = async (style) => {
+-    const { style_id, style_no, style_name, attachment_count } = style;
+-    setDeletingId(style_id);
+-    // The question has to say what is lost, so read the current numbers
+-    const { mainOperationCount: main, subOperationCount: sub } =
+-      (await loadCounts())[style_id] ?? {};
+-    const files = Number(attachment_count);
+-    const linked = [
+-      main > 0 && plural(main, "main operation"),
+-      sub > 0 && plural(sub, "sub-operation"),
+-      files > 0 && plural(files, "file"),
+-    ].filter(Boolean);
++    const { style_id, style_no, style_name } = style;
+     const isConfirmed = await confirmDelete(
+       "Delete this style?",
+-      `${
+-        linked.length ? `It has ${linked.join(", ")}. ` : ""
+-      }Its images, operations, layouts and files are deleted with it. This can't be undone.`,
++      "A style that has operations, layouts, helpers or files can't be deleted. Its own images are deleted with it. This can't be undone.",
+       { record: `${style_no} · ${style_name}`, confirmText: "Delete Style" },
+     );
+-    if (!isConfirmed) {
+-      setDeletingId(null);
+-      return;
+-    }
++    if (!isConfirmed) return;
+ 
++    setDeletingId(style_id);
+     try {
+       await axios.delete(`${apiUrl}/api/styles/deleteStyle/${style_id}`, {
+         withCredentials: true,
+@@ -409,19 +384,8 @@ const AddStyle = ({ userRole }) => {
+             />
+           ))}
+ 
+-        {isReady && pageCount > 1 && (
+-          <ReactPaginate
+-            containerClassName="pagination mt-6"
+-            pageCount={pageCount}
+-            forcePage={page - 1}
+-            pageRangeDisplayed={3}
+-            marginPagesDisplayed={1}
+-            previousLabel={<LuChevronLeft size={16} />}
+-            nextLabel={<LuChevronRight size={16} />}
+-            previousAriaLabel="Previous page"
+-            nextAriaLabel="Next page"
+-            onPageChange={handlePage}
+-          />
++        {isReady && (
++          <Pagination page={page} pageCount={pageCount} onChange={handlePage} />
+         )}
+ 
+         {isReady &&
+diff --git a/client/src/components/admin/StyleCard.jsx b/client/src/components/admin/StyleCard.jsx
+index 934d7e2..9a631c6 100644
+--- a/client/src/components/admin/StyleCard.jsx
++++ b/client/src/components/admin/StyleCard.jsx
+@@ -16,10 +16,11 @@ const StyleCard = ({
+ }) => {
+   const images = getStyleImages(style);
+   const files = Number(style.attachment_count) || 0;
++  const customer = style.customer?.customer_name || "N/A";
+ 
+   return (
+     <li
+-      className={`card group relative flex min-w-0 flex-col overflow-hidden transition duration-200 focus-within:border-blue-400 hover:border-blue-400 hover:shadow-raised ${
++      className={`card group relative flex min-w-0 flex-col overflow-hidden transition duration-200 focus-within:border-blue-400 hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-raised has-[h2_button:focus-visible]:ring-2 has-[h2_button:focus-visible]:ring-focus has-[h2_button:focus-visible]:ring-offset-2 ${
+         isDeleting ? "opacity-50" : ""
+       }`}
+     >
+@@ -43,7 +44,9 @@ const StyleCard = ({
+           <h2 className="min-w-0 font-display text-lg font-bold leading-6 tracking-tight text-gray-900 [overflow-wrap:anywhere]">
+             <button
+               type="button"
+-              className="text-left transition-colors duration-150 after:absolute after:inset-0 after:rounded-xl focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-focus group-hover:text-blue-700"
++              // Covers the card, so the full names are its tooltip
++              title={`${style.style_name}\n${customer}`}
++              className="text-left transition-colors duration-150 after:absolute after:inset-0 after:rounded-xl focus-visible:ring-0 focus-visible:ring-offset-0 group-hover:text-blue-700"
+               onClick={onOpen}
+             >
+               {style.style_no}
+@@ -51,19 +54,16 @@ const StyleCard = ({
+           </h2>
+           <FactoryBadge factory={style.factory} />
+         </div>
+-        <p className="mt-0.5 truncate font-medium text-gray-700" title={style.style_name}>
++        <p className="mt-0.5 line-clamp-2 font-medium text-gray-700 [overflow-wrap:anywhere]">
+           {style.style_name}
+         </p>
+-        <p
+-          className="truncate text-gray-500"
+-          title={style.style_description || undefined}
+-        >
++        <p className="truncate text-gray-500">
+           {style.style_description?.trim() || "No description"}
+         </p>
+-        <p className="mt-3 flex items-center gap-1.5 text-gray-700">
+-          <LuUsers size={14} className="shrink-0 text-gray-500" />
+-          <span className="truncate" title={style.customer?.customer_name}>
+-            {style.customer?.customer_name || "N/A"}
++        <p className="mt-3 flex items-start gap-1.5 text-gray-700">
++          <LuUsers size={14} className="mt-0.5 shrink-0 text-gray-500" />
++          <span className="line-clamp-2 [overflow-wrap:anywhere]">
++            {customer}
+           </span>
+         </p>
+       </div>
+diff --git a/client/src/components/admin/StyleFilters.jsx b/client/src/components/admin/StyleFilters.jsx
+index 80f36ce..a997358 100644
+--- a/client/src/components/admin/StyleFilters.jsx
++++ b/client/src/components/admin/StyleFilters.jsx
+@@ -1,27 +1,10 @@
+ import { getSeasonStyle } from "../../utils/seasons";
++import FilterSelect from "../ui/FilterSelect";
+ import SearchInput from "../ui/SearchInput";
+ 
+ // More seasons than this would push the styles down the page
+ const MAX_CHIPS = 8;
+ 
+-const FilterSelect = ({ label, all, value, options, onChange }) => (
+-  <select
+-    aria-label={label}
+-    value={value}
+-    onChange={(event) => onChange(event.target.value)}
+-    className={`form-input min-w-0 flex-1 sm:w-40 sm:flex-none lg:w-44 xl:w-56 ${
+-      value ? "!border-blue-600 !bg-blue-50 font-semibold !text-blue-700" : ""
+-    }`}
+-  >
+-    <option value="">{all}</option>
+-    {options.map(({ id, name }) => (
+-      <option key={id} value={id}>
+-        {name}
+-      </option>
+-    ))}
+-  </select>
+-);
+-
+ const SeasonChip = ({ name, count, isActive, onClick }) => {
+   const { icon: Icon, className } = getSeasonStyle(name);
+   const colors =
+@@ -30,13 +13,13 @@ const SeasonChip = ({ name, count, isActive, onClick }) => {
+     <button
+       type="button"
+       aria-pressed={isActive}
+-      className={`flex min-h-9 items-center gap-2 rounded-full border-2 px-3 text-[13px] font-semibold transition-colors duration-150 ${colors} ${
++      className={`flex min-h-9 max-w-full items-center gap-2 rounded-full border-2 px-3 text-[13px] font-semibold transition-colors duration-150 ${colors} ${
+         isActive ? "border-current" : "border-transparent hover:border-current/40"
+       }`}
+       onClick={onClick}
+     >
+-      <Icon size={15} />
+-      {name}
++      <Icon size={15} className="shrink-0" />
++      <span className="min-w-0 text-left [overflow-wrap:anywhere]">{name}</span>
+       <span className="tabular-nums">{count}</span>
+     </button>
+   );
+diff --git a/client/src/components/admin/StyleTable.jsx b/client/src/components/admin/StyleTable.jsx
+index 22144e5..2ff9a60 100644
+--- a/client/src/components/admin/StyleTable.jsx
++++ b/client/src/components/admin/StyleTable.jsx
+@@ -100,7 +100,7 @@ const StyleTable = ({
+                   {style.customer?.customer_name || "N/A"}
+                 </span>
+               </td>
+-              <td className="max-w-40 px-2 py-2 xl:px-3">
++              <td className="max-w-28 px-2 py-2 xl:max-w-40 xl:px-3">
+                 <SeasonBadge season={style.season} />
+               </td>
+               <td className="hidden max-w-40 px-2 py-2 text-gray-700 xl:table-cell xl:px-3">
+diff --git b/client/src/components/ui/FilterSelect.jsx b/client/src/components/ui/FilterSelect.jsx
+new file mode 100644
+index 0000000..ce68ff5
+--- /dev/null
++++ b/client/src/components/ui/FilterSelect.jsx
+@@ -0,0 +1,28 @@
++// Select for one filter of a list. It is coloured while the filter is active.
++const FilterSelect = ({
++  label,
++  all,
++  value,
++  options,
++  onChange,
++  className = "xl:w-56",
++}) => (
++  <select
++    aria-label={label}
++    value={value}
++    title={options.find(({ id }) => id === value)?.name}
++    onChange={(event) => onChange(event.target.value)}
++    className={`form-input min-w-0 flex-1 sm:w-40 sm:flex-none lg:w-44 ${className} ${
++      value ? "!border-blue-600 !bg-blue-50 font-semibold !text-blue-700" : ""
++    }`}
++  >
++    <option value="">{all}</option>
++    {options.map(({ id, name }) => (
++      <option key={id} value={id}>
++        {name}
++      </option>
++    ))}
++  </select>
++);
++
++export default FilterSelect;
+diff --git b/client/src/components/ui/Pagination.jsx b/client/src/components/ui/Pagination.jsx
+new file mode 100644
+index 0000000..650ff25
+--- /dev/null
++++ b/client/src/components/ui/Pagination.jsx
+@@ -0,0 +1,21 @@
++import ReactPaginate from "react-paginate";
++import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
++
++// page starts at 1. Nothing is shown when there is only one page.
++const Pagination = ({ page, pageCount, onChange }) =>
++  pageCount > 1 && (
++    <ReactPaginate
++      containerClassName="pagination mt-6"
++      pageCount={pageCount}
++      forcePage={page - 1}
++      pageRangeDisplayed={3}
++      marginPagesDisplayed={1}
++      previousLabel={<LuChevronLeft size={16} />}
++      nextLabel={<LuChevronRight size={16} />}
++      previousAriaLabel="Previous page"
++      nextAriaLabel="Next page"
++      onPageChange={({ selected }) => onChange(selected + 1)}
++    />
++  );
++
++export default Pagination;
+diff --git a/client/src/components/ui/ZoomableImage.jsx b/client/src/components/ui/ZoomableImage.jsx
+index bb765dc..b9c216f 100644
+--- a/client/src/components/ui/ZoomableImage.jsx
++++ b/client/src/components/ui/ZoomableImage.jsx
+@@ -1,23 +1,26 @@
+ import { useEffect, useRef, useState } from "react";
+-import { LuMinus, LuPlus } from "react-icons/lu";
++import { LuMinus, LuPlus, LuRotateCcw, LuScan, LuSquare } from "react-icons/lu";
+ 
+ const MAX_ZOOM = 6;
++// Zoom 1 shows the whole image as large as fits
+ const START = { zoom: 1, x: 0, y: 0 };
++// Space around the image, p-4 on both sides
++const PADDING = 32;
+ 
+ const limit = (value, max) => Math.min(max, Math.max(-max, value));
+ 
+ // The image can be moved until its edge reaches the edge of the space
+ const moveTo = (element, zoom, x, y) => ({
+   zoom,
+-  x: limit(x, (element.clientWidth * (zoom - 1)) / 2),
+-  y: limit(y, (element.clientHeight * (zoom - 1)) / 2),
++  x: limit(x, Math.max(0, (element.clientWidth * (zoom - 1)) / 2)),
++  y: limit(y, Math.max(0, (element.clientHeight * (zoom - 1)) / 2)),
+ });
+ 
+ // Keeps the given point in place. Without one, that is the middle
+ const zoomBy =
+-  (element, factor, point) =>
++  (element, factor, [min, max], point) =>
+   ({ zoom, x, y }) => {
+-    const next = Math.min(MAX_ZOOM, Math.max(1, zoom * factor));
++    const next = Math.min(max, Math.max(min, zoom * factor));
+     const box = element.getBoundingClientRect();
+     const px = point ? point.clientX - box.left - box.width / 2 : 0;
+     const py = point ? point.clientY - box.top - box.height / 2 : 0;
+@@ -25,28 +28,66 @@ const zoomBy =
+     return moveTo(element, next, px - (px - x) * ratio, py - (py - y) * ratio);
+   };
+ 
++const ViewButton = ({ icon, label, ...props }) => (
++  <button
++    type="button"
++    aria-label={label}
++    title={label}
++    className="flex items-center gap-1.5 whitespace-nowrap rounded-full p-2 text-[13px] font-semibold hover:bg-white/15 disabled:text-gray-500 disabled:hover:bg-transparent aria-pressed:bg-white/20 sm:px-3 sm:py-1.5"
++    {...props}
++  >
++    {icon}
++    <span className="hidden sm:inline">{label}</span>
++  </button>
++);
++
+ // An image that fills the space it gets, with zoom and drag. Zoom with the
+-// buttons, the wheel, a double click, or the + - and 0 keys.
++// buttons, the wheel, a double click, or the + - 0 (reset) and 1 (actual size)
++// keys. The percentage is of the actual size of the image.
+ const ZoomableImage = ({ src, alt, onLoad, onError }) => {
+   const ref = useRef(null);
+   const drag = useRef(null);
+   const [view, setView] = useState(START);
+   const [isDragging, setIsDragging] = useState(false);
++  const [natural, setNatural] = useState(null);
++  const [space, setSpace] = useState(null);
++
++  useEffect(() => {
++    const observer = new ResizeObserver(([{ target }]) =>
++      setSpace({ width: target.clientWidth, height: target.clientHeight }),
++    );
++    observer.observe(ref.current);
++    return () => observer.disconnect();
++  }, []);
++
++  // Size of the whole image on screen compared with its actual size
++  const fitScale =
++    natural?.width && space
++      ? Math.min(
++          (space.width - PADDING) / natural.width,
++          (space.height - PADDING) / natural.height,
++        )
++      : null;
++  const actualZoom = fitScale > 0 ? 1 / fitScale : 1;
++  const minZoom = Math.min(1, actualZoom);
++  const maxZoom = Math.max(MAX_ZOOM, actualZoom);
+ 
+   useEffect(() => {
+     const element = ref.current;
++    const range = [minZoom, maxZoom];
+     // React adds wheel listeners that can't stop the page from zooming
+     const handleWheel = (event) => {
+       event.preventDefault();
+-      setView(zoomBy(element, event.deltaY < 0 ? 1.2 : 1 / 1.2, event));
++      setView(zoomBy(element, event.deltaY < 0 ? 1.2 : 1 / 1.2, range, event));
+     };
+     const handleKeyDown = (event) => {
+       if (event.ctrlKey || event.metaKey || event.altKey) return;
+       if (event.key === "+" || event.key === "=") {
+-        setView(zoomBy(element, 1.5));
++        setView(zoomBy(element, 1.5, range));
+       }
+-      if (event.key === "-") setView(zoomBy(element, 1 / 1.5));
++      if (event.key === "-") setView(zoomBy(element, 1 / 1.5, range));
+       if (event.key === "0") setView(START);
++      if (event.key === "1") setView({ ...START, zoom: actualZoom });
+     };
+     element.addEventListener("wheel", handleWheel, { passive: false });
+     document.addEventListener("keydown", handleKeyDown);
+@@ -54,9 +95,12 @@ const ZoomableImage = ({ src, alt, onLoad, onError }) => {
+       element.removeEventListener("wheel", handleWheel);
+       document.removeEventListener("keydown", handleKeyDown);
+     };
+-  }, []);
++  }, [minZoom, maxZoom, actualZoom]);
+ 
++  const range = [minZoom, maxZoom];
+   const isZoomed = view.zoom > 1;
++  const isStart = view.zoom === 1 && view.x === 0 && view.y === 0;
++  const isActual = Math.abs(view.zoom / actualZoom - 1) < 0.005;
+ 
+   const stopDrag = () => {
+     drag.current = null;
+@@ -71,7 +115,7 @@ const ZoomableImage = ({ src, alt, onLoad, onError }) => {
+           isZoomed ? (isDragging ? "cursor-grabbing" : "cursor-grab") : "cursor-zoom-in"
+         }`}
+         onDoubleClick={(event) =>
+-          setView(isZoomed ? START : zoomBy(ref.current, 2.5, event))
++          setView(isZoomed ? START : zoomBy(ref.current, 2.5, range, event))
+         }
+         onPointerDown={(event) => {
+           if (!isZoomed || event.button !== 0) return;
+@@ -97,7 +141,11 @@ const ZoomableImage = ({ src, alt, onLoad, onError }) => {
+           src={src}
+           alt={alt}
+           draggable={false}
+-          onLoad={onLoad}
++          onLoad={(event) => {
++            const { naturalWidth, naturalHeight } = event.currentTarget;
++            setNatural({ width: naturalWidth, height: naturalHeight });
++            onLoad?.(event);
++          }}
+           onError={onError}
+           style={{
+             transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`,
+@@ -113,30 +161,47 @@ const ZoomableImage = ({ src, alt, onLoad, onError }) => {
+           aria-label="Zoom out"
+           title="Zoom out"
+           className="rounded-full p-2 hover:bg-white/15 disabled:text-gray-500 disabled:hover:bg-transparent"
+-          disabled={!isZoomed}
+-          onClick={() => setView(zoomBy(ref.current, 1 / 1.5))}
++          disabled={view.zoom <= minZoom}
++          onClick={() => setView(zoomBy(ref.current, 1 / 1.5, range))}
+         >
+           <LuMinus size={16} />
+         </button>
+-        <button
+-          type="button"
+-          aria-label={`Zoom ${Math.round(view.zoom * 100)}%. Reset`}
+-          title="Reset zoom"
+-          className="min-w-14 rounded-full px-2 py-1.5 text-[13px] font-semibold tabular-nums hover:bg-white/15"
+-          onClick={() => setView(START)}
++        <span
++          role="status"
++          className="min-w-14 text-center text-[13px] font-semibold tabular-nums"
+         >
+-          {Math.round(view.zoom * 100)}%
+-        </button>
++          {Math.round(view.zoom * (fitScale ?? 1) * 100)}%
++        </span>
+         <button
+           type="button"
+           aria-label="Zoom in"
+           title="Zoom in"
+           className="rounded-full p-2 hover:bg-white/15 disabled:text-gray-500 disabled:hover:bg-transparent"
+-          disabled={view.zoom >= MAX_ZOOM}
+-          onClick={() => setView(zoomBy(ref.current, 1.5))}
++          disabled={view.zoom >= maxZoom}
++          onClick={() => setView(zoomBy(ref.current, 1.5, range))}
+         >
+           <LuPlus size={16} />
+         </button>
++        <span aria-hidden="true" className="mx-1 h-5 w-px bg-white/25" />
++        <ViewButton
++          icon={<LuScan size={16} />}
++          label="Fit to Screen"
++          aria-pressed={isStart}
++          onClick={() => setView(START)}
++        />
++        <ViewButton
++          icon={<LuSquare size={16} />}
++          label="Actual Size"
++          aria-pressed={isActual}
++          disabled={!fitScale}
++          onClick={() => setView({ ...START, zoom: actualZoom })}
++        />
++        <ViewButton
++          icon={<LuRotateCcw size={16} />}
++          label="Reset Zoom"
++          disabled={isStart}
++          onClick={() => setView(START)}
++        />
+       </div>
+     </div>
+   );
+diff --git b/client/src/hooks/useListFilters.js b/client/src/hooks/useListFilters.js
+new file mode 100644
+index 0000000..4abbb1f
+--- /dev/null
++++ b/client/src/hooks/useListFilters.js
+@@ -0,0 +1,38 @@
++import { useEffect, useState } from "react";
++import { useSearchParams } from "react-router-dom";
++
++// Filters and other settings of a list, kept in the address. Going back from
++// another page, or reloading, shows the same list again.
++// Both objects hold default values and have to be constants. "Clear all" only
++// resets the filters. The list has to have a `page` setting.
++export const useListFilters = (filters, settings) => {
++  const defaults = { ...filters, ...settings };
++  const [params, setParams] = useSearchParams();
++  // Typing has to show at once, which the address does not guarantee
++  const [state, setState] = useState(() =>
++    Object.fromEntries(
++      Object.keys(defaults).map((key) => [key, params.get(key) ?? defaults[key]]),
++    ),
++  );
++
++  const update = (change) => setState((old) => ({ ...old, ...change }));
++
++  const address = new URLSearchParams(
++    Object.entries(state).filter(([key, value]) => value !== defaults[key]),
++  ).toString();
++  const current = params.toString();
++
++  useEffect(() => {
++    if (address !== current) setParams(address, { replace: true });
++  }, [address, current, setParams]);
++
++  return {
++    state,
++    hasFilters: Object.keys(filters).some((key) => state[key].trim() !== ""),
++    // Another list starts on its first page
++    setFilters: (change) => update({ page: "1", ...change }),
++    clearFilters: () => update({ ...filters, page: "1" }),
++    setPage: (page) => update({ page: String(page) }),
++    update,
++  };
++};
+diff --git b/client/src/hooks/useScrollReturn.js b/client/src/hooks/useScrollReturn.js
+new file mode 100644
+index 0000000..8810671
+--- /dev/null
++++ b/client/src/hooks/useScrollReturn.js
+@@ -0,0 +1,31 @@
++import { useEffect, useLayoutEffect, useRef, useState } from "react";
++import { useLocation, useNavigationType } from "react-router-dom";
++
++// Scroll position per entry of the browser history
++const positions = new Map();
++
++// Puts the page back where it was when the user returns with Back.
++// isReady: the content is on screen, so the page has its full height.
++export const useScrollReturn = (isReady) => {
++  const { key } = useLocation();
++  const isReturning = useNavigationType() === "POP";
++  const [target] = useState(() => (isReturning ? positions.get(key) : null));
++  const latestKey = useRef(key);
++  const isDone = useRef(false);
++
++  useEffect(() => {
++    latestKey.current = key;
++  }, [key]);
++
++  // Runs while the page is still on screen
++  useLayoutEffect(
++    () => () => positions.set(latestKey.current, window.scrollY),
++    [],
++  );
++
++  useEffect(() => {
++    if (!isReady || isDone.current) return;
++    isDone.current = true;
++    if (target) window.scrollTo(0, target);
++  }, [isReady, target]);
++};
+diff --git a/client/src/hooks/useStyleFilters.js b/client/src/hooks/useStyleFilters.js
+index 8232cf1..3c92cd9 100644
+--- a/client/src/hooks/useStyleFilters.js
++++ b/client/src/hooks/useStyleFilters.js
+@@ -1,40 +1,16 @@
+-import { useEffect, useState } from "react";
+-import { useSearchParams } from "react-router-dom";
+ import { SORTS } from "../utils/styles";
++import { useListFilters } from "./useListFilters";
+ 
+-const EMPTY = { search: "", factory: "", customer: "", season: "" };
+-const DEFAULTS = { ...EMPTY, sort: "newest", page: "1", style: "" };
++const FILTERS = { search: "", factory: "", customer: "", season: "" };
++const SETTINGS = { sort: "newest", page: "1", style: "" };
+ 
+-// Filters, sorting, page and the open style, kept in the address. Going back
+-// from a bulletin, or reloading, shows the same list again.
++// Filters, sorting, page and the open style of the Style page
+ export const useStyleFilters = () => {
+-  const [params, setParams] = useSearchParams();
+-  // Typing has to show at once, which the address does not guarantee
+-  const [state, setState] = useState(() => {
+-    const start = Object.fromEntries(
+-      Object.keys(DEFAULTS).map((key) => [key, params.get(key) ?? DEFAULTS[key]]),
+-    );
+-    return SORTS[start.sort] ? start : { ...start, sort: DEFAULTS.sort };
+-  });
+-
+-  const update = (change) => setState((old) => ({ ...old, ...change }));
+-
+-  const address = new URLSearchParams(
+-    Object.entries(state).filter(([key, value]) => value !== DEFAULTS[key]),
+-  ).toString();
+-  const current = params.toString();
+-
+-  useEffect(() => {
+-    if (address !== current) setParams(address, { replace: true });
+-  }, [address, current, setParams]);
+-
++  const { state, update, ...list } = useListFilters(FILTERS, SETTINGS);
+   return {
+-    state,
+-    hasFilters: Object.keys(EMPTY).some((key) => state[key].trim() !== ""),
+-    // Another list starts on its first page
+-    setFilters: (change) => update({ page: "1", ...change }),
+-    clearFilters: () => update({ ...EMPTY, page: "1" }),
+-    setPage: (page) => update({ page: String(page) }),
++    ...list,
++    // The address can hold anything
++    state: SORTS[state.sort] ? state : { ...state, sort: SETTINGS.sort },
+     openStyle: (id) => update({ style: String(id) }),
+     closeStyle: () => update({ style: "" }),
+   };
+diff --git b/client/src/utils/downloadExcel.js b/client/src/utils/downloadExcel.js
+new file mode 100644
+index 0000000..759a807
+--- /dev/null
++++ b/client/src/utils/downloadExcel.js
+@@ -0,0 +1,19 @@
++import axios from "axios";
++
++const apiUrl = import.meta.env.VITE_API_URL;
++
++// Saves an Excel file that the server creates
++export const downloadExcel = async (path, fileName) => {
++  const response = await axios.get(`${apiUrl}${path}`, {
++    withCredentials: true,
++    responseType: "blob",
++  });
++  const url = URL.createObjectURL(new Blob([response.data]));
++  const link = document.createElement("a");
++  link.href = url;
++  link.download = fileName;
++  document.body.appendChild(link);
++  link.click();
++  link.remove();
++  URL.revokeObjectURL(url);
++};

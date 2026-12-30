@@ -1,20 +1,25 @@
 import { useEffect, useRef } from "react";
 import { LuSearch, LuX } from "react-icons/lu";
 
-// Ctrl+K (or Cmd+K) focuses the field and Escape clears it
-const SearchInput = ({ value, onChange, placeholder }) => {
+// Ctrl+K (or Cmd+K) focuses the field and Escape clears it.
+// alsoCtrlB: keeps the older Ctrl+B of some pages working as well
+const SearchInput = ({ value, onChange, placeholder, alsoCtrlB = false }) => {
   const ref = useRef(null);
 
   useEffect(() => {
     const handleKeyDown = (event) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      const key = event.key.toLowerCase();
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        (key === "k" || (alsoCtrlB && key === "b"))
+      ) {
         event.preventDefault();
         ref.current?.focus();
       }
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [alsoCtrlB]);
 
   return (
     <div className="relative w-full sm:w-72">

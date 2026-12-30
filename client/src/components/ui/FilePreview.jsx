@@ -7,11 +7,16 @@ import {
   LuDownload,
   LuExternalLink,
   LuLoaderCircle,
+  LuMaximize,
+  LuMinimize,
+  LuRotateCwSquare,
   LuTrash2,
   LuX,
 } from "react-icons/lu";
 import { formatDate, formatFileSize } from "../../utils/format";
 import { useDialogBehaviour } from "../../hooks/useDialogBehaviour";
+import { toastError } from "../../utils/dialogs";
+import ZoomableImage from "./ZoomableImage";
 
 const VIDEO_ERRORS = {
   2: "The connection was lost while loading the video.",
@@ -19,7 +24,7 @@ const VIDEO_ERRORS = {
   4: "This video format can't be played in the browser.",
 };
 
-const Viewer = ({ item, onDownload }) => {
+const Viewer = ({ item, canZoom, rotation, onDownload }) => {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -85,12 +90,32 @@ const Viewer = ({ item, onDownload }) => {
           playsInline
           preload="metadata"
           className="max-h-full max-w-full"
+          style={
+            rotation
+              ? {
+                  transform: `rotate(${rotation}deg)`,
+                  // Lying on its side, the width has to fit the height
+                  ...(rotation % 180 && { maxWidth: "75vh", maxHeight: "90vw" }),
+                }
+              : undefined
+          }
           onLoadedData={() => setStatus("ready")}
           onError={(event) => {
             setError(
               VIDEO_ERRORS[event.currentTarget.error?.code] ??
                 "The video could not be loaded.",
             );
+            setStatus("error");
+          }}
+        />
+      ) : canZoom ? (
+        <ZoomableImage
+          key={attempt}
+          src={item.url}
+          alt={item.name}
+          onLoad={() => setStatus("ready")}
+          onError={() => {
+            setError("The image could not be loaded.");
             setStatus("error");
           }}
         />
@@ -112,9 +137,12 @@ const Viewer = ({ item, onDownload }) => {
 };
 
 const barButton =
-  "inline-flex h-9 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium text-gray-200 transition-colors duration-150 hover:bg-white/10 hover:text-white";
+  "inline-flex h-9 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium text-gray-200 transition-colors duration-150 hover:bg-paper/10 hover:text-white";
 
-// Full-screen viewer for one file, with previous and next
+// Viewer over the whole page for one file, with previous and next.
+// canZoom adds zoom and full screen, for technical drawings. canRotate is for
+// videos that a phone stored on their side. Delete is only offered when
+// onDelete is given.
 const FilePreview = ({
   items,
   index,
@@ -122,10 +150,18 @@ const FilePreview = ({
   onClose,
   onDownload,
   onDelete,
+  canZoom = false,
+  canRotate = false,
 }) => {
   const ref = useRef(null);
   useDialogBehaviour(ref, onClose);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const FullscreenIcon = isFullscreen ? LuMinimize : LuMaximize;
+  const fullscreenLabel = isFullscreen ? "Exit full screen" : "Full screen";
   const item = items[index];
+  // { id, degrees } of the video that is turned
+  const [turned, setTurned] = useState(null);
+  const rotation = turned?.id === item.id ? turned.degrees : 0;
   const hasPrevious = index > 0;
   const hasNext = index < items.length - 1;
 
@@ -139,6 +175,13 @@ const FilePreview = ({
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [index, hasPrevious, hasNext, onChange]);
+
+  useEffect(() => {
+    const handleChange = () =>
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", handleChange);
+    return () => document.removeEventListener("fullscreenchange", handleChange);
+  }, []);
 
   return createPortal(
     <div
@@ -155,13 +198,46 @@ const FilePreview = ({
           <p className="truncate text-xs text-gray-400">
             {[
               `${index + 1} of ${items.length}`,
-              formatFileSize(item.size),
+              "size" in item && formatFileSize(item.size),
               formatDate(item.date),
             ]
               .filter(Boolean)
               .join(" · ")}
           </p>
         </div>
+        {canRotate && item.isVideo && (
+          <button
+            type="button"
+            className={barButton}
+            title="Rotate"
+            aria-label="Rotate"
+            onClick={() =>
+              setTurned({ id: item.id, degrees: (rotation + 90) % 360 })
+            }
+          >
+            <LuRotateCwSquare size={16} />
+          </button>
+        )}
+        {canZoom && document.fullscreenEnabled && (
+          <button
+            type="button"
+            className={barButton}
+            title={fullscreenLabel}
+            aria-label={fullscreenLabel}
+            onClick={() =>
+              isFullscreen
+                ? document.exitFullscreen()
+                : ref.current.requestFullscreen().catch(() =>
+                    toastError(
+                      "Full screen did not open",
+                      "Your browser refused it. Please try again.",
+                    ),
+                  )
+            }
+          >
+            <FullscreenIcon size={16} />
+          </button>
+        )}
         <a
           href={item.url}
           target="_blank"
@@ -180,15 +256,17 @@ const FilePreview = ({
           <LuDownload size={16} />
           <span className="hidden sm:inline">Download</span>
         </button>
-        <button
-          type="button"
-          className={barButton}
-          title="Delete"
-          aria-label="Delete"
-          onClick={() => onDelete(item)}
-        >
-          <LuTrash2 size={16} />
-        </button>
+        {onDelete && (
+          <button
+            type="button"
+            className={barButton}
+            title="Delete"
+            aria-label="Delete"
+            onClick={() => onDelete(item)}
+          >
+            <LuTrash2 size={16} />
+          </button>
+        )}
         <button
           type="button"
           className={barButton}
@@ -201,7 +279,13 @@ const FilePreview = ({
       </div>
 
       <div className="relative flex min-h-0 flex-1 items-center justify-center p-2 sm:px-16 sm:py-6">
-        <Viewer key={item.id} item={item} onDownload={() => onDownload(item)} />
+        <Viewer
+          key={item.id}
+          item={item}
+          canZoom={canZoom}
+          rotation={rotation}
+          onDownload={() => onDownload(item)}
+        />
         {hasPrevious && (
           <button
             type="button"

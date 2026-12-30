@@ -1,75 +1,81 @@
-import React, { useState, useEffect } from "react";
-import PageLoader from "../components/PageLoader";
-import { motion, AnimatePresence } from "framer-motion";
-import AddCustomer from "../components/admin/AddCustomer";
-import AddSeason from "../components/admin/AddSeason";
-import { useAuth } from "../hooks/useAuth";
-import { useNavigate } from "react-router-dom";
-import Swal from "../utils/dialogs";
-import AddNeedle from "../components/AddNeedle";
-import AddThreat from "../components/AddThread";
-import AddThread from "../components/AddThread";
+import { useState } from "react";
+import { LuPlus } from "react-icons/lu";
+import NeedleThreadList from "../components/admin/NeedleThreadList";
+import NeedleThreadTabs from "../components/admin/NeedleThreadTabs";
+import PageHeader from "../components/PageHeader";
+import RequireLogin from "../components/RequireLogin";
+import { useListFilters } from "../hooks/useListFilters";
+import useNeedles from "../hooks/useNeedles";
+import useThreads from "../hooks/useTreads";
+import { NEEDLE_THREAD_KINDS } from "../utils/needleThread";
 
-const SeasonPage = () => {
-  const navigate = useNavigate();
-  const { user, loading, error } = useAuth();
-  const [isNeedle, setIsNeedle] = useState(true);
+// filter: category of a needle type, or status of a thread
+const FILTERS = { search: "", filter: "" };
+const SETTINGS = { tab: "needles", page: "1" };
 
-  useEffect(() => {
-    if (!loading && !user) {
-      Swal.fire({
-        title: "Unauthorized",
-        text: "Please login to continue",
-        icon: "error",
-      }).then(() => navigate("/"));
-    }
-  }, [user, loading, navigate]);
+const NeedleThreads = () => {
+  const list = useListFilters(FILTERS, SETTINGS);
+  const needles = useNeedles();
+  const threads = useThreads();
+  // {} for a new record, { record } to edit one
+  const [form, setForm] = useState(null);
 
-  if (loading) {
-    return <PageLoader />;
-  }
+  // The address can hold anything
+  const tab = NEEDLE_THREAD_KINDS[list.state.tab] ? list.state.tab : "needles";
+  const kind = NEEDLE_THREAD_KINDS[tab];
+  const lists = {
+    needles: {
+      records: needles.needleList,
+      isLoading: needles.isLoading,
+      error: needles.needleErrors,
+      onRefresh: needles.refreshNeedle,
+    },
+    threads: {
+      records: threads.threadList,
+      isLoading: threads.isLoading,
+      error: threads.treadErrors,
+      onRefresh: threads.refreshThreads,
+    },
+  };
 
-  if (!user) {
-    return null;
-  }
   return (
-    <>
-        <div className="px-4 pt-6 sm:px-6 lg:px-8">
-          <div className="tabs" role="tablist">
-            {[{ label: "Needles", value: true }, { label: "Threads", value: false }].map((tab) => (
-              <button
-                key={tab.label}
-                type="button"
-                role="tab"
-                aria-selected={isNeedle === tab.value}
-                className={`tab ${isNeedle === tab.value ? "tab-active" : ""}`}
-                onClick={() => setIsNeedle(tab.value)}
-              >
-                {isNeedle === tab.value && (
-                  <motion.span
-                    layoutId="needle-thread-tab"
-                    className="absolute inset-0 rounded-lg bg-white shadow-sm"
-                    transition={{ type: "spring", stiffness: 420, damping: 36 }}
-                  />
-                )}
-                <span className="relative">{tab.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-      <AnimatePresence mode="wait">
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-          className="w-full"
+    <div className="px-4 py-6 md:px-8">
+      <PageHeader
+        title="Needles & Threads"
+        intro="Needle types and thread categories used by operations"
+      >
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => setForm({})}
         >
-          {isNeedle ? <AddNeedle userRole={user.userRole} /> : <AddThread />}
-        </motion.div>
-      </AnimatePresence>
-    </>
+          <LuPlus size={18} />
+          Add {kind.title}
+        </button>
+      </PageHeader>
+
+      <NeedleThreadTabs
+        value={tab}
+        lists={lists}
+        onChange={(id) => {
+          if (id !== tab) list.update({ ...FILTERS, tab: id, page: "1" });
+        }}
+      />
+
+      <NeedleThreadList
+        key={tab}
+        kind={kind}
+        {...lists[tab]}
+        list={list}
+        form={form}
+        onForm={setForm}
+      />
+    </div>
   );
 };
 
-export default SeasonPage;
+const NeedleThreatsPage = () => (
+  <RequireLogin>{() => <NeedleThreads />}</RequireLogin>
+);
+
+export default NeedleThreatsPage;

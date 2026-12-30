@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 function useStyles() {
   const [styles, setStyles] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
   const apiUrl = import.meta.env.VITE_API_URL;
 
   const fetchStyles = async () => {
@@ -16,10 +17,12 @@ function useStyles() {
 
       if (response.status === 200) {
         setStyles(response.data?.data);
+        setError(null);
         // console.log("styles", response.data.data);
       }
     } catch (error) {
       console.error("Error fetching styles:", error);
+      setError(error);
     } finally {
       setIsLoading(false);
     }
@@ -32,6 +35,7 @@ function useStyles() {
   return {
     stylesList: styles,
     isLoading,
+    error,
     refresh: fetchStyles,
   };
 }

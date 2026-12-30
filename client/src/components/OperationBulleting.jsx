@@ -1,1610 +1,526 @@
-// Remove bobbing tread/looper and needle treads being array - there should be only one value for that no multi values
-
-import React, { useState, useEffect, useRef } from "react";
-import { Formik, Form, Field, ErrorMessage } from "formik";
+import { useState } from "react";
+import { useFormik } from "formik";
 import * as Yup from "yup";
-import { FaMinus } from "react-icons/fa";
-import { PiPlusBold } from "react-icons/pi";
-import { motion } from "framer-motion";
 import axios from "axios";
-import Swal from "../utils/dialogs";
-import { VscSaveAll } from "react-icons/vsc";
-import { IoIosArrowDropdown } from "react-icons/io";
-import useMachine from "../hooks/useMachine";
-import useStyles from "../hooks/useStyles";
-import useMachineTypes from "../hooks/useMachineTypes";
-import { useMemo } from "react";
-import useThreads from "../hooks/useTreads";
-import useNeedles from "../hooks/useNeedles";
+import {
+  LuLoaderCircle,
+  LuLock,
+  LuPencil,
+  LuPlus,
+  LuSave,
+  LuTrash2,
+} from "react-icons/lu";
 import useAllMachine from "../hooks/useAllMachines";
-import { useNavigate } from "react-router-dom";
+import { useLeaveWarning } from "../hooks/useLeaveWarning";
+import useMachineTypes from "../hooks/useMachineTypes";
+import useNeedles from "../hooks/useNeedles";
+import { useSingleSave } from "../hooks/useSingleSave";
+import useStyles from "../hooks/useStyles";
+import useThreads from "../hooks/useTreads";
+import Swal, { toastSuccess } from "../utils/dialogs";
+import {
+  toMachineTypeOptions,
+  toNeedleOptions,
+  toThreadOptions,
+} from "../utils/needleThread";
+import ErrorNote from "./ui/ErrorNote";
+import FormField from "./ui/FormField";
+import FormSection from "./ui/FormSection";
+import SearchField from "./ui/SearchField";
+import Tooltip from "./ui/Tooltip";
 
-const OperationBulleting = () => {
-  const apiUrl = import.meta.env.VITE_API_URL;
-  const [showForm, setShowForm] = useState(true);
-  const [operations, setOperations] = useState([]);
-  const [pendingOperations, setPendingOperations] = useState([]);
-  const [editingOperation, setEditingOperation] = useState(null);
-  const [editingIndex, setEditingIndex] = useState(null);
-  const { stylesList, isLoading: styleLoading } = useStyles();
-  const [isMachineFocused, setIsMachineFocused] = useState(false);
-  const navigate = useNavigate();
-  const {
-    isLoading: threadLoading,
-    refreshThreads: refreshThreads,
-    threadList,
-    treadErrors,
-  } = useThreads();
+const apiUrl = import.meta.env.VITE_API_URL;
+const HELPER = "2";
+const LAST_KEY = "currentItem";
 
-  const {
-    isLoading: needleLoading,
-    needleErrors,
-    needleList,
-    refreshNeedle,
-  } = useNeedles();
-
-  const [threadVal, setThreadVal] = useState("");
-
-  // Persistent values for the main fields that should never reset
-  const [persistentValues, setPersistentValues] = useState({
-    styleNumber: "",
-    mainOperation: "",
-    mainOperationName: "",
+const forMachine = (rule, message) =>
+  rule.when("mainOperation", {
+    is: (value) => value && value !== HELPER,
+    then: (schema) => schema.required(message),
   });
 
-  const { machineList, isLoading, refresh } = useMachine();
-  const [currentOPId, setCurrentOPId] = useState("");
+const schema = Yup.object({
+  styleNumber: Yup.string().required("Choose a style"),
+  mainOperation: Yup.string().required("Choose an operation type"),
+  mainOperationName: forMachine(Yup.string().trim(), "Enter the main operation"),
+  operationNumber: Yup.string().required("Enter the operation number"),
+  operationName: Yup.string().required("Enter the operation name"),
+  smv: Yup.string()
+    .required("Enter the SMV")
+    .matches(/^\d+(\.\d{1,2})?$/, "Use a number with up to 2 decimals"),
+  remarks: Yup.string().max(500, "Use 500 characters or fewer"),
+  machineNo: forMachine(Yup.string(), "Choose a machine"),
+  needleCount: Yup.number()
+    .typeError("Needle size must be a number")
+    .positive("Use 1 or more")
+    .integer("Use a whole number"),
+  spi: Yup.number().typeError("Stitches per inch must be a number"),
+});
 
-  // State for live search
-  const [styleSearchTerm, setStyleSearchTerm] = useState("");
-  const [showStyleSuggestions, setShowStyleSuggestions] = useState(false);
-  const [filteredStyles, setFilteredStyles] = useState([]);
-
-  useEffect(() => {
-    const fetchOperations = async () => {
-      try {
-        const response = await axios.get(
-          `${apiUrl}/api/operationBulleting/getAllOB`,
-          {
-            withCredentials: true,
-          }
-        );
-        setOperations(response.data);
-      } catch (error) {
-        console.error("Error fetching operations:", error);
-      }
-    };
-    fetchOperations();
-  }, [apiUrl]);
-
-  // Filter styles based on search term
-  useEffect(() => {
-    if (stylesList && Array.isArray(stylesList)) {
-      const filtered = stylesList.filter(
-        (style) =>
-          style.style_no
-            ?.toLowerCase()
-            .includes(styleSearchTerm.toLowerCase()) ||
-          style.po_number?.toLowerCase().includes(styleSearchTerm.toLowerCase())
-      );
-      setFilteredStyles(filtered);
-    }
-  }, [styleSearchTerm, stylesList]);
-
-  const validationSchema = Yup.object()
-    .shape({
-      styleNumber: Yup.string()
-        .required("Style Number is required")
-        .max(20, "Style Number must be 20 characters or less"),
-      mainOperation: Yup.string().required("Main Operation is required"),
-      operationName: Yup.string().required("Operation Name is required"),
-      operationNumber: Yup.string().required("Operation Number is required"),
-      smv: Yup.string()
-        .required("SMV is required")
-        .matches(
-          /^\d+(\.\d{1,2})?$/,
-          "Must be a number with up to 2 decimal places"
-        ),
-      remarks: Yup.string().max(500, "Remarks must be 500 characters or less"),
-    })
-    .when("mainOperation", {
-      is: "Machine Operator",
-      then: Yup.object().shape({
-        machineType: Yup.string().required("Machine Type is required"),
-        machineNo: Yup.string().required("Machine No is required"),
-        machineName: Yup.string().required("Machine Name is required"),
-        machineBrand: Yup.string().required("Machine Brand is required"),
-        machineLocation: Yup.string().required("Machine Location is required"),
-        needleCount: Yup.number()
-          .required("Needle count is required")
-          .positive("Must be a positive number")
-          .integer("Must be a whole number"),
-        needleTreads: Yup.number().required("Needle Tread is required"),
-        bobbinTreadLoopers: Yup.number().required(
-          "Bobbin Tread/Looper is required"
-        ),
-      }),
-    });
-
-  const transformOperationToFormValues = (operation) => {
-    if (!operation) return null;
-    return {
-      styleNumber: operation.styleNumber || "",
-      mainOperation: operation.mainOperation || "",
-      operationName: operation.operationName || "",
-      operationNumber: operation.operationNumber || "",
-      smv: operation.smv || "",
-      remarks: operation.remarks || "",
-      machineType: operation.machineType || "",
-      machineNo: operation.machineNo || "",
-      machineName: operation.machineName || "",
-      machineBrand: operation.machineBrand || "",
-      machineLocation: operation.machineLocation || "",
-      needleTypeId: operation.needleTypeId || "",
-      needleCount: operation.needleCount || 1,
-      spi: operation?.spi || 1,
-      needleTreads: operation.needleTreads || "", // Changed from array to string
-      bobbinTreadLoopers: operation.bobbinTreadLoopers || "", // Changed from array to string
-    };
-  };
-
-  // Get initial form values that preserve persistent values
-  const getInitialFormValues = (editingOp = null) => {
-    if (editingOp) {
-      return transformOperationToFormValues(editingOp);
-    }
-
-    return {
-      ...persistentValues,
-      currentOPId: currentOPId,
-      operationName: "",
-      operationNumber: "",
-      smv: "",
-      remarks: "",
-      machineType: "",
-      machineNo: "",
-      machineName: "",
-      machineBrand: "",
-      machineLocation: "",
-      needleTypeId: "",
-      needleCount: 1,
-      spi: 1,
-      needleTreads: "", // Changed from array to string
-      bobbinTreadLoopers: "", // Changed from array to string
-    };
-  };
-
-  const handleSubmit = async (values, { setSubmitting, resetForm }) => {
-    if (values.mainOperation == 2) {
-      console.log(values);
-      try {
-        const response = await axios.post(
-          `${apiUrl}/api/operationBulleting/createHelperOps`,
-          values,
-          { withCredentials: true }
-        );
-
-        if (response.status === 200 || response.status === 201) {
-          Swal.fire({
-            icon: "success",
-            title: "Operation success",
-            text: "Helper operation create success",
-            confirmButtonText: "Ok",
-          });
-        }
-      } catch (error) {
-        if (error.status === 401) {
-          await Swal.fire({
-            title: "Unauthorized",
-            text: "Please login to system again",
-            icon: "error",
-            showCancelButton: "false",
-          });
-          navigate("/");
-        }
-        console.error(error);
-      }
-
-      return;
-    }
-
-    const operationData = {
-      ...values,
-      needleTreads: values.needleTreads || "", // Changed to single value
-      bobbinTreadLoopers: values.bobbinTreadLoopers || "", // Changed to single value
-    };
-
-    if (editingIndex !== null) {
-      // Update existing pending operation
-      setPendingOperations((prev) => {
-        const updated = [...prev];
-        updated[editingIndex] = operationData;
-        return updated;
-      });
-      setEditingIndex(null);
-    } else {
-      // Add new operation
-      setPendingOperations((prev) => [...prev, operationData]);
-    }
-
-    // Update persistent values with current main field values
-    setPersistentValues({
-      styleNumber: values.styleNumber,
-      mainOperation: values.mainOperation,
-      mainOperationName: values.mainOperationName,
-    });
-
-    // Reset form but preserve the main fields
-    resetForm({
-      values: getInitialFormValues(),
-    });
-
-    setEditingOperation(null);
-    setSubmitting(false);
-
-    Swal.fire({
-      title: editingIndex !== null ? "Updated" : "Added to Pending",
-      text:
-        editingIndex !== null
-          ? "Operation updated in pending list"
-          : "Operation added to pending list",
-      icon: "success",
-    });
-  };
-
-  const handleEditPendingOperation = (index) => {
-    const operationToEdit = pendingOperations[index];
-    setEditingOperation(operationToEdit);
-    setEditingIndex(index);
-    setShowForm(true);
-  };
-
-  // Helper function to format machine operation data for API request
-  const formatMachineOperation = (op) => ({
-    operationName: op.operationName,
-    operationNumber: op.operationNumber,
-    smv: op.smv,
-    remarks: op.remarks,
-    machineType: op.machineType,
-    machineNo: op.machineNo,
-    spi: op.spi,
-    machineName: op.machineName,
-    machineBrand: op.machineBrand,
-    machineLocation: op.machineLocation,
-    // Send needle type ID
-    needleTypeId: op.needleTypeId || null,
-    needleCount: op.needleCount || 1,
-    // Send thread IDs as single values (not arrays)
-    needleTreads: op.needleTreads || "", // Changed to single value
-    bobbinTreadLoopers: op.bobbinTreadLoopers || "", // Changed to single value
-  });
-
-  // Helper function to format helper operation data for API request
-  const formatHelperOperation = (op) => ({
-    operationName: op.operationName,
-    operationNumber: op.operationNumber,
-    smv: op.smv,
-    remarks: op.remarks,
-  });
-
-  const handleBulkSave = async () => {
-    if (pendingOperations.length === 0) {
-      Swal.fire({
-        title: "No Pending Operations",
-        text: "Please add operations before saving",
-        icon: "warning",
-      });
-      return;
-    }
-
-    try {
-      console.log("Pending operations to save:", pendingOperations);
-
-      const { styleNumber, mainOperation, mainOperationName } =
-        pendingOperations[0];
-
-      // Separate operations by type with proper validation
-      const machineOperations = pendingOperations
-        .filter((op) => op.mainOperation === "1")
-        .map((op) => ({
-          ...formatMachineOperation(op),
-          styleNumber,
-          mainOperation,
-          mainOperationName,
-        }));
-
-      const helperOperations = pendingOperations
-        .filter((op) => op.mainOperation === "2")
-        .map((op) => ({
-          ...formatHelperOperation(op),
-          styleNumber,
-          mainOperation,
-          mainOperationName,
-        }));
-
-      console.log("Machine operations payload:", machineOperations);
-
-      let mainOPId = localStorage.getItem("currentItem") || null;
-      let hasSaved = false;
-
-      // Send machine operations if any exist
-      if (machineOperations.length > 0) {
-        console.log("Attempting to save machine operations...");
-        const machinePayload = {
-          styleNumber,
-          mainOperation,
-          mainOperationName: mainOperationName || "empty",
-          currentOPId: mainOPId,
-          operations: machineOperations,
-        };
-
-        const machineResponse = await axios.post(
-          `${apiUrl}/api/operationBulleting/createOB`,
-          machinePayload,
-          {
-            withCredentials: true,
-            headers: {
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
-        console.log("Machine operations response:", machineResponse.data);
-
-        if (machineResponse.data?.mainOPId) {
-          mainOPId = machineResponse.data.mainOPId;
-          hasSaved = true;
-          console.log("Saved machine operations with ID:", mainOPId);
-        }
-      }
-
-      // Send helper operations if any exist
-      if (helperOperations.length > 0) {
-        console.log("Attempting to save helper operations...");
-        const helperPayload = {
-          styleNumber,
-          mainOperation,
-          mainOperationName,
-          currentOPId: mainOPId,
-          operations: helperOperations,
-        };
-
-        const helperResponse = await axios.post(
-          `${apiUrl}/api/operationBulleting/createHelperOps`,
-          helperPayload,
-          {
-            withCredentials: true,
-            headers: {
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
-        console.log("Helper operations response:", helperResponse.data);
-
-        if (helperResponse.data?.mainOPId) {
-          mainOPId = helperResponse.data.mainOPId;
-          hasSaved = true;
-          console.log("Saved helper operations with ID:", mainOPId);
-        }
-      }
-
-      if (!hasSaved) {
-        throw new Error(
-          "No operations were saved - backend didn't respond with IDs"
-        );
-      }
-
-      // Only update state if we successfully saved
-      if (mainOPId) {
-        localStorage.setItem("currentItem", mainOPId);
-        setCurrentOPId(mainOPId);
-        setPendingOperations([]);
-      }
-
-      Swal.fire({
-        title: "Success",
-        text: `Saved ${pendingOperations.length} operations (${machineOperations.length} machine, ${helperOperations.length} helper)`,
-        icon: "success",
-      });
-    } catch (error) {
-      alert(error.status);
-      if (error.status === 401) {
-        await Swal.fire({
-          title: "Unauthorized",
-          text: "Please login to system again",
-          icon: "error",
-          showCancelButton: "false",
-        });
-        navigate("/");
-      }
-      console.error("Bulk save failed:", error);
-      console.error("Error details:", {
-        message: error.message,
-        response: error.response?.data,
-        stack: error.stack,
-      });
-
-      let errorMessage = "Failed to save operations";
-      if (error.response) {
-        errorMessage =
-          error.response.data?.message ||
-          JSON.stringify(error.response.data) ||
-          `Server responded with ${error.response.status}`;
-      } else if (error.request) {
-        errorMessage = "No response received from server";
-      } else {
-        errorMessage = error.message || "Unknown error occurred";
-      }
-
-      Swal.fire({
-        title: "Error",
-        html: `
-        <div>${errorMessage}</div>
-        <small class="text-gray-500">Check console for details</small>
-      `,
-        icon: "error",
-      });
-    }
-  };
-
-  const handleDeletePendingOperation = (index) => {
-    Swal.fire({
-      title: "Are you sure?",
-      text: "You won't be able to revert this!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#6354df",
-      cancelButtonColor: "#716c8e",
-      confirmButtonText: "Yes, delete it!",
-    }).then((result) => {
-      if (result.isConfirmed) {
-        setPendingOperations((prev) => prev.filter((_, i) => i !== index));
-        Swal.fire("Deleted!", "Operation has been removed.", "success");
-      }
-    });
-  };
-
-  const formVariants = {
-    hidden: { opacity: 0, y: -20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.3 } },
-    exit: { opacity: 0, y: 20 },
-  };
-
-  const rowVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { duration: 0.2 } },
-  };
-
-  // Update persistent values when main fields change in the form
-  const handleMainFieldChange = (fieldName, value) => {
-    setPersistentValues((prev) => ({
-      ...prev,
-      [fieldName]: value,
-    }));
-  };
-
-  // Handle style selection from suggestions
-  const handleStyleSelect = (style, setFieldValue) => {
-    setFieldValue("styleNumber", style.style_no);
-    setStyleSearchTerm(style.style_no);
-    setShowStyleSuggestions(false);
-    handleMainFieldChange("styleNumber", style.style_no);
-  };
-
-  return (
-    <div className="px-4">
-      <section className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-center">
-        <div className="md:col-span-8 w-2/4">
-          {/* Search input removed for brevity */}
-        </div>
-      </section>
-
-      {showForm && (
-        <Formik
-          initialValues={getInitialFormValues(editingOperation)}
-          validationSchema={validationSchema}
-          onSubmit={handleSubmit}
-          validateOnBlur={true}
-          validateOnChange={false}
-          enableReinitialize={true}
-        >
-          {({
-            values,
-            isSubmitting,
-            setFieldValue,
-            errors,
-            touched,
-            handleBlur,
-            handleChange,
-          }) => (
-            <motion.div
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              variants={formVariants}
-            >
-              <Form>
-                <section className="mt-4">
-                  <div className="px-4 py-6 border bg-white rounded-md space-y-4">
-                    <div>
-                      <label className="block mb-1">Main Operation *</label>
-                      <Field
-                        as="select"
-                        name="mainOperation"
-                        className={`form-input ${
-                          errors.mainOperation && touched.mainOperation
-                            ? "border-red-500"
-                            : ""
-                        }`}
-                        onBlur={(e) => {
-                          handleBlur(e);
-                          handleMainFieldChange(
-                            "mainOperation",
-                            e.target.value
-                          );
-                        }}
-                        onChange={(e) => {
-                          handleChange(e);
-                          handleMainFieldChange(
-                            "mainOperation",
-                            e.target.value
-                          );
-                        }}
-                      >
-                        <option value="">Select Operation</option>
-                        <option value="1">Machine Operator</option>
-                        <option value="2">Helper</option>
-                      </Field>
-                      <ErrorMessage
-                        name="mainOperation"
-                        component="div"
-                        className="text-red-500 text-sm mt-1"
-                      />
-                    </div>
-
-                    {values.mainOperation == 1 ? (
-                      <div>
-                        <label className="block mb-1">
-                          Main Operation Name *
-                        </label>
-                        <Field
-                          name="mainOperationName"
-                          type="text"
-                          className={`form-input ${
-                            errors.mainOperationName &&
-                            touched.mainOperationName
-                              ? "border-red-500"
-                              : ""
-                          }`}
-                          onBlur={(e) => {
-                            handleBlur(e);
-                            handleMainFieldChange(
-                              "mainOperationName",
-                              e.target.value
-                            );
-                          }}
-                          onChange={(e) => {
-                            handleChange(e);
-                            handleMainFieldChange(
-                              "mainOperationName",
-                              e.target.value
-                            );
-                          }}
-                        />
-                        <ErrorMessage
-                          name="mainOperationName"
-                          component="div"
-                          className="text-red-500 text-sm mt-1"
-                        />
-                      </div>
-                    ) : (
-                      ""
-                    )}
-
-                    <div className="relative">
-                      <label className="block mb-1">Style Number *</label>
-                      <div className="relative">
-                        <input
-                          type="text"
-                          name="styleNumber"
-                          value={styleSearchTerm}
-                          className={`form-input ${
-                            errors.styleNumber && touched.styleNumber
-                              ? "border-red-500"
-                              : ""
-                          }`}
-                          placeholder="Type to search styles..."
-                          onChange={(e) => {
-                            setStyleSearchTerm(e.target.value);
-                            setFieldValue("styleNumber", e.target.value);
-                            setShowStyleSuggestions(true);
-                          }}
-                          onFocus={() => setShowStyleSuggestions(true)}
-                          onBlur={() => {
-                            setTimeout(
-                              () => setShowStyleSuggestions(false),
-                              200
-                            );
-                            handleBlur({
-                              target: {
-                                name: "styleNumber",
-                                value: styleSearchTerm,
-                              },
-                            });
-                            handleMainFieldChange(
-                              "styleNumber",
-                              styleSearchTerm
-                            );
-                          }}
-                        />
-
-                        {showStyleSuggestions && filteredStyles.length > 0 && (
-                          <div className="absolute z-50 left-0 mt-1 w-full bg-white shadow-lg border border-gray-300 rounded-md max-h-60 overflow-y-auto">
-                            {filteredStyles.map((style, index) => (
-                              <div
-                                key={index}
-                                className="px-3 py-2 hover:bg-blue-100 cursor-pointer border-b border-gray-100 last:border-b-0"
-                                onMouseDown={() =>
-                                  handleStyleSelect(style, setFieldValue)
-                                }
-                              >
-                                <div className="font-medium">
-                                  {style.style_no}
-                                </div>
-                                <div className="text-sm text-gray-600">
-                                  PO: {style.po_number}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                      <ErrorMessage
-                        name="styleNumber"
-                        component="div"
-                        className="text-red-500 text-sm mt-1"
-                      />
-                    </div>
-
-                    {values.mainOperation === "1" ? (
-                      <FullForm
-                        values={values}
-                        setFieldValue={setFieldValue}
-                        errors={errors}
-                        touched={touched}
-                        handleBlur={handleBlur}
-                        styleSearchTerm={styleSearchTerm}
-                        setStyleSearchTerm={setStyleSearchTerm}
-                        threadList={threadList}
-                        needleList={needleList}
-                      />
-                    ) : values.mainOperation === "2" ? (
-                      <HelperForm
-                        values={values}
-                        errors={errors}
-                        touched={touched}
-                        handleBlur={handleBlur}
-                      />
-                    ) : null}
-
-                    <div className="flex justify-end space-x-4 pt-4">
-                      <motion.button
-                        type="button"
-                        onClick={() => {
-                          setShowForm(false);
-                          setEditingOperation(null);
-                          setEditingIndex(null);
-                        }}
-                        className="btn btn-secondary"
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                      >
-                        Cancel
-                      </motion.button>
-                      <motion.button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="btn btn-primary"
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                      >
-                        {isSubmitting
-                          ? "Saving..."
-                          : editingIndex !== null
-                          ? "Update"
-                          : "Add"}
-                      </motion.button>
-                    </div>
-                  </div>
-                </section>
-              </Form>
-            </motion.div>
-          )}
-        </Formik>
-      )}
-
-      {pendingOperations.length > 0 && (
-        <div className="mt-8">
-          <h2 className="section-title mb-4 flex justify-between items-center">
-            Pending Operations
-            <motion.button
-              onClick={handleBulkSave}
-              className="btn btn-primary"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              <span>
-                <VscSaveAll className="mr-2 text-xl" />
-              </span>
-              Save All
-            </motion.button>
-          </h2>
-          <div className="overflow-x-auto">
-            <table className="min-w-full bg-white border border-gray-200">
-              <thead className="table-head">
-                <tr className="">
-                  <th className="py-2 px-4">#</th>
-                  <th className="py-2 px-4">Operation</th>
-                  <th className="py-2 px-4">Machine</th>
-                  <th className="py-2 px-4">SMV</th>
-                  <th className="py-2 px-4">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pendingOperations.map((op, index) => (
-                  <motion.tr
-                    key={`pending-${index}`}
-                    className="hover:bg-gray-50"
-                    variants={rowVariants}
-                    initial="hidden"
-                    animate="visible"
-                  >
-                    <td className="py-2 px-4 border">{index + 1}</td>
-                    <td className="py-2 px-4 border">{op.operationName}</td>
-                    <td className="py-2 px-4 border">
-                      {op.machineName} ({op.machineNo})
-                    </td>
-                    <td className="py-2 px-4 border">{op.smv}</td>
-                    <td className="py-2 px-4 border flex justify-center space-x-2">
-                      <motion.button
-                        className="text-blue-500 bg-blue-100 hover:bg-blue-200 px-2 py-1 rounded border border-blue-300"
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                        onClick={() => handleEditPendingOperation(index)}
-                      >
-                        Edit
-                      </motion.button>
-                      <motion.button
-                        className="text-red-500 bg-red-100 hover:bg-red-200 px-2 py-1 rounded border border-red-300"
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                        onClick={() => handleDeletePendingOperation(index)}
-                      >
-                        Remove
-                      </motion.button>
-                    </td>
-                  </motion.tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+const EMPTY_OPERATION = {
+  operationNumber: "",
+  operationName: "",
+  smv: "",
+  remarks: "",
+  machineType: "",
+  machineNo: "",
+  machineName: "",
+  machineBrand: "",
+  machineLocation: "",
+  needleTypeId: "",
+  needleCount: 1,
+  spi: 1,
+  needleTreads: "",
+  bobbinTreadLoopers: "",
 };
 
-// Full Form Component
-const FullForm = ({
-  values,
-  setFieldValue,
-  errors,
-  touched,
-  handleBlur,
-  styleSearchTerm,
-  setStyleSearchTerm,
-  threadList,
-  needleList,
-}) => {
+const describeSaveError = (error, fallback) => {
+  if (!error.response) {
+    return "The server could not be reached. Check your connection and try again.";
+  }
+  if (error.response.status === 401) {
+    return "Your session has ended, or you don't have permission to do this. Please log in again.";
+  }
+  const { message, details } = error.response.data ?? {};
+  return message || details || fallback;
+};
+
+const PendingList = ({ operations, editingIndex, isSaving, onEdit, onRemove, onSave }) => (
+  <section className="card overflow-hidden">
+    <header className="flex flex-wrap items-center gap-3 border-b border-gray-200 px-5 py-3">
+      <div className="min-w-0 flex-1">
+        <h2 className="section-title">
+          {operations.length} {operations.length === 1 ? "operation" : "operations"}{" "}
+          not saved yet
+        </h2>
+        <p className="text-gray-600 [overflow-wrap:anywhere]">
+          For style {operations[0].styleNumber}, main operation{" "}
+          {operations[0].mainOperationName}
+        </p>
+      </div>
+      <button
+        type="button"
+        className="btn btn-primary"
+        disabled={isSaving || editingIndex !== null}
+        title={
+          editingIndex !== null ? "Finish editing the operation first" : undefined
+        }
+        onClick={onSave}
+      >
+        {isSaving ? (
+          <LuLoaderCircle size={16} className="animate-spin" />
+        ) : (
+          <LuSave size={16} />
+        )}
+        {isSaving ? "Saving..." : "Save all"}
+      </button>
+    </header>
+    <div className="overflow-x-auto">
+      <table className="w-full">
+        <thead className="table-head">
+          <tr className="text-left">
+            <th scope="col" className="w-24 py-2.5 pl-5 pr-3">Number</th>
+            <th scope="col" className="px-3 py-2.5">Operation</th>
+            <th scope="col" className="w-20 px-3 py-2.5 text-right">SMV</th>
+            <th scope="col" className="py-2.5 pl-6 pr-3">Machine</th>
+            <th scope="col" className="w-28 py-2.5 pl-3 pr-5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-gray-200">
+          {operations.map((operation, index) => (
+            <tr key={index} className={index === editingIndex ? "bg-blue-50" : ""}>
+              <td className="py-2 pl-5 pr-3 text-gray-700">
+                {operation.operationNumber}
+              </td>
+              <td className="px-3 py-2 text-sm font-medium text-gray-900 [overflow-wrap:anywhere]">
+                {operation.operationName}
+              </td>
+              <td className="px-3 py-2 text-right font-medium tabular-nums text-gray-900">
+                {operation.smv}
+              </td>
+              <td className="py-2 pl-6 pr-3 text-gray-700">
+                {operation.machineNo}
+                <span className="block text-gray-600">{operation.machineType}</span>
+              </td>
+              <td className="py-2 pl-3 pr-5">
+                <div className="flex justify-end gap-1.5">
+                  <Tooltip label="Edit">
+                    <button
+                      type="button"
+                      className="icon-btn p-2"
+                      aria-label={`Edit ${operation.operationName}`}
+                      disabled={isSaving}
+                      onClick={() => onEdit(index)}
+                    >
+                      <LuPencil size={16} />
+                    </button>
+                  </Tooltip>
+                  <Tooltip label="Remove">
+                    <button
+                      type="button"
+                      className="icon-btn icon-btn-danger p-2"
+                      aria-label={`Remove ${operation.operationName}`}
+                      disabled={isSaving || editingIndex !== null}
+                      onClick={() => onRemove(index)}
+                    >
+                      <LuTrash2 size={16} />
+                    </button>
+                  </Tooltip>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+);
+
+// Enters operations by hand. Machine operations are collected and saved
+// together under one main operation. A helper operation is saved at once.
+const OperationBulleting = () => {
+  const { stylesList } = useStyles();
   const { machineList } = useAllMachine();
   const { machineTList } = useMachineTypes();
-  const [isMachineFocused, setIsMachineFocused] = useState(false);
-  const [isMachineTypeFocused, setIsMachineTypeFocused] = useState(false);
-  const [machineTypeSearchTerm, setMachineTypeSearchTerm] = useState("");
-  const [filteredMachineTypes, setFilteredMachineTypes] = useState([]);
-  const [selectedMachineT, setSelectedMachineT] = useState(null);
+  const { needleList } = useNeedles();
+  const { threadList } = useThreads();
+  const [pending, setPending] = useState([]);
+  const [editingIndex, setEditingIndex] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState(null);
 
-  // States for live search inputs - now single values not arrays
-  const [needleThreadSearch, setNeedleThreadSearch] = useState("");
-  const [bobbinThreadSearch, setBobbinThreadSearch] = useState("");
-  const [showNeedleSuggestions, setShowNeedleSuggestions] = useState(false);
-  const [showBobbinSuggestions, setShowBobbinSuggestions] = useState(false);
+  const hasPending = pending.length > 0;
+  useLeaveWarning(hasPending);
+  const threads = toThreadOptions(threadList);
 
-  // States for needle type search
-  const [needleTypeSearch, setNeedleTypeSearch] = useState("");
-  const [showNeedleTypeSuggestions, setShowNeedleTypeSuggestions] =
-    useState(false);
+  // Starts the next operation of the same main operation
+  const startNext = (values) => {
+    setEditingIndex(null);
+    formik.resetForm({
+      values: {
+        styleNumber: values.styleNumber,
+        mainOperation: values.mainOperation,
+        mainOperationName: values.mainOperationName,
+        ...EMPTY_OPERATION,
+      },
+    });
+  };
 
-  // Filter machine types based on search term
-  useEffect(() => {
-    if (machineTList && Array.isArray(machineTList)) {
-      const filtered = machineTList.filter((type) =>
-        type.toLowerCase().includes(machineTypeSearchTerm.toLowerCase())
+  const handleSubmit = useSingleSave(async (values) => {
+    setError(null);
+    if (values.mainOperation === HELPER) {
+      try {
+        await axios.post(
+          `${apiUrl}/api/operationBulleting/createHelperOps`,
+          values,
+          { withCredentials: true },
+        );
+        toastSuccess("Helper operation saved", values.operationName);
+        startNext(values);
+      } catch (reason) {
+        console.error("Helper operation was not saved:", reason);
+        setError(
+          describeSaveError(
+            reason,
+            "The helper operation was not saved. Please try again.",
+          ),
+        );
+      }
+      return;
+    }
+    setPending((list) =>
+      editingIndex === null
+        ? [...list, values]
+        : list.map((entry, index) => (index === editingIndex ? values : entry)),
+    );
+    startNext(values);
+  });
+
+  const formik = useFormik({
+    initialValues: {
+      styleNumber: "",
+      mainOperation: "",
+      mainOperationName: "",
+      ...EMPTY_OPERATION,
+    },
+    validationSchema: schema,
+    onSubmit: handleSubmit,
+  });
+  const { values, setValues } = formik;
+  const isHelper = values.mainOperation === HELPER;
+
+  const saveAll = useSingleSave(async () => {
+    setError(null);
+    setIsSaving(true);
+    const { styleNumber, mainOperation, mainOperationName } = pending[0];
+    try {
+      const { data } = await axios.post(
+        `${apiUrl}/api/operationBulleting/createOB`,
+        {
+          styleNumber,
+          mainOperation,
+          mainOperationName,
+          currentOPId: localStorage.getItem(LAST_KEY),
+          operations: pending.map((operation) => ({
+            ...operation,
+            needleTypeId: operation.needleTypeId || null,
+            needleCount: operation.needleCount || 1,
+            styleNumber,
+            mainOperation,
+            mainOperationName,
+          })),
+        },
+        { withCredentials: true },
       );
-      setFilteredMachineTypes(filtered);
+      if (data?.mainOPId) localStorage.setItem(LAST_KEY, data.mainOPId);
+      toastSuccess(
+        `${pending.length} ${pending.length === 1 ? "operation" : "operations"} saved`,
+        `Style ${styleNumber}`,
+      );
+      setPending([]);
+    } catch (reason) {
+      console.error("Operations were not saved:", reason);
+      setError(
+        describeSaveError(
+          reason,
+          "The operations were not saved. They are still in the list.",
+        ),
+      );
+    } finally {
+      setIsSaving(false);
     }
-  }, [machineTypeSearchTerm, machineTList]);
+  });
 
-  // to filter machine list according to selected machine type
-  const filteredMachineList = useMemo(() => {
-    if (!Array.isArray(machineList)) return [];
-
-    if (!selectedMachineT) return [];
-
-    return machineList.filter((mch) => mch.machine_type === selectedMachineT);
-  }, [selectedMachineT, machineList]);
-
-  // Safe thread filtering functions
-  const getFilteredNeedleThreads = (searchTerm) => {
-    if (!threadList || !Array.isArray(threadList)) return [];
-
-    const searchText = searchTerm || "";
-    return threadList.filter((thread) => {
-      const threadText = thread.thread_category || "";
-      return threadText.toLowerCase().includes(searchText.toLowerCase());
-    });
-  };
-
-  const getFilteredBobbinThreads = (searchTerm) => {
-    if (!threadList || !Array.isArray(threadList)) return [];
-
-    const searchText = searchTerm || "";
-    return threadList.filter((thread) => {
-      const threadText = thread.thread_category || "";
-      return threadText.toLowerCase().includes(searchText.toLowerCase());
-    });
-  };
-
-  // Safe needle type filtering function
-  const getFilteredNeedleTypes = (searchTerm) => {
-    if (!needleList || !Array.isArray(needleList)) return [];
-
-    const searchText = searchTerm || "";
-    return needleList.filter((needle) => {
-      const needleText = needle.needle_type || "";
-      return needleText.toLowerCase().includes(searchText.toLowerCase());
-    });
-  };
-
-  // Handle machine selection and autofill
-  const handleMachineSelect = (machineNo, machineStatus) => {
-    const currentMachine = machineList.filter(
-      (mch) => mch.machine_no === machineNo
-    );
-    if (currentMachine) {
-      if (currentMachine[0].machine_status === "inactive") {
-        Swal.fire({
-          text: "You can't use this machine because it's broken or inactive",
-          icon: "warning",
-        });
-        return;
-      }
+  const pickMachine = (option) => {
+    const machine = option?.machine;
+    if (machine?.machine_status === "inactive") {
+      Swal.fire({
+        title: "This machine can't be used",
+        text: `${machine.machine_no} is broken or inactive.`,
+        icon: "warning",
+      });
     }
-
-    const selectedMachine = machineList?.find(
-      (m) => m.machine_no === machineNo
-    );
-    if (selectedMachine) {
-      setFieldValue("machineNo", selectedMachine.machine_no);
-      setFieldValue("machineType", selectedMachine.machine_type);
-      setFieldValue("machineName", selectedMachine.machine_name);
-      setFieldValue("machineBrand", selectedMachine.machine_brand);
-      setFieldValue("machineLocation", selectedMachine.machine_location);
-    }
+    const usable = machine?.machine_status === "inactive" ? null : machine;
+    setValues((current) => ({
+      ...current,
+      machineNo: usable?.machine_no ?? "",
+      machineType: usable?.machine_type ?? current.machineType,
+      machineName: usable?.machine_name ?? "",
+      machineBrand: usable?.machine_brand ?? "",
+      machineLocation: usable?.machine_location ?? "",
+    }));
   };
-
-  // Handle machine type selection
-  const handleMachineTypeSelect = (machineType) => {
-    setFieldValue("machineType", machineType);
-    setMachineTypeSearchTerm(machineType);
-    setSelectedMachineT(machineType);
-    setIsMachineTypeFocused(false);
-  };
-
-  // Handle needle thread search and selection
-  const handleNeedleThreadSelect = (thread) => {
-    setFieldValue("needleTreads", thread.thread_id);
-    setNeedleThreadSearch(thread.thread_category);
-    setShowNeedleSuggestions(false);
-  };
-
-  // Handle bobbin thread search and selection
-  const handleBobbinThreadSelect = (thread) => {
-    setFieldValue("bobbinTreadLoopers", thread.thread_id);
-    setBobbinThreadSearch(thread.thread_category);
-    setShowBobbinSuggestions(false);
-  };
-
-  // Handle needle type search and selection
-  const handleNeedleTypeSearch = (value) => {
-    setNeedleTypeSearch(value);
-    setShowNeedleTypeSuggestions(true);
-  };
-
-  const handleNeedleTypeSelect = (needle) => {
-    setFieldValue("needleTypeId", needle.needle_type_id);
-    setNeedleTypeSearch(needle.needle_type);
-    setShowNeedleTypeSuggestions(false);
-  };
-
-  // Helper function to get display text for selected values
-  const getDisplayText = (id, list, displayField) => {
-    if (!id || !list || !Array.isArray(list)) return "";
-    const item = list.find((item) => {
-      if (typeof item === "object") {
-        return item.thread_id === id || item.needle_type_id === id;
-      }
-      return false;
-    });
-    return item ? item[displayField] : "";
-  };
-
-  // Get current needle thread display text
-  const getCurrentNeedleThreadDisplay = () => {
-    if (!values.needleTreads || !threadList || !Array.isArray(threadList))
-      return needleThreadSearch || "";
-    const thread = threadList.find((t) => t.thread_id === values.needleTreads);
-    return thread ? thread.thread_category : needleThreadSearch;
-  };
-
-  // Get current bobbin thread display text
-  const getCurrentBobbinThreadDisplay = () => {
-    if (!values.bobbinTreadLoopers || !threadList || !Array.isArray(threadList))
-      return bobbinThreadSearch || "";
-    const thread = threadList.find(
-      (t) => t.thread_id === values.bobbinTreadLoopers
-    );
-    return thread ? thread.thread_category : bobbinThreadSearch;
-  };
-
-  // Get current needle type display text
-  const getCurrentNeedleTypeDisplay = () => {
-    if (!values.needleTypeId || !needleList || !Array.isArray(needleList))
-      return needleTypeSearch;
-    const needle = needleList.find(
-      (n) => n.needle_type_id === values.needleTypeId
-    );
-    return needle ? needle.needle_type : needleTypeSearch;
-  };
-
-  // machine type ref
-  const machineTr = useRef();
+  const machines = machineList
+    ?.filter(
+      ({ machine_type }) =>
+        !values.machineType || machine_type === values.machineType,
+    )
+    .map((machine) => ({
+      id: machine.machine_no,
+      label: machine.machine_no,
+      hint: [
+        machine.machine_name,
+        machine.machine_type,
+        machine.machine_status === "inactive" && "Inactive",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      machine,
+    }));
 
   return (
-    <div className="">
-      <div className="">
-        <motion.section
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.1 }}
-        >
-          <fieldset className="border rounded-md shadow-md p-4 grid md:grid-cols-4 md:gap-x-8">
-            <legend className="italic font-semibold text-blue-950">
-              Sub Operation
-            </legend>
-            <div className="mt-4">
-              <label htmlFor="">Operation Number *</label>
-              <Field
-                name="operationNumber"
-                type="text"
-                className={`form-input ${
-                  errors.operationNumber && touched.operationNumber
-                    ? "border-red-500"
-                    : ""
-                }`}
-                placeholder="Operation number"
-                onBlur={handleBlur}
+    <div className="space-y-4">
+      <form noValidate className="card" onSubmit={formik.handleSubmit}>
+        <div className="space-y-7 p-5 md:p-6">
+          <FormSection title="Main operation" className="sm:grid-cols-3">
+            <SearchField
+              formik={formik}
+              name="styleNumber"
+              label="Style"
+              disabled={hasPending}
+              options={stylesList?.map(({ style_no, style_name }) => ({
+                id: style_no,
+                label: style_no,
+                hint: style_name,
+              }))}
+            />
+            <FormField
+              as="select"
+              formik={formik}
+              name="mainOperation"
+              label="Operation type"
+              disabled={hasPending}
+            >
+              <option value="">Select a type</option>
+              <option value="1">Machine operator</option>
+              <option value={HELPER}>Helper</option>
+            </FormField>
+            {!isHelper && (
+              <FormField
+                formik={formik}
+                name="mainOperationName"
+                label="Main operation name"
+                disabled={hasPending}
               />
-              <ErrorMessage
-                name="operationNumber"
-                component="div"
-                className="text-red-500 text-sm mt-1"
-              />
-            </div>
-            <div className="mt-4">
-              <label htmlFor="">Operation Name *</label>
-              <Field
-                name="operationName"
-                type="text"
-                className={`form-input ${
-                  errors.operationName && touched.operationName
-                    ? "border-red-500"
-                    : ""
-                }`}
-                placeholder="Operation name"
-                onBlur={handleBlur}
-              />
-              <ErrorMessage
-                name="operationName"
-                component="div"
-                className="text-red-500 text-sm mt-1"
-              />
-            </div>
+            )}
+            {hasPending && (
+              <p className="flex items-center gap-1.5 text-gray-600 sm:col-span-3">
+                <LuLock size={14} className="shrink-0" />
+                These stay the same until the operations below are saved,
+                because they are saved together.
+              </p>
+            )}
+          </FormSection>
 
-            <div className="mt-4">
-              <label htmlFor="">M/C SMV *</label>
-              <Field
-                name="smv"
-                type="text"
-                className={`form-input ${
-                  errors.smv && touched.smv ? "border-red-500" : ""
-                }`}
-                onBlur={handleBlur}
-              />
-              <ErrorMessage
-                name="smv"
-                component="div"
-                className="text-red-500 text-sm mt-1"
-              />
+          <FormSection
+            title={isHelper ? "Helper operation" : "Sub-operation"}
+            className="sm:grid-cols-4"
+          >
+            <FormField formik={formik} name="operationNumber" label="Number" />
+            <div className="sm:col-span-2">
+              <FormField formik={formik} name="operationName" label="Name" />
             </div>
-
-            <div className="mt-4">
-              <label htmlFor="">Remarks</label>
-              <Field
+            <FormField
+              formik={formik}
+              name="smv"
+              label="SMV"
+              hint="Up to 2 decimals"
+              inputMode="decimal"
+            />
+            <div className="sm:col-span-4">
+              <FormField
+                formik={formik}
                 name="remarks"
-                type="text"
-                className={`form-input ${
-                  errors.remarks && touched.remarks ? "border-red-500" : ""
-                }`}
-                onBlur={handleBlur}
-              />
-              <ErrorMessage
-                name="remarks"
-                component="div"
-                className="text-red-500 text-sm mt-1"
+                label="Remarks (optional)"
+                aria-required={false}
               />
             </div>
-          </fieldset>
-        </motion.section>
+          </FormSection>
 
-        <motion.section
-          className="mt-4 md:mt-8"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-        >
-          <fieldset className="border rounded-lg md:rounded-md shadow-sm md:shadow-md p-3 md:p-4 lg:p-6 grid grid-cols-1 gap-4 md:gap-6 lg:gap-8">
-            <legend className="italic font-semibold text-blue-950 text-sm md:text-base px-2 md:px-3">
-              Machine Details
-            </legend>
-
-            {/* Machine Type */}
-            <div className="space-y-2 md:space-y-3">
-              <label
-                htmlFor="machineType"
-                className="block text-sm md:text-base font-medium text-gray-700"
-              >
-                Machine Type *
-              </label>
-              <div className="relative w-full">
-                <input
-                  name="machineType"
-                  type="text"
-                  value={machineTypeSearchTerm}
-                  ref={machineTr}
-                  onFocus={() => setIsMachineTypeFocused(true)}
-                  onBlur={() =>
-                    setTimeout(() => setIsMachineTypeFocused(false), 200)
-                  }
-                  onChange={(e) => {
-                    setMachineTypeSearchTerm(e.target.value);
-                    setFieldValue("machineType", e.target.value);
-                    setSelectedMachineT(e.target.value);
-                  }}
-                  className={`form-input appearance-none ${
-                      errors.machineType && touched.machineType
-                        ? "border-red-500 focus:ring-red-300"
-                        : "border-gray-300 focus:ring-blue-300"
-                    }`}
-                  placeholder="Type to search machine types..."
-                />
-
-                <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">
-                  ▼
-                </div>
-
-                {isMachineTypeFocused && filteredMachineTypes.length > 0 && (
-                  <div className="absolute z-50 left-0 mt-1 w-full bg-white shadow-lg border border-gray-300 rounded-md max-h-40 overflow-y-auto">
-                    {filteredMachineTypes.map((type, index) => (
-                      <div
-                        key={index}
-                        className="px-3 py-2 hover:bg-blue-100 cursor-pointer"
-                        onMouseDown={() => handleMachineTypeSelect(type)}
-                      >
-                        {type}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <ErrorMessage
+          {!isHelper && (
+            <FormSection
+              title="Machine, needle and threads"
+              className="sm:grid-cols-2 lg:grid-cols-3"
+            >
+              <SearchField
+                formik={formik}
                 name="machineType"
-                component="div"
-                className="text-red-500 text-xs md:text-sm mt-1"
+                label="Machine type"
+                hint="Narrows down the machines"
+                options={toMachineTypeOptions(machineTList)}
+                onPick={(option) => {
+                  if (values.machineNo && option?.id !== values.machineType) {
+                    setValues((current) => ({
+                      ...current,
+                      machineType: option?.id ?? "",
+                      machineNo: "",
+                      machineName: "",
+                      machineBrand: "",
+                      machineLocation: "",
+                    }));
+                  }
+                }}
               />
-            </div>
-
-            {/* Machine No */}
-            <div className="space-y-2 md:space-y-3">
-              <label
-                htmlFor="machineNo"
-                className="block text-sm md:text-base font-medium text-gray-700"
-              >
-                Machine No *
-              </label>
-              <Field
+              <SearchField
+                formik={formik}
                 name="machineNo"
-                as="select"
-                className={`form-input ${
-                  errors.machineNo && touched.machineNo
-                    ? "border-red-500"
-                    : "border-gray-300"
-                }`}
-                onChange={(e) => handleMachineSelect(e.target.value)}
-                onBlur={handleBlur}
-              >
-                <option value="">Select Machine</option>
-                {filteredMachineList?.map((mch) => (
-                  <option
-                    className={`text-sm ${
-                      mch.machine_status == "active" ||
-                      mch.machine_status === "Available"
-                        ? "text-green-600 font-semibold bg-green-50"
-                        : "text-red-600 font-semibold bg-red-50"
-                    }`}
-                    key={mch.machine_id}
-                    value={mch.machine_no}
-                  >
-                    {mch.machine_status === "active" ||
-                    mch.machine_status === "Available"
-                      ? "✅"
-                      : "❌"}{" "}
-                    {mch.machine_no}
-                  </option>
-                ))}
-              </Field>
-              <ErrorMessage
-                name="machineNo"
-                component="div"
-                className="text-red-500 text-xs md:text-sm mt-1"
+                label="Machine"
+                hint={
+                  values.machineNo
+                    ? [
+                        values.machineName,
+                        values.machineBrand,
+                        values.machineLocation,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")
+                    : undefined
+                }
+                options={machines}
+                onPick={pickMachine}
               />
-            </div>
-
-            {/* Machine Name */}
-            <div className="space-y-2 md:space-y-3">
-              <label
-                htmlFor="machineName"
-                className="block text-sm md:text-base font-medium text-gray-700"
-              >
-                Machine Name *
-              </label>
-              <Field
-                name="machineName"
-                type="text"
-                className={`form-input ${
-                  errors.machineName && touched.machineName
-                    ? "border-red-500"
-                    : "border-gray-300"
-                }`}
-                onBlur={handleBlur}
-                readOnly
+              <FormField
+                formik={formik}
+                name="needleCount"
+                label="Needle size"
+                inputMode="numeric"
               />
-              <ErrorMessage
-                name="machineName"
-                component="div"
-                className="text-red-500 text-xs md:text-sm mt-1"
+              <SearchField
+                formik={formik}
+                name="needleTypeId"
+                label="Needle type (optional)"
+                options={toNeedleOptions(needleList)}
               />
-            </div>
-
-            {/* Brand */}
-            <div className="space-y-2 md:space-y-3">
-              <label
-                htmlFor="machineBrand"
-                className="block text-sm md:text-base font-medium text-gray-700"
-              >
-                Brand *
-              </label>
-              <Field
-                name="machineBrand"
-                type="text"
-                className={`form-input ${
-                  errors.machineBrand && touched.machineBrand
-                    ? "border-red-500"
-                    : "border-gray-300"
-                }`}
-                onBlur={handleBlur}
-                readOnly
+              <SearchField
+                formik={formik}
+                name="needleTreads"
+                label="Needle thread (optional)"
+                options={threads}
               />
-              <ErrorMessage
-                name="machineBrand"
-                component="div"
-                className="text-red-500 text-xs md:text-sm mt-1"
+              <SearchField
+                formik={formik}
+                name="bobbinTreadLoopers"
+                label="Bobbin thread or looper (optional)"
+                options={threads}
               />
-            </div>
-
-            {/* Machine Location */}
-            <div className="space-y-2 md:space-y-3 col-span-1">
-              <label
-                htmlFor="machineLocation"
-                className="block text-sm md:text-base font-medium text-gray-700"
-              >
-                Machine Location *
-              </label>
-              <Field
-                name="machineLocation"
-                type="text"
-                className={`form-input ${
-                  errors.machineLocation && touched.machineLocation
-                    ? "border-red-500"
-                    : "border-gray-300"
-                }`}
-                onBlur={handleBlur}
-                readOnly
+              <FormField
+                formik={formik}
+                name="spi"
+                label="Stitches per inch"
+                inputMode="decimal"
               />
-              <ErrorMessage
-                name="machineLocation"
-                component="div"
-                className="text-red-500 text-xs md:text-sm mt-1"
-              />
-            </div>
-          </fieldset>
-        </motion.section>
+            </FormSection>
+          )}
+          {error && <ErrorNote>{error}</ErrorNote>}
+        </div>
+        <div className="flex justify-end gap-2 rounded-b-xl border-t border-gray-200 bg-gray-50 px-5 py-3">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={formik.isSubmitting}
+            onClick={() => startNext(hasPending ? pending[0] : EMPTY_TARGET)}
+          >
+            {editingIndex === null ? "Clear" : "Cancel editing"}
+          </button>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={formik.isSubmitting || isSaving}
+          >
+            {formik.isSubmitting ? (
+              <LuLoaderCircle size={16} className="animate-spin" />
+            ) : (
+              !isHelper && editingIndex === null && <LuPlus size={16} />
+            )}
+            {isHelper
+              ? "Save Helper Operation"
+              : editingIndex === null
+                ? "Add to list"
+                : "Update in list"}
+          </button>
+        </div>
+      </form>
 
-        <motion.section
-          className="mt-8"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.3 }}
-        >
-          <fieldset className="border rounded-md shadow-md p-4">
-            <legend className="italic font-semibold text-blue-950">
-              Needle Configuration
-            </legend>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 md:gap-8">
-              {/* First Column */}
-              <div className="space-y-4">
-                {/* Needle Count */}
-                <div className="mt-4">
-                  <label htmlFor="">Needle Size *</label>
-                  <div className="">
-                    <Field
-                      name="needleCount"
-                      type="number"
-                      step="any"
-                      min="1"
-                      className={`form-input ${
-                        errors.needleCount && touched.needleCount
-                          ? "border-red-500"
-                          : ""
-                      }`}
-                      onBlur={handleBlur}
-                    />
-
-                    <ErrorMessage
-                      name="needleCount"
-                      component="div"
-                      className="text-red-500 text-sm mt-1"
-                    />
-                  </div>
-                </div>
-
-                {/* Needle Type */}
-                <div className="mt-4">
-                  <label className="block mb-2 font-medium">Needle Type</label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      value={getCurrentNeedleTypeDisplay()}
-                      onChange={(e) => handleNeedleTypeSearch(e.target.value)}
-                      onFocus={() => setShowNeedleTypeSuggestions(true)}
-                      onBlur={() =>
-                        setTimeout(
-                          () => setShowNeedleTypeSuggestions(false),
-                          200
-                        )
-                      }
-                      className={`form-input ${
-                        errors.needleTypeId && touched.needleTypeId
-                          ? "border-red-500"
-                          : ""
-                      }`}
-                      placeholder="Search needle types..."
-                    />
-
-                    {/* Needle Type Suggestions */}
-                    {showNeedleTypeSuggestions && needleList.length > 0 && (
-                      <div className="absolute z-50 left-0 mt-1 w-full bg-white shadow-lg border border-gray-300 rounded-md max-h-40 overflow-y-auto">
-                        {(needleTypeSearch
-                          ? getFilteredNeedleTypes(needleTypeSearch)
-                          : needleList
-                        ).map((needle, needleIndex) => (
-                          <div
-                            key={needleIndex}
-                            className="px-3 py-2 hover:bg-blue-100 cursor-pointer border-b border-gray-100 last:border-b-0"
-                            onMouseDown={() => handleNeedleTypeSelect(needle)}
-                          >
-                            {needle.needle_type}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <ErrorMessage
-                    name="needleTypeId"
-                    component="div"
-                    className="text-red-500 text-sm mt-1"
-                  />
-                </div>
-
-                {/* Needle Treads - Now single input, not array */}
-                <div className="mt-2">
-                  <label className="block mb-2 font-medium">
-                    Needle Treads *
-                  </label>
-                  <div className="space-y-3">
-                    <motion.div
-                      className="relative"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                    >
-                      <div className="relative">
-                        <input
-                          name="needleTreads"
-                          type="text"
-                          value={getCurrentNeedleThreadDisplay()}
-                          onChange={(e) => {
-                            setNeedleThreadSearch(e.target.value);
-                          }}
-                          onFocus={() => setShowNeedleSuggestions(true)}
-                          onBlur={() =>
-                            setTimeout(
-                              () => setShowNeedleSuggestions(false),
-                              200
-                            )
-                          }
-                          className={`form-input ${
-                            errors.needleTreads && touched.needleTreads
-                              ? "border-red-500"
-                              : ""
-                          }`}
-                          placeholder="Select needle thread"
-                        />
-
-                        {/* Needle Thread Suggestions */}
-                        {showNeedleSuggestions && threadList.length > 0 && (
-                          <div className="absolute z-50 left-0 mt-1 w-full bg-white shadow-lg border border-gray-300 rounded-md max-h-40 overflow-y-auto">
-                            {(needleThreadSearch
-                              ? getFilteredNeedleThreads(needleThreadSearch)
-                              : threadList
-                            ).map((thread, threadIndex) => (
-                              <div
-                                key={threadIndex}
-                                className="px-3 py-2 hover:bg-blue-100 cursor-pointer border-b border-gray-100 last:border-b-0"
-                                onMouseDown={() =>
-                                  handleNeedleThreadSelect(thread)
-                                }
-                              >
-                                {thread.thread_category}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        {errors.needleTreads && touched.needleTreads && (
-                          <div className="text-red-500 text-xs mt-1">
-                            {errors.needleTreads}
-                          </div>
-                        )}
-                      </div>
-                    </motion.div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Second Column */}
-              <div className="space-y-4">
-                {/* SPI */}
-                <div className="mt-4">
-                  <label htmlFor="">Stitch Per Inch (SPI) *</label>
-                  <div className="">
-                    <Field
-                      name="spi"
-                      type="number"
-                      min="1"
-                      className={`form-input ${
-                        errors.needleCount && touched.needleCount
-                          ? "border-red-500"
-                          : ""
-                      }`}
-                    />
-                    <ErrorMessage
-                      name="spi"
-                      component="div"
-                      className="text-red-500 text-sm mt-1"
-                    />
-                  </div>
-                </div>
-
-                {/* Bobbin Tread/Looper - Now single input, not array */}
-                <div className="mt-6">
-                  <label className="block mb-2 font-medium">
-                    Bobbin Tread/Looper *
-                  </label>
-                  <div className="space-y-3">
-                    <motion.div
-                      className="relative"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                    >
-                      <div className="relative">
-                        <input
-                          name="bobbinTreadLoopers"
-                          type="text"
-                          value={getCurrentBobbinThreadDisplay()}
-                          onChange={(e) => {
-                            setBobbinThreadSearch(e.target.value);
-                          }}
-                          onFocus={() => setShowBobbinSuggestions(true)}
-                          onBlur={() =>
-                            setTimeout(
-                              () => setShowBobbinSuggestions(false),
-                              200
-                            )
-                          }
-                          className={`form-input ${
-                            errors.bobbinTreadLoopers &&
-                            touched.bobbinTreadLoopers
-                              ? "border-red-500"
-                              : ""
-                          }`}
-                          placeholder="Select bobbin thread"
-                        />
-
-                        {/* Bobbin Thread Suggestions */}
-                        {showBobbinSuggestions && threadList.length > 0 && (
-                          <div className="absolute z-50 left-0 mt-1 w-full bg-white shadow-lg border border-gray-300 rounded-md max-h-40 overflow-y-auto">
-                            {(bobbinThreadSearch
-                              ? getFilteredBobbinThreads(bobbinThreadSearch)
-                              : threadList
-                            ).map((thread, threadIndex) => (
-                              <div
-                                key={threadIndex}
-                                className="px-3 py-2 hover:bg-blue-100 cursor-pointer border-b border-gray-100 last:border-b-0"
-                                onMouseDown={() =>
-                                  handleBobbinThreadSelect(thread)
-                                }
-                              >
-                                {thread.thread_category}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        {errors.bobbinTreadLoopers &&
-                          touched.bobbinTreadLoopers && (
-                            <div className="text-red-500 text-xs mt-1">
-                              {errors.bobbinTreadLoopers}
-                            </div>
-                          )}
-                      </div>
-                    </motion.div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </fieldset>
-        </motion.section>
-      </div>
+      {hasPending && (
+        <PendingList
+          operations={pending}
+          editingIndex={editingIndex}
+          isSaving={isSaving}
+          onEdit={(index) => {
+            setEditingIndex(index);
+            formik.resetForm({ values: pending[index] });
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          onRemove={(index) =>
+            setPending((list) => list.filter((_, position) => position !== index))
+          }
+          onSave={saveAll}
+        />
+      )}
     </div>
   );
 };
 
-const HelperForm = ({ values, errors, touched, handleBlur, setFieldValue }) => {
-  return (
-    <motion.div
-      className="space-y-4 mt-4"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ delay: 0.1 }}
-    >
-      <div>
-        <label className="block mb-1">Operation Number *</label>
-        <Field
-          name="operationNumber"
-          type="text"
-          className={`form-input ${
-            errors.operationNumber && touched.operationNumber
-              ? "border-red-500"
-              : ""
-          }`}
-          placeholder="Operation Number"
-          onBlur={handleBlur}
-        />
-        <ErrorMessage
-          name="operationNumber"
-          component="div"
-          className="text-red-500 text-sm mt-1"
-        />
-      </div>
-      <div>
-        <label className="block mb-1">Operation Name *</label>
-        <Field
-          name="operationName"
-          type="text"
-          className={`form-input ${
-            errors.operationName && touched.operationName
-              ? "border-red-500"
-              : ""
-          }`}
-          placeholder="Operation Name"
-          onBlur={handleBlur}
-        />
-        <ErrorMessage
-          name="operationName"
-          component="div"
-          className="text-red-500 text-sm mt-1"
-        />
-      </div>
-      <div>
-        <label className="block mb-1">SMV *</label>
-        <Field
-          name="smv"
-          type="text"
-          className={`form-input ${
-            errors.smv && touched.smv ? "border-red-500" : ""
-          }`}
-          placeholder="SMV"
-          onBlur={handleBlur}
-        />
-        <ErrorMessage
-          name="smv"
-          component="div"
-          className="text-red-500 text-sm mt-1"
-        />
-      </div>
-      <div>
-        <label className="block mb-1">Remarks</label>
-        <Field
-          name="remarks"
-          as="textarea"
-          className={`form-input ${
-            errors.remarks && touched.remarks ? "border-red-500" : ""
-          }`}
-          rows={3}
-          onBlur={handleBlur}
-        />
-        <ErrorMessage
-          name="remarks"
-          component="div"
-          className="text-red-500 text-sm mt-1"
-        />
-      </div>
-      <Field type="hidden" name="machineType" value="HLP" />
-      <Field type="hidden" name="machineNo" value="" />
-      <Field type="hidden" name="machineName" value="" />
-      <Field type="hidden" name="machineBrand" value="" />
-      <Field type="hidden" name="machineLocation" value="" />
-      <Field type="hidden" name="needleTypeId" value="" />
-      <Field type="hidden" name="needleCount" value={1} />
-      <Field type="hidden" name="needleTreads" value="" />{" "}
-      {/* Changed from array to empty string */}
-      <Field type="hidden" name="bobbinTreadLoopers" value="" />{" "}
-      {/* Changed from array to empty string */}
-    </motion.div>
-  );
-};
+const EMPTY_TARGET = { styleNumber: "", mainOperation: "", mainOperationName: "" };
 
 export default OperationBulleting;

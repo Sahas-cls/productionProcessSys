@@ -8,6 +8,7 @@ const Modal = ({
   description,
   onClose,
   canClose = true,
+  wide = false,
   footer,
   children,
 }) => {
@@ -15,14 +16,16 @@ const Modal = ({
   useDialogBehaviour(ref, onClose, canClose);
 
   return createPortal(
-    <div className="overlay fixed inset-0 z-50 flex items-end justify-center bg-primary/50 sm:items-center sm:p-4">
+    <div className="overlay fixed inset-0 z-50 flex items-end justify-center bg-gray-950/50 sm:items-center sm:p-4">
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="modal-panel flex max-h-[92vh] w-full max-w-xl flex-col rounded-b-none outline-none sm:rounded-b-xl"
+        className={`modal-panel flex max-h-[92vh] w-full flex-col rounded-b-none outline-none sm:rounded-b-xl ${
+          wide ? "max-w-3xl" : "max-w-xl"
+        }`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4">
           <div className="min-w-0">
@@ -33,7 +36,7 @@ const Modal = ({
           </div>
           <button
             type="button"
-            className="icon-btn disabled:cursor-not-allowed disabled:opacity-40"
+            className="icon-btn"
             aria-label="Close"
             title={canClose ? "Close" : "Wait for the upload to finish"}
             disabled={!canClose}

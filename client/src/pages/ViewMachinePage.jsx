@@ -1,314 +1,153 @@
-import React, { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { useLocation, useParams } from "react-router-dom";
-import { MdOutlineArrowBack } from "react-icons/md";
-import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import { BeatLoader } from "react-spinners";
-import Swal from "../utils/dialogs";
+import { useLocation, useNavigate } from "react-router-dom";
+import { LuArrowLeft, LuShirt } from "react-icons/lu";
+import { MdPrecisionManufacturing } from "react-icons/md";
+import { MachineStatus, MachineType } from "../components/admin/MachineBadges";
+import PageHeader from "../components/PageHeader";
+import PrintableQRCode from "../components/PrintableQRCode";
+import { EmptyState } from "../components/ui/States";
+import { formatDate } from "../utils/format";
+import { getQrValue } from "../utils/machines";
 
-const ViewMachine = () => {
-  const location = useLocation();
+const Detail = ({ label, children }) => (
+  <div className="min-w-0">
+    <dt className="text-xs font-medium text-gray-500">{label}</dt>
+    <dd className="mt-1 text-sm text-gray-900 [overflow-wrap:anywhere]">
+      {children || "N/A"}
+    </dd>
+  </div>
+);
+
+// Styles that use the machine, through their operations
+const getStyles = ({ sub_operations }) => [
+  ...new Map(
+    (sub_operations ?? [])
+      .map(({ mainOperation }) => mainOperation?.style)
+      .filter(Boolean)
+      .map((style) => [style.style_id, style]),
+  ).values(),
+];
+
+// Details of the machine that was chosen in the table
+const ViewMachinePage = () => {
+  const { state: machine } = useLocation();
   const navigate = useNavigate();
-  const params = useParams();
-
-  const [machine, setMachine] = useState(location.state || null);
-  const [loading, setLoading] = useState(!location.state);
-  const [error, setError] = useState(null);
-
-  const machineId = params.id || location.state?.machine_id;
-
-  useEffect(() => {
-    if (!machine && machineId) {
-      fetchMachineData(machineId);
-    } else if (machine) {
-      setLoading(false);
-    }
-  }, [machineId, machine]);
-
-  const fetchMachineData = async (id) => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await axios.get(
-        `${import.meta.env.VITE_API_URL}/api/machine/getMachine/${id}`,
-        { withCredentials: true }
-      );
-
-      if (response.data.status === "success") {
-        setMachine(response.data.data);
-      } else {
-        throw new Error(
-          response.data.message || "Failed to fetch machine data"
-        );
-      }
-    } catch (error) {
-      console.error("❌ Error fetching machine data:", error);
-      setError(error.message);
-
-      Swal.fire({
-        title: "Error",
-        text: error.response?.data?.message || "Failed to load machine details",
-        icon: "error",
-        confirmButtonText: "OK",
-      }).then(() => navigate(-1));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const formatDate = (dateString) => {
-    if (!dateString) return "N/A";
-    try {
-      const date = new Date(dateString);
-      if (isNaN(date.getTime())) return "N/A";
-      return date.toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      });
-    } catch (e) {
-      return "N/A";
-    }
-  };
-
-  // Get unique styles from sub_operations -> mainOperation -> style
-  const getUniqueStyles = () => {
-    if (!machine?.sub_operations) return [];
-
-    const stylesMap = new Map();
-
-    machine.sub_operations.forEach((subOp) => {
-      const style = subOp.mainOperation?.style;
-      if (style && style.style_id) {
-        stylesMap.set(style.style_id, style);
-      }
-    });
-
-    return Array.from(stylesMap.values());
-  };
-
-  const styles = getUniqueStyles();
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <BeatLoader color="#7a68ea" size={15} />
-          <p className="mt-4 text-gray-600">Loading machine details...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <h2 className="text-xl font-semibold text-red-600 mb-2">
-            Error Loading Machine
-          </h2>
-          <p className="text-gray-600 mb-4">{error}</p>
-          <button
-            onClick={() => navigate(-1)}
-            className="btn btn-primary"
-          >
-            Go Back
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   if (!machine) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <h2 className="section-title mb-2">
-            Machine Not Found
-          </h2>
-          <p className="text-gray-500 mb-4">
-            The requested machine could not be found.
-          </p>
+      <div className="px-4 py-6 md:px-8">
+        <EmptyState
+          icon={<MdPrecisionManufacturing size={22} />}
+          title="No machine chosen"
+          text="Open a machine from the list to see its details."
+        >
           <button
-            onClick={() => navigate(-1)}
+            type="button"
             className="btn btn-primary"
+            onClick={() => navigate("/machine")}
           >
-            Go Back
+            Go to Machines
           </button>
-        </div>
+        </EmptyState>
       </div>
     );
   }
 
+  const styles = getStyles(machine);
+
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="p-4 md:p-8"
-    >
-      <div className="card max-w-4xl mx-auto overflow-hidden">
-        {/* Header with back button */}
-        <div className="flex items-center justify-between border-b border-gray-200 p-4">
-          <button
-            onClick={() => navigate(-1)}
-            className="icon-btn flex items-center gap-2 text-sm font-medium"
-          >
-            <MdOutlineArrowBack className="text-xl" />
-            <span className="hidden sm:inline">Back</span>
-          </button>
-          <h1 className="section-title text-center">
-            Machine Details: {machine.machine_name}
-          </h1>
-          <div className="w-8"></div>
-        </div>
+    <div className="px-4 py-6 md:px-8">
+      <PageHeader title={machine.machine_no} intro={machine.machine_name}>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => navigate(-1)}
+        >
+          <LuArrowLeft size={16} />
+          Back
+        </button>
+      </PageHeader>
 
-        {/* Main content */}
-        <div className="p-4 md:p-6">
-          {/* Machine Basic Info */}
-          <div className="mb-8">
-            <h2 className="section-title mb-4">
-              Machine Information
-            </h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <InfoCard label="Machine Name" value={machine.machine_name} />
-              <InfoCard label="Machine Number" value={machine.machine_no} />
-              <InfoCard label="Type" value={machine.machine_type} />
-              <InfoCard label="Brand" value={machine.machine_brand} />
-              <InfoCard label="Location" value={machine.machine_location} />
-
-              <div className="bg-gray-50 p-4 rounded-lg">
-                <p className="text-sm text-gray-500">Status</p>
-                <StatusBadge status={machine.machine_status} />
-              </div>
-
-              <InfoCard label="Machine ID" value={machine.machine_id} />
-              <InfoCard
-                label="Purchase Date"
-                value={formatDate(machine.purchase_date)}
-              />
-              <InfoCard
-                label="Last Service Date"
-                value={formatDate(machine.service_date)}
-              />
-            </div>
-          </div>
-
-          {/* Styles Section */}
-          <div>
-            <h2 className="section-title mb-4">
-              Associated Styles ({styles.length})
-            </h2>
-
-            {styles.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {styles.map((style) => (
-                  <StyleCard
-                    key={style.style_id}
-                    style={style}
-                    formatDate={formatDate}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-8 bg-gray-50 rounded-lg">
-                <p className="text-sm text-gray-500">
-                  No styles associated with this machine
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Additional Info */}
-          <div className="mt-8 pt-6 border-t border-gray-200">
-            <div className="flex flex-wrap gap-4 text-sm text-gray-600">
-              <div>
-                <span className="text-gray-500">Created At:</span>{" "}
-                {formatDate(machine.createdAt)}
-              </div>
-              <div>
-                <span className="text-gray-500">Last Updated:</span>{" "}
-                {formatDate(machine.updatedAt)}
-              </div>
-              {machine.supplier && (
-                <div>
-                  <span className="text-gray-500">Supplier:</span>{" "}
-                  {machine.supplier}
-                </div>
+      <div className="mt-6 grid items-start gap-5 xl:grid-cols-[1fr_20rem]">
+        <div className="space-y-5">
+          <section className="card p-5">
+            <h2 className="section-title mb-4">Machine information</h2>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-3">
+              <Detail label="Type">
+                <MachineType type={machine.machine_type} />
+              </Detail>
+              <Detail label="Brand">{machine.machine_brand}</Detail>
+              <Detail label="Location">{machine.machine_location}</Detail>
+              <Detail label="Status">
+                <MachineStatus status={machine.machine_status} />
+              </Detail>
+              <Detail label="Purchase date">
+                {formatDate(machine.purchase_date)}
+              </Detail>
+              <Detail label="Last service date">
+                {formatDate(machine.service_date)}
+              </Detail>
+              {machine.breakdown_date && (
+                <Detail label="Date of breakdown">
+                  {formatDate(machine.breakdown_date)}
+                </Detail>
               )}
-            </div>
-          </div>
+              <Detail label="Supplier">{machine.supplier}</Detail>
+              <Detail label="Machine ID">{machine.machine_id}</Detail>
+              <Detail label="Added">{formatDate(machine.createdAt)}</Detail>
+              <Detail label="Last updated">
+                {formatDate(machine.updatedAt)}
+              </Detail>
+            </dl>
+          </section>
+
+          <section className="card p-5">
+            <h2 className="section-title mb-4">
+              Styles that use it ({styles.length})
+            </h2>
+            {styles.length > 0 ? (
+              <ul className="divide-y divide-gray-200">
+                {styles.map((style) => (
+                  <li
+                    key={style.style_id}
+                    className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                      <LuShirt size={18} />
+                    </span>
+                    <div className="min-w-0 [overflow-wrap:anywhere]">
+                      <p className="font-semibold text-gray-900">
+                        {style.style_no} · {style.style_name}
+                      </p>
+                      <p className="text-gray-600">
+                        {[
+                          style.style_description?.trim(),
+                          style.po_number && `PO ${style.po_number}`,
+                          `Added ${formatDate(style.createdAt)}`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-gray-600">No style uses this machine yet.</p>
+            )}
+          </section>
         </div>
+
+        <section className="card p-5">
+          <h2 className="section-title mb-4">QR label</h2>
+          <PrintableQRCode
+            value={getQrValue({ ...machine, status: machine.machine_status })}
+            number={machine.machine_no}
+            name={machine.machine_name}
+          />
+        </section>
       </div>
-    </motion.div>
+    </div>
   );
 };
 
-// Helper Components
-const InfoCard = ({ label, value }) => (
-  <div className="bg-gray-50 p-4 rounded-lg">
-    <p className="text-sm text-gray-500">{label}</p>
-    <p className="font-medium">{value || "N/A"}</p>
-  </div>
-);
-
-const StatusBadge = ({ status }) => {
-  const getStatusClasses = () => {
-    switch (status) {
-      case "Available":
-        return "bg-green-100 text-green-800";
-      case "Not Assigned":
-        return "bg-yellow-100 text-yellow-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
-
-  return (
-    <span
-      className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium mt-1 ${getStatusClasses()}`}
-    >
-      {status || "Unknown"}
-    </span>
-  );
-};
-
-const StyleCard = ({ style, formatDate }) => (
-  <div className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow bg-white">
-    <div className="flex justify-between items-start mb-3">
-      <div>
-        <h3 className="section-title">{style.style_name}</h3>
-        <p className="text-sm text-gray-600 mt-1">
-          Style No: <span className="font-medium">{style.style_no}</span>
-        </p>
-      </div>
-      <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
-        ID: {style.style_id}
-      </span>
-    </div>
-
-    <div className="space-y-2 text-sm">
-      <div className="flex justify-between">
-        <span className="text-gray-500">PO Number:</span>
-        <span className="font-medium">{style.po_number || "N/A"}</span>
-      </div>
-
-      <div className="flex justify-between">
-        <span className="text-gray-500">Description:</span>
-        <span className="font-medium text-right">
-          {style.style_description || "N/A"}
-        </span>
-      </div>
-
-      <div className="flex justify-between">
-        <span className="text-gray-500">Created:</span>
-        <span>{formatDate(style.createdAt)}</span>
-      </div>
-    </div>
-  </div>
-);
-
-export default ViewMachine;
+export default ViewMachinePage;
